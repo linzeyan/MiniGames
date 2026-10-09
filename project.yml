@@ -80,6 +80,10 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+        # On a device the test bundle is injected into the signed app, so it
+        # needs the same team.
+        CODE_SIGN_STYLE[sdk=iphoneos*]: Automatic
+        DEVELOPMENT_TEAM[sdk=iphoneos*]: NKJSLB6HBR
     dependencies:
       - target: SmallGame
 
