@@ -8,6 +8,10 @@ class MiniGameScene: SKScene {
     /// Set by GameHostView before the scene is presented.
     var onGameOver: ((_ score: Int) -> Void)?
 
+    /// Set by GameHostView: saves a best without ending the run. The puzzle
+    /// has no game over — it reports each cleared level here instead.
+    var onRecord: ((_ score: Int) -> Void)?
+
     /// Freezes gameplay while an overlay (instructions / pause menu) is up.
     /// Unlike SKScene.isPaused this keeps the scene RENDERING — an SKView
     /// paused before its first frame shows nothing but gray.

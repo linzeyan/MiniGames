@@ -42,6 +42,7 @@ shoot 05-snowball -autoplay snowball -tutorial.seen.snowball YES
 shoot 06-defense  -autoplay defense  -tutorial.seen.defense YES
 shoot 07-swarm    -autoplay swarm    -tutorial.seen.swarm YES
 shoot 08-raid     -autoplay raid     -tutorial.seen.raid YES
-shoot 09-settings -showSettings YES
+shoot 09-lab      -autoplay lab      -tutorial.seen.lab YES -lab.level 13 -lab.demo YES
+shoot 10-settings -showSettings YES
 
 echo "Done. Review every shot before uploading — autoplay is a bot, not a demo."

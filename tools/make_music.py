@@ -216,10 +216,28 @@ def raid():
     return buf
 
 
+# --- Lab: unhurried music-box arpeggios to think over, a soft clock tick. ---
+def lab():
+    bpm, bars = 92, 8
+    buf, beat = make_buffer(bpm, bars)
+    chords = [(60, [0, 4, 7, 11]), (57, [0, 3, 7, 10]), (53, [0, 4, 7, 11]), (55, [0, 4, 7, 9]),
+              (60, [0, 4, 7, 11]), (57, [0, 3, 7, 10]), (53, [0, 4, 7, 11]), (55, [0, 2, 7, 9])]
+    pattern = [0, 1, 2, 3, 2, 1, 2, 3]
+    for bar, (root, shape) in enumerate(chords):
+        tone(buf, bar * 4 * beat, 4 * beat, root - 24, vol=0.11,
+             wave_fn=triangle, attack=0.08, release=0.5)
+        for step, pick in enumerate(pattern):
+            tone(buf, (bar * 4 + step * 0.5) * beat, beat * 0.45, root + 12 + shape[pick],
+                 vol=0.09, wave_fn=triangle, attack=0.01, release=0.2)
+        for beat_index in (1, 3):
+            hit(buf, (bar * 4 + beat_index) * beat, 0.02, vol=0.04)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_shaft", shaft), ("bgm_fishing", fishing),
                             ("bgm_snowball", snowball), ("bgm_defense", defense),
-                            ("bgm_swarm", swarm), ("bgm_raid", raid)]:
+                            ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab)]:
     write_wav(track_name, builder())

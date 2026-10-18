@@ -87,8 +87,17 @@ struct MenuView: View {
             case .defense: DefenseScene(size: size)
             case .swarm: SwarmScene(size: size)
             case .raid: RaidScene(size: size)
+            case .lab: LabScene(size: size, level: Self.labStartLevel())
             }
         }
+    }
+
+    /// The puzzle's progress is its high score: levels cleared, so play
+    /// picks up at the next one. Debug/automation hook: `simctl launch ...
+    /// -lab.level 41` opens a given level for screenshot verification.
+    private static func labStartLevel() -> Int {
+        let pinned = UserDefaults.standard.integer(forKey: "lab.level")
+        return pinned > 0 ? pinned : ScoreStore().highScore(for: .lab) + 1
     }
 }
 
@@ -109,7 +118,7 @@ private struct GameCard: View {
             Text(game.displayNameKey)
                 .font(.system(.headline, design: .rounded))
                 .foregroundStyle(.white)
-            Text("menu.best \(best)")
+            Text(game.recordLine(best))
                 .font(.system(.caption, design: .rounded))
                 .foregroundStyle(.white.opacity(0.75))
         }
@@ -176,6 +185,7 @@ extension GameID {
         case .defense: "def_slingshot"
         case .swarm: "item_swatter"
         case .raid: "toy_plane"
+        case .lab: "lab_rack"
         }
     }
 
@@ -189,6 +199,7 @@ extension GameID {
         case .defense: "bg_defense.jpg"
         case .swarm: "bg_swarm.jpg"
         case .raid: "bg_raid.jpg"
+        case .lab: "bg_lab.jpg"
         }
     }
 
@@ -202,7 +213,13 @@ extension GameID {
         case .defense: [Color(red: 0.42, green: 0.6, blue: 0.28), Color(red: 0.24, green: 0.4, blue: 0.16)]
         case .swarm: [Color(red: 0.3, green: 0.36, blue: 0.5), Color(red: 0.14, green: 0.2, blue: 0.3)]
         case .raid: [Color(red: 0.84, green: 0.6, blue: 0.24), Color(red: 0.58, green: 0.36, blue: 0.12)]
+        case .lab: [Color(red: 0.2, green: 0.5, blue: 0.48), Color(red: 0.1, green: 0.3, blue: 0.3)]
         }
+    }
+
+    /// The card's record line: a best score, or for the puzzle, levels cleared.
+    func recordLine(_ best: Int) -> LocalizedStringKey {
+        self == .lab ? "menu.cleared \(best)" : "menu.best \(best)"
     }
 }
 

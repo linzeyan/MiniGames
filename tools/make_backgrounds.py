@@ -73,6 +73,12 @@ BACKDROPS = {
                  "the fields, a small winding river, a few tiny red brick farmhouses and metal roof "
                  "sheds near the left and right edges, wide open fields in the middle, "
                  f"{FLAT}, {TAIL}")),
+    "bg_lab": (768, 1664, 1,
+               ("portrait, inside a Taiwanese elementary school science classroom in the evening, a dark "
+                "green chalkboard across the upper part with faint chalk sketches of flasks and molecules, "
+                "a long wooden lab bench along the very bottom edge, wooden shelves with glass beakers and "
+                "jars at the far left and right edges, deep teal and warm wood palette, dim calm lighting, "
+                f"wide empty dark wall in the middle, {FLAT}, {TAIL}")),
 }
 
 # Scrolling backdrops, and the rows cross-faded to make them repeat.

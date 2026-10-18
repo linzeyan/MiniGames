@@ -1,5 +1,5 @@
 """Generate the bug, prop and toy sprites for Lunchbox Defense, Bug Swarm and
-Toy Dogfight.
+Toy Dogfight, and Test Tube Sort's menu icon.
 
 Same pipeline as the character stands in make_characters.py: Z-Image-Turbo
 paints each sprite alone on flat green and the chroma key cuts it out. Bugs
@@ -64,6 +64,8 @@ PROPS = {
                       f"tail fins and two small side propellers, seen from directly above, top-down view, {STYLE}")),
     "toy_balloon": (1, ("a shiny round yellow toy balloon with a curly string tied to a small wooden "
                         f"crate hanging below, front view, {STYLE}")),
+    "lab_rack": (3, ("a small wooden test tube rack holding three glass test tubes filled with bright "
+                     f"red, blue and yellow potions, front view, {STYLE}")),
 }
 
 # The blimp boss spans half the screen, 3x of which needs a bigger canvas.

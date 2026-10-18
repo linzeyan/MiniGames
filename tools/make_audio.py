@@ -127,3 +127,14 @@ sfx = [0.0] * int(0.5 * SR)
 slide(sfx, 0, 0.3, 180, 40, vol=0.3)  # low thump
 add_tone(sfx, 0, 0.45, 0, vol=0.3, wave_fn=noise, release=0.4)  # crackle
 write_wav("sfx_boom", sfx)
+
+sfx = [0.0] * int(0.45 * SR)
+for i, f in enumerate((420, 470, 530, 600, 680, 760)):  # bubbles, rising as the tube fills
+    add_tone(sfx, i * 0.06, 0.05, f, vol=0.2, wave_fn=triangle, attack=0.003, release=0.04)
+add_tone(sfx, 0, 0.4, 0, vol=0.03, wave_fn=noise, release=0.2)  # trickle
+write_wav("sfx_pour", sfx)
+
+sfx = [0.0] * int(0.15 * SR)
+add_tone(sfx, 0, 0.012, 0, vol=0.25, wave_fn=noise, release=0.01)  # click
+slide(sfx, 0.005, 0.07, 350, 1100, vol=0.22)  # pop
+write_wav("sfx_cork", sfx)

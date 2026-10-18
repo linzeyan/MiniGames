@@ -272,6 +272,22 @@
         }
       }
     },
+    "game.lab.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test Tube Sort"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試管分色"
+          }
+        }
+      }
+    },
     "game.new_record" : {
       "localizations" : {
         "en" : {
@@ -603,6 +619,22 @@
         }
       }
     },
+    "instructions.lab" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Tap a tube to pick it up, then tap another to pour\n• Potion only pours onto its own color or into an empty tube\n• A tube full of one color gets a cork\n• Cork every color to clear the level\n• Poured wrong? Undo, or restart the level"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 點一支試管拿起來，再點另一支把藥水倒過去\n• 只能倒在同顏色上，或倒進空試管\n• 一支試管裝滿同一色，就會塞上軟木塞\n• 每種顏色都塞好就過關\n• 倒錯了可以復原，也可以重來這一關"
+          }
+        }
+      }
+    },
     "instructions.raid" : {
       "localizations" : {
         "en" : {
@@ -685,6 +717,54 @@
         }
       }
     },
+    "lab.cleared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level clear!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過關！"
+          }
+        }
+      }
+    },
+    "lab.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
+          }
+        }
+      }
+    },
+    "lab.stuck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pours left — try undo"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有能倒的了，試試復原"
+          }
+        }
+      }
+    },
     "menu.best %@" : {},
     "menu.best %lld" : {
       "extractionState" : "stale",
@@ -699,6 +779,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最高分 %lld"
+          }
+        }
+      }
+    },
+    "menu.cleared %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared: %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已過 %lld 關"
           }
         }
       }

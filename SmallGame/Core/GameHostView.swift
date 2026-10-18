@@ -62,6 +62,7 @@ struct GameHostView: View {
             isNewRecord = scores.submit(score, for: game)
             finalScore = score
         }
+        newScene.onRecord = { score in scores.submit(score, for: game) }
         newScene.isHeld = showInstructions
         // Deferred: mutating @State during view update is invalid.
         Task { @MainActor in scene = newScene }
