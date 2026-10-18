@@ -1,0 +1,323 @@
+import SpriteKit
+
+/// "Cane Train" — Snake on a sugar mill's narrow-gauge line. The engine runs
+/// a cell a beat across the cane field; swipe anywhere to turn, and keep the
+/// finger down to chain turns — right-then-down in one stroke is a U-turn.
+/// Each bundle of cane hitches on a car and quickens the beat; the bank
+/// round the field or the train's own cars derail it. Every fifth bundle a
+/// red bean popsicle turns up for a few seconds. Score is points.
+final class TrainScene: MiniGameScene {
+    private enum T {
+        /// The field is the screen width less this a side, cut into whole
+        /// cells; rows fill the height between the HUD band and the home
+        /// indicator.
+        static let sideMargin: CGFloat = 12
+        static let hudHeight: CGFloat = 120
+        static let bottomMargin: CGFloat = 48
+        static let swipe: CGFloat = 18
+        /// A popsicle's last seconds, blinking.
+        static let popsicleBlink: Double = 2
+        /// The wreck stays on screen this long before the results.
+        static let endDelay: TimeInterval = 0.8
+        /// Share of a beat a car takes to swing round a corner; the rest it
+        /// runs straight.
+        static let cornerShare: CGFloat = 0.6
+    }
+
+    private lazy var cell = floor((size.width - 2 * T.sideMargin) / CGFloat(TrainRules.columns))
+    private lazy var rows = Int((size.height - T.hudHeight - T.bottomMargin) / cell)
+    private lazy var origin = CGPoint(
+        x: (size.width - CGFloat(TrainRules.columns) * cell) / 2,
+        y: T.bottomMargin + (size.height - T.hudHeight - T.bottomMargin - CGFloat(rows) * cell) / 2)
+    private lazy var board = newBoard()
+
+    /// One node per cell of train, engine first, matching `board.train`.
+    private var cars: [SKSpriteNode] = []
+    /// Each car's cell and heading as this beat began; it glides to its
+    /// board cell and swings to `angles` over the beat. The rules move a
+    /// cell at a time, but on a 120 Hz screen a hop reads as a stutter.
+    private var from: [TrainRules.Cell] = []
+    private var fromAngles: [CGFloat] = []
+    private var angles: [CGFloat] = []
+    private var caneNode: SKSpriteNode?
+    private var popsicleNode: SKSpriteNode?
+    private let scoreLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+
+    /// Seconds into the current beat.
+    private var beat: TimeInterval = 0
+    private var lastUpdate: TimeInterval = 0
+    private var gameEnded = false
+    /// The whistle blows as the train sets off, on the first live frame.
+    private var departed = false
+    // Deferred to the first live frame so it doesn't fade away while the
+    // instructions overlay is holding the scene.
+    private var hintShown = false
+    private var swipeTouch: UITouch?
+    private var reader: SwipeReader?
+
+    // Debug/automation hook: `simctl launch ... -train.demo YES` lets the
+    // autopilot drive — a simulator has no swipes, and a train left alone
+    // derails within seconds.
+    private let isDemo = UserDefaults.standard.bool(forKey: "train.demo")
+
+    override func didMove(to view: SKView) {
+        backgroundColor = UIColor(red: 0.36, green: 0.27, blue: 0.2, alpha: 1)
+        setUp()
+    }
+
+    override func restart() {
+        removeAllActions()
+        removeAllChildren()
+        board = newBoard()
+        cars = []
+        caneNode = nil
+        popsicleNode = nil
+        beat = 0
+        lastUpdate = 0
+        gameEnded = false
+        departed = false
+        hintShown = true // returning player, no need to re-show
+        swipeTouch = nil
+        reader = nil
+        setUp()
+    }
+
+    private func newBoard() -> TrainRules.Board {
+        TrainRules.Board(rows: rows, seed: UInt64.random(in: 1...UInt64.max))
+    }
+
+    private func setUp() {
+        addBackdrop("bg_train.jpg")
+        addChild(TrainStyle.field(columns: TrainRules.columns, rows: rows, cell: cell, origin: origin))
+        addChild(TrainStyle.pill(CGRect(x: 16, y: size.height - 98, width: 128, height: 36)))
+        scoreLabel.fontSize = 20
+        scoreLabel.fontColor = .white
+        scoreLabel.verticalAlignmentMode = .center
+        scoreLabel.position = CGPoint(x: 80, y: size.height - 80)
+        scoreLabel.zPosition = 11
+        addChild(scoreLabel)
+        cars = board.train.indices.map { $0 == 0 ? TrainStyle.makeEngine(cell: cell) : TrainStyle.makeCar(cell: cell) }
+        for car in cars {
+            addChild(car)
+        }
+        from = board.train
+        angles = Array(repeating: 0, count: board.train.count)
+        fromAngles = angles
+        placeCane()
+        draw(progress: 0)
+        scoreLabel.text = "\(board.score)"
+    }
+
+    override func update(_ currentTime: TimeInterval) {
+        guard !gameEnded else { return }
+        if isHeld {
+            lastUpdate = currentTime
+            return
+        }
+        if !departed {
+            departed = true
+            AudioManager.shared.play("sfx_whistle")
+            if !hintShown {
+                hintShown = true
+                addChild(TrainStyle.banner(String(localized: "hint.train"),
+                                           at: CGPoint(x: size.width / 2, y: size.height * 0.62), duration: 3))
+            }
+        }
+        let dt = lastUpdate == 0 ? 0 : min(currentTime - lastUpdate, 1.0 / 30.0)
+        lastUpdate = currentTime
+        guard dt > 0 else { return }
+        board.advance(by: dt)
+        beat += dt
+        while beat >= board.interval, !gameEnded {
+            beat -= board.interval
+            if isDemo, board.turns.isEmpty, let direction = TrainRules.autopilot(board) {
+                board.turn(direction)
+            }
+            advanceTrain()
+        }
+        guard !gameEnded else { return }
+        draw(progress: CGFloat(beat / board.interval))
+        showPopsicle()
+    }
+
+    // MARK: - The beat
+
+    private func advanceTrain() {
+        let before = board.train
+        let events = board.step()
+        guard !events.contains(.derailed) else {
+            derail()
+            return
+        }
+        let train = board.train
+        // A new car starts where it's put: under the last car's old spot,
+        // facing the way that car did.
+        from = train.indices.map { $0 < before.count ? before[$0] : train[$0] }
+        let previous = angles
+        fromAngles = train.indices.map { previous[min($0, previous.count - 1)] }
+        angles = train.indices.map { index in
+            from[index] == train[index] ? fromAngles[index] : Self.angle(from: from[index], to: train[index])
+        }
+        while cars.count < train.count {
+            let car = TrainStyle.makeCar(cell: cell)
+            car.position = point(train[cars.count])
+            car.zRotation = angles[cars.count]
+            car.setScale(0.4)
+            car.run(.scale(to: 1, duration: 0.2))
+            addChild(car)
+            cars.append(car)
+        }
+        for event in events {
+            show(event)
+        }
+        scoreLabel.text = "\(board.score)"
+    }
+
+    private func show(_ event: TrainRules.Event) {
+        switch event {
+        case .collected:
+            Haptics.impact(.light)
+            AudioManager.shared.play("sfx_catch")
+            // Scooped up as the engine rolls over it, not snatched a cell ahead.
+            caneNode?.removeAllActions()
+            caneNode?.run(.sequence([.group([.scale(to: 0.3, duration: board.interval),
+                                             .fadeOut(withDuration: board.interval)]),
+                                     .removeFromParent()]))
+            placeCane()
+        case .popsicleAppeared:
+            AudioManager.shared.play("sfx_whistle")
+            if let popsicle = board.popsicle {
+                let node = TrainStyle.makePopsicle(cell: cell, at: point(popsicle.cell))
+                addChild(node)
+                popsicleNode = node
+            }
+        case .popsicleEaten:
+            Haptics.impact(.medium)
+            AudioManager.shared.play("sfx_frenzy")
+            if let node = popsicleNode {
+                addChild(TrainStyle.floatingText("+\(TrainRules.popsicleScore)", at: node.position))
+                node.run(.sequence([.group([.scale(to: 1.5, duration: 0.2), .fadeOut(withDuration: 0.2)]),
+                                    .removeFromParent()]))
+            }
+            popsicleNode = nil
+        case .filled:
+            draw(progress: 1)
+            finish(String(localized: "train.full"))
+            Haptics.notify(.success)
+            AudioManager.shared.play("sfx_frenzy")
+        case .moved, .derailed:
+            break
+        }
+    }
+
+    private func placeCane() {
+        guard let cane = board.cane else { return }
+        let node = TrainStyle.makeCane(cell: cell, at: point(cane))
+        addChild(node)
+        caneNode = node
+    }
+
+    /// Melts a popsicle the board let go of; blinks one about to.
+    private func showPopsicle() {
+        guard let node = popsicleNode else { return }
+        guard let popsicle = board.popsicle else {
+            popsicleNode = nil
+            node.run(.sequence([.group([.scale(to: 0.2, duration: 0.2), .fadeOut(withDuration: 0.2)]),
+                                .removeFromParent()]))
+            return
+        }
+        node.alpha = popsicle.timeLeft < T.popsicleBlink && Int(popsicle.timeLeft * 8) % 2 == 0 ? 0.25 : 1
+    }
+
+    /// Each car partway from its cell at the beat's start to its cell now,
+    /// swinging round a corner over the first part of the beat.
+    private func draw(progress: CGFloat) {
+        let swing = Self.ease(min(1, progress / T.cornerShare))
+        for (index, car) in cars.enumerated() {
+            let start = point(from[index])
+            let end = point(board.train[index])
+            car.position = CGPoint(x: start.x + (end.x - start.x) * progress,
+                                   y: start.y + (end.y - start.y) * progress)
+            let turn = (angles[index] - fromAngles[index]).remainder(dividingBy: 2 * .pi)
+            car.zRotation = fromAngles[index] + turn * swing
+        }
+    }
+
+    private func point(_ cell: TrainRules.Cell) -> CGPoint {
+        CGPoint(x: origin.x + (CGFloat(cell.x) + 0.5) * self.cell, y: origin.y + (CGFloat(cell.y) + 0.5) * self.cell)
+    }
+
+    /// Sprites face up at zero; SpriteKit turns counterclockwise.
+    private static func angle(from start: TrainRules.Cell, to end: TrainRules.Cell) -> CGFloat {
+        atan2(CGFloat(start.x - end.x), CGFloat(end.y - start.y))
+    }
+
+    private static func ease(_ step: CGFloat) -> CGFloat {
+        step * step * (3 - 2 * step)
+    }
+
+    // MARK: - The end
+
+    /// Off the rails: the cars jackknife out to either side, the engine
+    /// lurches on into whatever stopped it.
+    private func derail() {
+        draw(progress: 1)
+        Haptics.notify(.error)
+        AudioManager.shared.play("sfx_hurt")
+        for (index, car) in cars.enumerated() {
+            let angle = car.zRotation
+            let side: CGFloat = index % 2 == 0 ? 1 : -1
+            let push = index == 0 ? 0 : cell * 0.6
+            let lurch = index == 0 ? cell * 0.35 : 0
+            let jolt = SKAction.group([
+                .moveBy(x: cos(angle) * side * push - sin(angle) * lurch,
+                        y: sin(angle) * side * push + cos(angle) * lurch, duration: 0.3),
+                .rotate(byAngle: side * (index == 0 ? 0.3 : 0.6), duration: 0.3)
+            ])
+            jolt.timingMode = .easeOut
+            car.run(jolt)
+        }
+        finish(String(localized: "train.derailed"))
+    }
+
+    /// The run is over: say why, and hand the score up once it has sunk in.
+    private func finish(_ reason: String) {
+        gameEnded = true
+        swipeTouch = nil
+        addChild(TrainStyle.banner(reason, at: CGPoint(x: size.width / 2, y: size.height * 0.62),
+                                   duration: T.endDelay))
+        run(.sequence([.wait(forDuration: T.endDelay), .run { [weak self] in
+            guard let self else { return }
+            AudioManager.shared.play("sfx_gameover")
+            onGameOver?(board.score)
+        }]))
+    }
+
+    // MARK: - Input
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard swipeTouch == nil, !gameEnded, let touch = touches.first else { return }
+        let point = touch.location(in: self)
+        guard !isUnderPauseButton(point) else { return }
+        swipeTouch = touch
+        reader = SwipeReader(anchor: point, threshold: T.swipe)
+    }
+
+    /// Every threshold of travel is a swipe, so one unbroken stroke can
+    /// queue a turn and then the next.
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let swipeTouch, touches.contains(swipeTouch), !gameEnded,
+              let direction = reader?.update(to: swipeTouch.location(in: self)) else { return }
+        board.turn(direction)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let swipeTouch, touches.contains(swipeTouch) else { return }
+        self.swipeTouch = nil
+        reader = nil
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        touchesEnded(touches, with: event)
+    }
+}

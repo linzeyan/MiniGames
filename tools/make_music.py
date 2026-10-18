@@ -235,10 +235,40 @@ def lab():
     return buf
 
 
+# --- Train: a steam engine chuffing on every eighth, oom-pah bass, and a
+# whistle closing each four-bar phrase. ---
+def train():
+    bpm, bars = 120, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [43, 43, 48, 50, 43, 43, 48, 50]  # G G C D
+    tune = [67, None, 71, 74, 76, 74, 71, None, 67, None, 71, 74, 79, None, 76, None,
+            76, None, 72, 76, 79, 76, 72, None, 74, None, 78, 81, None, None, None, None]
+    # Chuff-a-chuff-a: the engine's beat, strong on the downbeat.
+    chuff = [0.11, 0.05, 0.08, 0.05]
+    for bar, root in enumerate(roots):
+        for step in range(8):
+            start = (bar * 4 + step * 0.5) * beat
+            hit(buf, start, 0.07 if step % 2 == 0 else 0.04, vol=chuff[step % 4])
+            note = tune[(bar % 4) * 8 + step]
+            if note is not None:
+                tone(buf, start, beat * 0.4, note, vol=0.11, wave_fn=lambda t, f: square(t, f, 0.25))
+        for beat_index in range(4):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 0.45,
+                 root + (0 if beat_index % 2 == 0 else 7), vol=0.14, wave_fn=triangle)
+        if bar % 4 == 3:
+            for note in (79, 83):  # toot, toooot
+                tone(buf, (bar * 4 + 2) * beat, beat * 0.35, note, vol=0.08,
+                     wave_fn=triangle, attack=0.03)
+                tone(buf, (bar * 4 + 2.5) * beat, beat * 1.4, note, vol=0.08,
+                     wave_fn=triangle, attack=0.05, release=0.3)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_shaft", shaft), ("bgm_fishing", fishing),
                             ("bgm_snowball", snowball), ("bgm_defense", defense),
-                            ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab)]:
+                            ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab),
+                            ("bgm_train", train)]:
     write_wav(track_name, builder())

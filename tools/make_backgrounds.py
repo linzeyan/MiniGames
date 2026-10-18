@@ -80,6 +80,12 @@ BACKDROPS = {
                 "a long wooden lab bench along the very bottom edge, wooden shelves with glass beakers and "
                 "jars at the far left and right edges, deep teal and warm wood palette, dim calm lighting, "
                 f"wide empty dark wall in the middle, {FLAT}, {TAIL}")),
+    "bg_train": (768, 1664, 1,
+                 ("portrait, top-down aerial view of a Taiwanese sugar cane plantation in the afternoon, "
+                  "dense rows of tall purple-red sugarcane with long leaves along the left, right, top "
+                  "and bottom edges, narrow raised earth ridges between the rows, a wide flat empty "
+                  "patch of bare light brown dirt filling the middle, warm earthy palette, "
+                  f"{FLAT}, {TAIL}")),
 }
 
 # Scrolling backdrops, and the rows cross-faded to make them repeat.

@@ -1,11 +1,15 @@
 """Generate the bug, prop and toy sprites for Lunchbox Defense, Bug Swarm and
-Toy Dogfight, and Test Tube Sort's menu icon.
+Toy Dogfight, Test Tube Sort's menu icon, and Cane Train's engine, car, cane
+and popsicle.
 
 Same pipeline as the character stands in make_characters.py: Z-Image-Turbo
 paints each sprite alone on flat green and the chroma key cuts it out. Bugs
 are drawn walking toward the viewer, which is down the screen in the
 defense game — the direction they come from. Toy Dogfight's plane and kite
 are drawn from above; the copter, crane and blimp read better from the side.
+Cane Train's engine and car are drawn from above, front up, and turned by
+the scene; asked for a locomotive "from above" alone, the model draws its
+face, so the engine's prompt spells out the roof it should see.
 Each sprite is fitted into a square canvas; scenes size the node, so only
 the aspect ratio matters.
 
@@ -66,6 +70,17 @@ PROPS = {
                         f"crate hanging below, front view, {STYLE}")),
     "lab_rack": (3, ("a small wooden test tube rack holding three glass test tubes filled with bright "
                      f"red, blue and yellow potions, front view, {STYLE}")),
+    "train_engine": (1, ("a toy steam locomotive seen from directly above, bird's eye top-down view, only the "
+                         "roof visible: a long round black boiler pointing up with a red smokestack circle near "
+                         "the top end, a red cab roof at the bottom end, gold bands across the boiler, "
+                         f"{STYLE}")),
+    "train_car": (3, ("a small open wooden rail cart loaded with a neat bundle of purple sugarcane stalks "
+                      "lying lengthwise, no leaves, brown wooden planks, dark iron corners, seen from "
+                      f"directly above, top-down view, {STYLE}")),
+    "item_cane": (1, ("a bundle of five short purple-skinned sugarcane stalks tied with a straw rope, "
+                      f"segmented joints, cut ends, no leaves, {STYLE}")),
+    "item_popsicle": (1, ("a rectangular red bean ice popsicle on a flat wooden stick, pale lilac ice "
+                          f"dotted with dark red beans, front view, {STYLE}")),
 }
 
 # The blimp boss spans half the screen, 3x of which needs a bigger canvas.

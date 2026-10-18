@@ -139,3 +139,10 @@ sfx = [0.0] * int(0.15 * SR)
 add_tone(sfx, 0, 0.012, 0, vol=0.25, wave_fn=noise, release=0.01)  # click
 slide(sfx, 0.005, 0.07, 350, 1100, vol=0.22)  # pop
 write_wav("sfx_cork", sfx)
+
+sfx = [0.0] * int(0.7 * SR)
+for f in (587, 740, 880):  # a three-chime steam whistle: toot, toooot
+    add_tone(sfx, 0, 0.12, f, vol=0.09, wave_fn=triangle, attack=0.02, release=0.04)
+    add_tone(sfx, 0.18, 0.5, f, vol=0.09, wave_fn=triangle, attack=0.04, release=0.15)
+add_tone(sfx, 0, 0.68, 0, vol=0.03, wave_fn=noise, release=0.2)  # steam
+write_wav("sfx_whistle", sfx)

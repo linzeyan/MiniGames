@@ -471,6 +471,22 @@
         }
       }
     },
+    "game.train.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cane Train"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "甘蔗火車"
+          }
+        }
+      }
+    },
     "hint.defense" : {
       "localizations" : {
         "en" : {
@@ -582,6 +598,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住蓄力、左右滑動移動，放開起跳"
+          }
+        }
+      }
+    },
+    "hint.train" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe anywhere to turn"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在任一處滑動轉彎，手指不用離開螢幕"
           }
         }
       }
@@ -713,6 +745,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 按住畫面蓄力，以觸點為中心左右滑動移動\n• 放開手指起跳，按越久跳越高\n• 畫面會慢慢往下捲，掉出底部就結束\n• 雪地平台踩了會消失、紫色星球會左右移動"
+          }
+        }
+      }
+    },
+    "instructions.train" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Swipe anywhere to turn the train that way\n• No need to lift your finger: one stroke right, then down, is a U-turn\n• Each bundle of cane hitches on a car, and the train speeds up\n• Hitting the field's bank or your own cars derails the train\n• Every 5 bundles a popsicle appears — grab it within 6 seconds for +50"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 在畫面任一處滑動，火車就往那個方向轉彎\n• 手指不用離開螢幕：一筆畫「右→下」就是 U 型迴轉\n• 每收一捆甘蔗就多掛一節台車，車速也會變快\n• 撞到田埂或自己的車廂就出軌\n• 每收 5 捆會出現糖廠冰棒，6 秒內吃到 +50 分"
           }
         }
       }
@@ -1467,6 +1515,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "繞著你轉，撞到蟲就痛"
+          }
+        }
+      }
+    },
+    "train.derailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derailed!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出軌了！"
+          }
+        }
+      }
+    },
+    "train.full" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The train fills the field!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "火車排滿整片田了！"
           }
         }
       }
