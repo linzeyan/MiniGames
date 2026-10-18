@@ -158,3 +158,8 @@ add_tone(sfx, 0, 0.1, 0, vol=0.05, wave_fn=noise, attack=0.02, release=0.08)  # 
 add_tone(sfx, 0, 0.05, 520, vol=0.1, wave_fn=triangle, attack=0.003, release=0.04)
 add_tone(sfx, 0.05, 0.06, 780, vol=0.1, wave_fn=triangle, attack=0.003, release=0.05)
 write_wav("sfx_swap", sfx)
+
+sfx = [0.0] * int(0.25 * SR)
+slide(sfx, 0, 0.08, 260, 780, vol=0.22)  # juicy squelch, rising
+add_tone(sfx, 0.06, 0.15, midi(84), vol=0.18, wave_fn=triangle, attack=0.003, release=0.12)  # bright ping
+write_wav("sfx_merge", sfx)

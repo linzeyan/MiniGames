@@ -299,11 +299,41 @@ def sweets():
     return buf
 
 
+def pluck(t, freq):
+    """A plucked string: dies away on its own, like a ukulele's nylon."""
+    return triangle(t, freq) * 0.5 ** (t * 7)
+
+
+# --- Fruit: a lazy island ukulele strum at the fruit stall, a marimba-ish tune on top. ---
+def fruit():
+    bpm, bars = 100, 8
+    buf, beat = make_buffer(bpm, bars)
+    chords = [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]] * 2  # C Am F G
+    strum = [(0, 1), (1, 1), (1.5, -1), (2.5, -1), (3, 1), (3.5, -1)]  # down down-up, up down-up
+    tune = [76, None, 79, None, 76, 74, 72, None, 72, None, 76, None, 74, 72, 69, None,
+            69, None, 72, None, 74, None, 72, 69, 67, None, None, None, 71, None, 74, None,
+            76, None, 79, None, 81, 79, 76, None, 79, None, 76, None, 74, 72, 69, None,
+            72, None, 74, None, 76, None, 74, 72, 74, None, 71, None, 67, None, None, None]
+    for bar, chord in enumerate(chords):
+        tone(buf, bar * 4 * beat, 4 * beat, chord[0] - 24, vol=0.09,
+             wave_fn=triangle, attack=0.02, release=0.4)
+        for at, direction in strum:
+            for index, note in enumerate(chord[::direction]):
+                tone(buf, (bar * 4 + at) * beat + index * 0.012, beat * 0.9, note,
+                     vol=0.05, wave_fn=pluck, attack=0.003, release=0.1)
+        for step in range(8):
+            note = tune[bar * 8 + step]
+            if note is not None:
+                tone(buf, (bar * 4 + step * 0.5) * beat, beat * 0.9, note + 12,
+                     vol=0.1, wave_fn=pluck, attack=0.004, release=0.15)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_shaft", shaft), ("bgm_fishing", fishing),
                             ("bgm_snowball", snowball), ("bgm_defense", defense),
                             ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab),
-                            ("bgm_train", train), ("bgm_sweets", sweets)]:
+                            ("bgm_train", train), ("bgm_sweets", sweets), ("bgm_fruit", fruit)]:
     write_wav(track_name, builder())

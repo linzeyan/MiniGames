@@ -221,6 +221,22 @@
         }
       }
     },
+    "fruit.next" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一顆"
+          }
+        }
+      }
+    },
     "game.best %@" : {},
     "game.best %lld" : {
       "extractionState" : "stale",
@@ -268,6 +284,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快樂釣魚"
+          }
+        }
+      }
+    },
+    "game.fruit.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fruit Fusion"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水果合體"
           }
         }
       }
@@ -663,6 +695,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 點水裡任一位置，魚鉤就放到那裡\n• 再點一下開始收線\n• 只有收線途中碰到的魚會被釣上來\n• 越深的魚越值錢；小心垃圾會扣分\n• 每滿 100 分延長 10 秒；偶爾魚群會狂歡湧現"
+          }
+        }
+      }
+    },
+    "instructions.fruit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Hold anywhere and the fruit at the top follows your finger\n• Let go to drop it into the box\n• Two of the same fruit that touch fuse into a bigger one\n• Build from longan all the way up to watermelon; two watermelons vanish\n• If the pile stays over the dashed line for 2 seconds, the run ends — it turns red first"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 按住畫面任一處，上方的水果會跟著手指左右移動\n• 放開手指，水果就掉進箱子裡\n• 兩顆一樣的水果碰在一起，會合成更大的水果\n• 從龍眼一路合到西瓜；兩顆西瓜碰到會一起消失\n• 水果堆超過上方虛線 2 秒就結束，虛線變紅時要小心"
           }
         }
       }

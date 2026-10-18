@@ -92,6 +92,12 @@ BACKDROPS = {
                    "along the very bottom edge, a few round paper lanterns hanging along the top edge, "
                    "no signs, warm wood brown and soft cream palette with red accents, cozy afternoon light, "
                    f"wide empty plain cream wall in the middle, {FLAT}, {TAIL}")),
+    "bg_fruit": (768, 1664, 1,
+                 ("portrait, a Taiwanese market fruit stall in warm afternoon light, a red and white striped "
+                  "canopy along the very top edge, wooden crates and bamboo baskets heaped with colorful "
+                  "tropical fruit along the very bottom edge, hanging bunches of bananas at the far left and "
+                  "right edges, warm cream and soft orange palette, wide empty pale wooden wall in the "
+                  f"middle, {FLAT}, {TAIL}")),
 }
 
 # Scrolling backdrops, and the rows cross-faded to make them repeat.

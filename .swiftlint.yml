@@ -34,3 +34,8 @@ large_tuple:
 # Rules enums nest a state-machine struct with its own Outcome enum.
 nesting:
   type_level: 2
+
+# A switch over GameID grows a case per game; one case each is flat
+# dispatch, not branching logic worth splitting up.
+cyclomatic_complexity:
+  ignores_case_statements: true

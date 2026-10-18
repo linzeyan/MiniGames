@@ -77,18 +77,29 @@ def draw_stand(character, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "1024"])
 
 
+# Key colors: the RGB channels a screen is made of, and the ones it lacks.
+# Sprites with green in them are painted on magenta or blue instead.
+SCREENS = {"green": ([1], [0, 2]), "magenta": ([0, 2], [1]), "blue": ([2], [0, 1])}
+
+
 def key_green(img):
-    """Flat green background -> alpha. Greenness (G above both R and B) is
-    measured against the background's own, so the soft drop shadow the model
-    paints anyway keys out with it; edge pixels get partial alpha and have
-    the green spill pulled out so outlines don't glow."""
+    return key(img, "green")
+
+
+def key(img, screen):
+    """Flat `screen` background -> alpha. Screen strength (its channels above
+    all the others) is measured against the background's own, so the soft
+    drop shadow the model paints anyway keys out with it; edge pixels get
+    partial alpha and have the screen's spill pulled out so outlines don't
+    glow."""
+    made_of, lacks = SCREENS[screen]
     rgb = np.asarray(img.convert("RGB")).astype(np.float32)
-    greenness = rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2])
-    border = np.concatenate([greenness[0], greenness[-1], greenness[:, 0], greenness[:, -1]])
+    strength = rgb[..., made_of].min(axis=-1) - rgb[..., lacks].max(axis=-1)
+    border = np.concatenate([strength[0], strength[-1], strength[:, 0], strength[:, -1]])
     bg = np.median(border)
     lo, hi = bg * 0.25, bg * 0.6
-    alpha = np.clip((hi - greenness) / (hi - lo), 0, 1)
-    rgb[..., 1] = np.minimum(rgb[..., 1], np.maximum(rgb[..., 0], rgb[..., 2]))
+    alpha = np.clip((hi - strength) / (hi - lo), 0, 1)
+    rgb[..., made_of] -= np.maximum(strength, 0)[..., None]
     rgba = np.dstack([rgb, alpha * 255]).round().astype(np.uint8)
     return Image.fromarray(rgba, "RGBA")
 

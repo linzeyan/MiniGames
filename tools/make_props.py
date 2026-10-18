@@ -1,9 +1,10 @@
 """Generate the bug, prop and toy sprites for Lunchbox Defense, Bug Swarm and
 Toy Dogfight, Test Tube Sort's menu icon, Cane Train's engine, car, cane
-and popsicle, and Sweet Swap's sweets.
+and popsicle, Sweet Swap's sweets, and Fruit Fusion's fruit.
 
 Same pipeline as the character stands in make_characters.py: Z-Image-Turbo
-paints each sprite alone on flat green and the chroma key cuts it out. Bugs
+paints each sprite alone on flat green (magenta or blue for sprites with green
+in them, see SCREEN) and the chroma key cuts it out. Bugs
 are drawn walking toward the viewer, which is down the screen in the
 defense game — the direction they come from. Toy Dogfight's plane and kite
 are drawn from above; the copter, crane and blimp read better from the side.
@@ -11,7 +12,8 @@ Cane Train's engine and car are drawn from above, front up, and turned by
 the scene; asked for a locomotive "from above" alone, the model draws its
 face, so the engine's prompt spells out the roof it should see.
 Each sprite is fitted into a square canvas; scenes size the node, so only
-the aspect ratio matters.
+the aspect ratio matters. Fruit are fitted body-first instead (fit_round), to
+line up with their round physics bodies.
 
     python3 tools/make_props.py [name ...]
 """
@@ -21,14 +23,21 @@ import tempfile
 
 from PIL import Image
 
-from make_characters import OUT, key_green, mlxgen
+from make_characters import OUT, key, mlxgen
 
 SIZE = 192  # 3x the largest node, a 64 pt defense cell
 STYLE = ("single 2D mobile game sprite, centered, flat vector illustration, clean thick dark "
          "outline, simple cel shading, bright friendly colors, solid flat pure green background, "
          "no ground, no shadow, no text")
+# Fruit Fusion's physics bodies are circles: each fruit is a ball seen
+# face-on, and fit_round lines its body up with the circle. A short stem
+# is fine; a green leaf on the green screen would key out to an outline.
+STEM = "a tiny brown stem on top"
+FRUIT = ("perfectly round ball shape filling the whole frame, a cute happy face with big shiny black "
+         "eyes, rosy cheeks and a small smile, front view")
 
-# name: (seed, prompt). Nothing green: the chroma key would cut it out.
+# name: (seed, prompt). Nothing green on the green screen: the chroma key
+# would cut it out. SCREEN paints those sprites on another color.
 PROPS = {
     "bug_ant": (1, ("a cute chibi cartoon red ant with big eyes walking toward the viewer, "
                     f"front view, {STYLE}")),
@@ -100,10 +109,31 @@ PROPS = {
                        f"purple and pink inside, sparkling, no green, front view, {STYLE}")),
     "sweet_jar": (1, ("a round glass candy jar with a red lid, full of colorful candies: red lollipops, "
                       f"orange jelly slices, yellow caramels and pink hearts, no green, front view, {STYLE}")),
+    "fruit_1": (1, f"a single longan fruit with smooth light tan brown skin, no leaves, {FRUIT}, {STYLE}"),
+    "fruit_2": (2, f"a single kumquat with glossy bright yellow orange skin and {STEM}, {FRUIT}, {STYLE}"),
+    "fruit_3": (2, f"a single lychee with bumpy bright red skin and {STEM}, {FRUIT}, {STYLE}"),
+    "fruit_4": (2, f"a single pink wax apple with glossy light pink skin and {STEM}, {FRUIT}, {STYLE}"),
+    "fruit_5": (1, f"a single passion fruit with smooth glossy deep purple skin and {STEM}, {FRUIT}, {STYLE}"),
+    "fruit_6": (2, f"a single guava with smooth pale light green skin, no leaves, {FRUIT}, {STYLE}"),
+    "fruit_7": (2, f"a single ripe Taiwanese Irwin mango with glossy red orange skin and {STEM}, {FRUIT}, {STYLE}"),
+    "fruit_8": (2, ("a single dragon fruit with bright magenta pink skin and small green tipped scales "
+                    f"lying flat on the skin, {FRUIT}, {STYLE}")),
+    "fruit_9": (4, ("a single chubby round pineapple, its body a perfect sphere as wide as it is tall, "
+                    f"golden yellow diamond pattern skin, a small short tuft of green leaves on top, {FRUIT}, {STYLE}")),
+    "fruit_10": (2, f"a single pomelo with smooth pale yellow green skin, no leaves, {FRUIT}, {STYLE}"),
+    "fruit_11": (1, f"a single watermelon with dark green skin and black wavy stripes, {FRUIT}, {STYLE}"),
 }
 
-# The blimp boss spans half the screen, 3x of which needs a bigger canvas.
-CANVAS = {"toy_blimp": 576}
+# The blimp boss spans half the screen, 3x of which needs a bigger canvas;
+# so do the bigger fruit (the watermelon is 164 pt across on a 393 pt screen).
+CANVAS = {"toy_blimp": 576, "fruit_6": 256, "fruit_7": 288, "fruit_8": 352, "fruit_9": 384,
+          "fruit_10": 448, "fruit_11": 512}
+# Green fruit go on magenta; the magenta dragon fruit, scaled in green, on blue.
+# The prompt's background is swapped to match, so the keyer and the painting agree.
+SCREEN = {"fruit_6": "magenta", "fruit_8": "blue", "fruit_9": "magenta", "fruit_10": "magenta",
+          "fruit_11": "magenta"}
+# Fitted body-first with fit_round; CANVAS is then the canvas width.
+ROUND = {f"fruit_{tier}" for tier in range(1, 12)}
 
 
 def draw(seed, prompt, output):
@@ -122,11 +152,28 @@ def fit(sprite, side=SIZE):
     return canvas
 
 
+def fit_round(sprite, side):
+    """Fruit: the body's width — a stem or crown is narrower — fills the
+    canvas width, its bottom on the canvas floor, and whatever rises above
+    it makes the canvas taller. The scene centers the physics circle half a
+    width up from the bottom, so the body sits exactly in its circle. Cropped
+    at half alpha: a soft shadow the screen key left faint would otherwise
+    widen the crop and shrink the body."""
+    sprite = sprite.crop(sprite.getchannel("A").point(lambda a: 255 if a > 128 else 0).getbbox())
+    size = (side, round(sprite.height * side / sprite.width))
+    sprite = sprite.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+    canvas = Image.new("RGBA", (side, max(side, size[1])))
+    canvas.alpha_composite(sprite, (0, canvas.height - size[1]))
+    return canvas
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         for name in sys.argv[1:] or PROPS:
             seed, prompt = PROPS[name]
+            screen = SCREEN.get(name, "green")
             raw = os.path.join(tmp, f"{name}.png")
-            draw(seed, prompt, raw)
-            fit(key_green(Image.open(raw)), CANVAS.get(name, SIZE)).save(os.path.join(OUT, f"{name}.png"))
+            draw(seed, prompt.replace("pure green background", f"pure {screen} background"), raw)
+            fitter = fit_round if name in ROUND else fit
+            fitter(key(Image.open(raw), screen), CANVAS.get(name, SIZE)).save(os.path.join(OUT, f"{name}.png"))
             print(f"  {name}.png")
