@@ -58,9 +58,13 @@ struct GameHostView: View {
         if let scene { return scene }
         let newScene = makeScene(size)
         newScene.scaleMode = .resizeFill
+        // The scene keeps these closures and `scene` (@State) keeps the scene:
+        // capturing `self` would close that loop and leak every scene on exit.
+        let scores = scores, game = game
+        let finalScore = $finalScore, isNewRecord = $isNewRecord
         newScene.onGameOver = { score in
-            isNewRecord = scores.submit(score, for: game)
-            finalScore = score
+            isNewRecord.wrappedValue = scores.submit(score, for: game)
+            finalScore.wrappedValue = score
         }
         newScene.onRecord = { score in scores.submit(score, for: game) }
         newScene.isHeld = showInstructions
