@@ -1,8 +1,10 @@
 """Synthesize the looping BGM tracks (all original, no licensing).
 
 One soft track for the menu plus a tighter, faster one per game, so each
-screen has its own mood. SFX live in make_audio.py; this script owns
-bgm_*.wav only.
+screen has its own mood. Trash Truck Dash's track is our own arrangement of
+Beethoven's Für Elise (public domain), the tune Taiwan's garbage trucks play;
+the notes are written out here, nothing is sampled. SFX live in make_audio.py;
+this script owns bgm_*.wav only.
 
     python3 tools/make_music.py
 """
@@ -329,11 +331,73 @@ def fruit():
     return buf
 
 
+# --- Dash: Für Elise on a garbage truck's music box, brisk, over a 3/8 beat. ---
+def music_box(t, freq):
+    """A plucked comb: bright partials dying away fast, like the truck's chime."""
+    decay = math.exp(-6 * t)
+    return decay * (math.sin(2 * math.pi * freq * t)
+                    + 0.35 * math.sin(4 * math.pi * freq * t) * decay
+                    + 0.15 * math.sin(6 * math.pi * freq * t) * decay)
+
+
+# One bar of 3/8 is six sixteenths: (step, length in sixteenths, midi note).
+ELISE_THEME = [
+    [(0, 1, 76), (1, 1, 75), (2, 1, 76), (3, 1, 71), (4, 1, 74), (5, 1, 72)],
+    [(0, 2, 69), (3, 1, 60), (4, 1, 64), (5, 1, 69)],
+    [(0, 2, 71), (3, 1, 64), (4, 1, 68), (5, 1, 71)],
+    [(0, 2, 72), (3, 1, 64), (4, 1, 76), (5, 1, 75)],
+    [(0, 1, 76), (1, 1, 75), (2, 1, 76), (3, 1, 71), (4, 1, 74), (5, 1, 72)],
+    [(0, 2, 69), (3, 1, 60), (4, 1, 64), (5, 1, 69)],
+    [(0, 2, 71), (3, 1, 64), (4, 1, 72), (5, 1, 71)],
+]
+ELISE_TO_THEME = [(0, 2, 69), (4, 1, 76), (5, 1, 75)]  # first ending: back to the top
+ELISE_TO_MIDDLE = [(0, 2, 69), (3, 1, 71), (4, 1, 72), (5, 1, 74)]  # second ending
+ELISE_MIDDLE = [
+    [(0, 3, 76), (3, 1, 67), (4, 1, 77), (5, 1, 76)],
+    [(0, 3, 74), (3, 1, 65), (4, 1, 76), (5, 1, 74)],
+    [(0, 3, 72), (3, 1, 64), (4, 1, 74), (5, 1, 72)],
+    [(0, 2, 71), (3, 1, 64), (4, 1, 76)],
+    [(1, 1, 76), (2, 1, 88), (5, 1, 75)],
+    [(0, 1, 76), (3, 1, 75), (4, 1, 76), (5, 1, 75)],
+]
+# Left hand: a broken chord at the top of each bar, None where it rests.
+ELISE_A, ELISE_E, ELISE_C, ELISE_G = (45, 52, 57), (40, 52, 56), (48, 55, 60), (43, 55, 59)
+ELISE_THEME_BASS = [None, ELISE_A, ELISE_E, ELISE_A, None, ELISE_A, ELISE_E, ELISE_A]
+ELISE_MIDDLE_BASS = [ELISE_C, ELISE_G, ELISE_A, ELISE_E, None, None]
+
+
+def dash():
+    step = 0.1  # a sixteenth: a bar of 3/8 every 0.6 s, brisk enough to run to
+    theme_again = list(zip(ELISE_THEME + [ELISE_TO_THEME], ELISE_THEME_BASS))
+    theme_on = list(zip(ELISE_THEME + [ELISE_TO_MIDDLE], ELISE_THEME_BASS))
+    # A A B A; the last bar's pickup leads back into the first.
+    bars = theme_again + theme_on + list(zip(ELISE_MIDDLE, ELISE_MIDDLE_BASS)) + theme_again
+    buf = [0.0] * int(len(bars) * 6 * step * SR)
+    for index, (bar, chord) in enumerate(bars):
+        start = index * 6 * step
+        for at, length, note in bar:
+            tone(buf, start + at * step, length * step + 0.25, note, vol=0.16,
+                 wave_fn=music_box, attack=0.003, release=0.08)
+            tone(buf, start + at * step, length * step * 0.9, note + 12, vol=0.025,
+                 wave_fn=lambda t, f: square(t, f, 0.125))
+        if chord is not None:
+            for offset, note in enumerate(chord):
+                tone(buf, start + offset * step, (3 - offset) * step + 0.1, note, vol=0.1,
+                     wave_fn=triangle, attack=0.005, release=0.08)
+        # Drums: a thump on the downbeat, ticks on the other two eighths.
+        tone(buf, start, 0.09, 33, vol=0.16, wave_fn=triangle, attack=0.002, release=0.07)
+        for eighth in (1, 2):
+            hit(buf, start + eighth * 2 * step, 0.03, vol=0.05)
+        hit(buf, start + 4 * step, 0.07, vol=0.05 if index % 2 == 0 else 0.09)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_shaft", shaft), ("bgm_fishing", fishing),
                             ("bgm_snowball", snowball), ("bgm_defense", defense),
                             ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab),
-                            ("bgm_train", train), ("bgm_sweets", sweets), ("bgm_fruit", fruit)]:
+                            ("bgm_train", train), ("bgm_sweets", sweets), ("bgm_fruit", fruit),
+                            ("bgm_dash", dash)]:
     write_wav(track_name, builder())

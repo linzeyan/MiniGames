@@ -86,6 +86,38 @@
         }
       }
     },
+    "dash.caught" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caught it!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追上了！"
+          }
+        }
+      }
+    },
+    "dash.lost" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The truck got away"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "垃圾車開走了"
+          }
+        }
+      }
+    },
     "defense.wave %lld" : {
       "localizations" : {
         "en" : {
@@ -251,6 +283,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最高分：%lld"
+          }
+        }
+      }
+    },
+    "game.dash.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trash Truck Dash"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追垃圾車"
           }
         }
       }
@@ -535,6 +583,22 @@
         }
       }
     },
+    "hint.dash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe to switch lanes, up to jump, down to slide"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左右滑換道，上滑跳、下滑滑鏟"
+          }
+        }
+      }
+    },
     "hint.defense" : {
       "localizations" : {
         "en" : {
@@ -662,6 +726,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在任一處滑動轉彎，手指不用離開螢幕"
+          }
+        }
+      }
+    },
+    "instructions.dash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Für Elise is playing: the garbage truck is leaving! Grab the trash bag and run\n• Swipe anywhere: left or right to switch lanes, up to jump, down to slide. Down in the air drops you at once\n• Scooters block the whole lane, so switch; jump the cones, slide under the laundry\n• Every stumble lets the truck pull away. Fill the gap bar and the truck is gone\n• Catch the truck to toss your bag in for +500; bottles and cans are +10"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 給愛麗絲響起，垃圾車要開走了！提著垃圾袋追上去\n• 在任一處滑動：左右換道、上滑跳、下滑滑鏟；在空中下滑會立刻落地\n• 機車擋住整條道，要換道；三角錐跳過去，曬衣竿滑過去\n• 每跌一跤，垃圾車就開遠一點；距離條滿了，垃圾車就開走了\n• 追上垃圾車丟垃圾 +500 分；撿寶特瓶、鋁罐 +10 分"
           }
         }
       }

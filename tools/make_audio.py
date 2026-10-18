@@ -163,3 +163,13 @@ sfx = [0.0] * int(0.25 * SR)
 slide(sfx, 0, 0.08, 260, 780, vol=0.22)  # juicy squelch, rising
 add_tone(sfx, 0.06, 0.15, midi(84), vol=0.18, wave_fn=triangle, attack=0.003, release=0.12)  # bright ping
 write_wav("sfx_merge", sfx)
+
+sfx = [0.0] * int(0.35 * SR)
+add_tone(sfx, 0, 0.32, 0, vol=0.12, wave_fn=noise, attack=0.04, release=0.25)  # sneakers scuffing
+slide(sfx, 0, 0.18, 260, 140, vol=0.08)
+write_wav("sfx_slide", sfx)
+
+sfx = [0.0] * int(0.2 * SR)
+add_tone(sfx, 0, 0.1, midi(91), vol=0.16, wave_fn=triangle, attack=0.002, release=0.09)  # can on bottle
+add_tone(sfx, 0.035, 0.15, midi(96), vol=0.13, wave_fn=triangle, attack=0.002, release=0.13)
+write_wav("sfx_clink", sfx)

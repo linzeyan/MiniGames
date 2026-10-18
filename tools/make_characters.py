@@ -1,4 +1,5 @@
-"""Generate the character sprites: a Taiwanese schoolkid hero and his rival.
+"""Generate the character sprites: a Taiwanese schoolkid hero and his rival,
+and the hero seen from behind for Trash Truck Dash.
 
 Two local models, because one can't do both jobs:
 - Z-Image-Turbo draws each character's standing pose from text.
@@ -15,10 +16,11 @@ states how much of the canvas height it should fill (a crouch is shorter
 than a stand) instead of inheriting a scale from its source pixels.
 Qwen-Image-Edit takes ~12 min per pose on an M5 Max; the whole run ~38 min.
 
-    python3 tools/make_characters.py
+    python3 tools/make_characters.py [name ...]
 """
 import os
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
@@ -62,6 +64,34 @@ POSES = {
     "enemy_hit": ("enemy", (1, ("Make this same kid get hit by a snowball: leaning back off "
                                 "balance, eyes squeezed shut as X marks, white snow splattered on "
                                 f"his face and jacket. {KEEP}")), 0.8),
+}
+
+# Trash Truck Dash's hero, seen from behind, is drawn from text rather than
+# edited from the stand: from behind there's no face to keep, turning the stand
+# round in the edit model lost the hat and clothes, and each edit ran ~90 min
+# on a busy GPU. One shared description keeps hat, shirt, shorts and bag alike;
+# the seeds were picked by eye for the bag on the same side in every pose and
+# the two running frames kicking opposite feet (the prompt's left and right
+# don't survive the back view).
+BACK = ("single 2D mobile game character sprite, full body from head to shoes, centered, seen from "
+        "directly behind, back view, chibi proportions with big head, flat vector illustration, clean "
+        "thick dark outline, simple cel shading, bright friendly colors, solid flat pure green "
+        "background, no ground, no shadow, no text")
+KID = ("a Taiwanese elementary school boy seen from directly behind, wearing a soft round yellow cloth "
+       "school hat with a short brim all around, white short sleeve school shirt with a collar, navy blue "
+       "shorts, white socks, black sneakers, holding a bulging white plastic trash bag tied at the top in "
+       "his left hand")
+RUN = (f"{KID}, running away from the viewer, the sole of his left sneaker kicked up high behind him, "
+       f"his right foot down, {BACK}")
+
+# sprite name: (seed, prompt, fraction of the canvas height the pose fills)
+BACKS = {
+    "dash_run_a": (3, RUN, 0.85),
+    "dash_run_b": (1, RUN, 0.85),
+    "dash_jump": (3, (f"{KID}, jumping high up in the air away from the viewer, both knees tucked up "
+                      f"under him, his right arm raised, {BACK}"), 1.0),
+    "dash_slide": (3, (f"{KID}, squatting down very low with his back to the viewer, knees deeply "
+                       f"bent, head ducked down between his shoulders, {BACK}"), 0.55),
 }
 
 
@@ -122,17 +152,25 @@ def place(sprite, height):
 
 
 if __name__ == "__main__":
+    names = sys.argv[1:] or [*POSES, *BACKS]
     with tempfile.TemporaryDirectory() as tmp:
         stands = {}
         for character in STANDS:
-            stands[character] = os.path.join(tmp, f"{character}.png")
-            draw_stand(character, stands[character])
-        for name, (character, edit, height) in POSES.items():
-            raw = stands[character]
-            if edit is not None:
-                seed, prompt = edit
+            if any(POSES[name][0] == character for name in names if name in POSES):
+                stands[character] = os.path.join(tmp, f"{character}.png")
+                draw_stand(character, stands[character])
+        for name in names:
+            if name in BACKS:
+                seed, prompt, height = BACKS[name]
                 raw = os.path.join(tmp, f"{name}.png")
-                mlxgen("qwen-image-edit-2511-8bit", raw, prompt, seed, 20,
-                       ["--image", stands[character]])
+                mlxgen("z-image-turbo-8bit", raw, prompt, seed, 8, ["--width", "768", "--height", "1024"])
+            else:
+                character, edit, height = POSES[name]
+                raw = stands[character]
+                if edit is not None:
+                    seed, prompt = edit
+                    raw = os.path.join(tmp, f"{name}.png")
+                    mlxgen("qwen-image-edit-2511-8bit", raw, prompt, seed, 20,
+                           ["--image", stands[character]])
             place(key_green(Image.open(raw)), height).save(os.path.join(OUT, f"{name}.png"))
             print(f"  {name}.png")

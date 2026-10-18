@@ -91,6 +91,7 @@ struct MenuView: View {
             case .train: TrainScene(size: size)
             case .sweets: SweetsScene(size: size)
             case .fruit: FruitScene(size: size)
+            case .dash: DashScene(size: size)
             }
         }
     }
@@ -192,6 +193,7 @@ extension GameID {
         case .train: "train_engine"
         case .sweets: "sweet_jar"
         case .fruit: "fruit_11"
+        case .dash: "dash_truck"
         }
     }
 
@@ -209,6 +211,7 @@ extension GameID {
         case .train: "bg_train.jpg"
         case .sweets: "bg_sweets.jpg"
         case .fruit: "bg_fruit.jpg"
+        case .dash: "bg_dash.jpg"
         }
     }
 
@@ -226,6 +229,7 @@ extension GameID {
         case .train: [Color(red: 0.62, green: 0.3, blue: 0.42), Color(red: 0.4, green: 0.16, blue: 0.26)]
         case .sweets: [Color(red: 0.86, green: 0.38, blue: 0.5), Color(red: 0.5, green: 0.16, blue: 0.3)]
         case .fruit: [Color(red: 0.86, green: 0.36, blue: 0.4), Color(red: 0.56, green: 0.16, blue: 0.24)]
+        case .dash: [Color(red: 0.72, green: 0.36, blue: 0.46), Color(red: 0.32, green: 0.18, blue: 0.4)]
         }
     }
 

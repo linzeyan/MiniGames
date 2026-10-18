@@ -1,6 +1,6 @@
-"""Generate the bug, prop and toy sprites for Lunchbox Defense, Bug Swarm and
-Toy Dogfight, Test Tube Sort's menu icon, Cane Train's engine, car, cane
-and popsicle, Sweet Swap's sweets, and Fruit Fusion's fruit.
+"""Generate the bug, prop and toy sprites for Lunchbox Defense, Bug Swarm,
+Toy Dogfight and Trash Truck Dash, Test Tube Sort's menu icon, Cane Train's
+engine, car, cane and popsicle, Sweet Swap's sweets, and Fruit Fusion's fruit.
 
 Same pipeline as the character stands in make_characters.py: Z-Image-Turbo
 paints each sprite alone on flat green (magenta or blue for sprites with green
@@ -122,12 +122,32 @@ PROPS = {
                     f"golden yellow diamond pattern skin, a small short tuft of green leaves on top, {FRUIT}, {STYLE}")),
     "fruit_10": (2, f"a single pomelo with smooth pale yellow green skin, no leaves, {FRUIT}, {STYLE}"),
     "fruit_11": (1, f"a single watermelon with dark green skin and black wavy stripes, {FRUIT}, {STYLE}"),
+    "dash_truck": (1, ("the back of a Taiwanese garbage truck seen from directly behind, a boxy yellow "
+                       "and white compactor truck with a wide open loading hopper at the back, orange "
+                       "warning lights on top, red tail lights, a yellow and black striped bumper, "
+                       f"rear view, {STYLE}")),
+    "dash_scooter": (1, ("a parked red Taiwanese motor scooter seen from directly in front, front view, "
+                         "round headlight, wide handlebars with two mirrors, black seat, standing upright "
+                         f"on its kickstand, {STYLE}")),
+    "dash_cone": (1, f"an orange traffic cone with two white reflective stripes, front view, {STYLE}"),
+    # Clothes at head height with open space below: the runner slides under them.
+    "dash_laundry": (4, ("a tall Taiwanese laundry rack: a long horizontal bamboo pole held up high on two "
+                         "tall thin metal stands, colorful t-shirts, towels and socks hanging from the top "
+                         "of the pole on clothes hangers, empty space below the clothes down to the feet "
+                         f"of the stands, front view, {STYLE}")),
+    "item_bottle": (1, ("a clear plastic water bottle with a blue screw cap and a blue label, standing "
+                        f"upright, front view, {STYLE}")),
+    "item_can": (1, f"a silver aluminum soda can with a red label, standing upright, front view, {STYLE}"),
+    "dash_pole": (1, ("a tall thin grey concrete utility pole with a wooden crossarm near the top, a grey "
+                      "transformer box and black power cables cut short at the sides, the whole pole "
+                      f"from its base to its top, front view, {STYLE}")),
 }
 
 # The blimp boss spans half the screen, 3x of which needs a bigger canvas;
-# so do the bigger fruit (the watermelon is 164 pt across on a 393 pt screen).
+# so do the bigger fruit (the watermelon is 164 pt across on a 393 pt screen),
+# the alley's utility poles towering over the runner, and the truck, a menu icon.
 CANVAS = {"toy_blimp": 576, "fruit_6": 256, "fruit_7": 288, "fruit_8": 352, "fruit_9": 384,
-          "fruit_10": 448, "fruit_11": 512}
+          "fruit_10": 448, "fruit_11": 512, "dash_pole": 576, "dash_truck": 384}
 # Green fruit go on magenta; the magenta dragon fruit, scaled in green, on blue.
 # The prompt's background is swapped to match, so the keyer and the painting agree.
 SCREEN = {"fruit_6": "magenta", "fruit_8": "blue", "fruit_9": "magenta", "fruit_10": "magenta",

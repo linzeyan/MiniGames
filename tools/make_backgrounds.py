@@ -6,6 +6,8 @@ Each seed is the candidate picked from a batch; the same prompt + seed + size
 reproduces it, so prompts are kept verbatim — reordering one changes the art.
 Fishing gets separate sky and water images: the model can't be told where the
 horizon goes, but the scene's waterline is a fixed fraction of its height.
+For the same reason Trash Truck Dash's backdrop is only the skyline above its
+horizon: the scene draws the alley to its own vanishing point.
 JPEG output: backdrops are opaque, and PNG would be ~4 MB vs ~260 KB.
 Toy Dogfight's paddies scroll forever, but the model can't paint a seamless
 tile: its bottom band is cross-faded into its top, so stacked copies meet
@@ -98,6 +100,12 @@ BACKDROPS = {
                   "tropical fruit along the very bottom edge, hanging bunches of bananas at the far left and "
                   "right edges, warm cream and soft orange palette, wide empty pale wooden wall in the "
                   f"middle, {FLAT}, {TAIL}")),
+    "bg_dash": (1024, 832, 1,
+                ("landscape, the skyline above a narrow Taiwanese alley at dusk, glowing orange and pink "
+                 "sunset sky fading to purple at the top, dark silhouettes of old apartment rooftops with "
+                 "corrugated sheet metal add-ons and water tanks along the left and right edges, a few "
+                 "blank vertical shop signboards, black power lines sagging across the sky, the rooftops "
+                 f"meeting a dark street level along the very bottom edge, {FLAT}, {TAIL}")),
 }
 
 # Scrolling backdrops, and the rows cross-faded to make them repeat.
