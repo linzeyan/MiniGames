@@ -192,10 +192,34 @@ def swarm():
     return buf
 
 
+# --- Raid: galloping octave bass under a heroic lead, airborne and urgent. ---
+def raid():
+    bpm, bars = 168, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [45, 45, 41, 43, 45, 45, 41, 40]  # Am Am F G Am Am F E
+    lead = [69, None, 72, 74, 76, None, 74, 72, 74, None, 72, 69, 67, None, 69, None,
+            69, None, 72, 74, 76, None, 74, 72, 74, None, 72, 69, 67, None, 69, None,
+            81, None, 79, 76, 79, None, 76, 74, 76, None, 74, 72, 74, None, 76, None,
+            77, None, 76, 72, 69, None, 72, 74, 71, None, 68, 71, 76, None, None, None]
+    for bar, root in enumerate(roots):
+        for step in range(8):
+            start = (bar * 4 + step * 0.5) * beat
+            tone(buf, start, beat * 0.4, root - 12 + (12 if step % 2 else 0),
+                 vol=0.14, wave_fn=triangle)
+            note = lead[bar * 8 + step]
+            if note is not None:
+                tone(buf, start, beat * 0.45, note, vol=0.12)
+        for beat_index in range(4):
+            hit(buf, (bar * 4 + beat_index) * beat, 0.04, vol=0.06)
+            if beat_index % 2 == 1:
+                hit(buf, (bar * 4 + beat_index) * beat, 0.1, vol=0.12)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_shaft", shaft), ("bgm_fishing", fishing),
                             ("bgm_snowball", snowball), ("bgm_defense", defense),
-                            ("bgm_swarm", swarm)]:
+                            ("bgm_swarm", swarm), ("bgm_raid", raid)]:
     write_wav(track_name, builder())

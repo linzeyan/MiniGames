@@ -121,3 +121,9 @@ sfx = [0.0] * int(0.7 * SR)
 for i, n in enumerate((72, 76, 79, 84, 79, 84)):  # fanfare
     add_tone(sfx, i * 0.09, 0.12, midi(n), vol=0.22)
 write_wav("sfx_frenzy", sfx)
+
+# Last, like every new sound: noise() state carries over from the ones above.
+sfx = [0.0] * int(0.5 * SR)
+slide(sfx, 0, 0.3, 180, 40, vol=0.3)  # low thump
+add_tone(sfx, 0, 0.45, 0, vol=0.3, wave_fn=noise, release=0.4)  # crackle
+write_wav("sfx_boom", sfx)

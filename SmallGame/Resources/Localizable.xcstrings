@@ -320,6 +320,22 @@
         }
       }
     },
+    "game.raid.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toy Dogfight"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "玩具空戰"
+          }
+        }
+      }
+    },
     "game.restart" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -472,6 +488,22 @@
         }
       }
     },
+    "hint.raid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag anywhere to fly — firing is automatic"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住任一處拖曳飛行，射擊是自動的"
+          }
+        }
+      }
+    },
     "hint.shaft" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -571,6 +603,22 @@
         }
       }
     },
+    "instructions.raid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Touch anywhere and drag — the plane copies your finger's moves and fires on its own\n• Only the glowing dot in its middle can be hit\n• Pop balloons for P, which cycles red, blue, green: your gun's color powers up, another switches guns\n• The firecracker at the bottom left is a bomb: it clears bullets and hits everything\n• Down toys the moment they appear for up to double points\n• Each minute ends with a blimp; beat it and the next round is harder"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 按住任一處拖曳，飛機照手指移動的距離飛，射擊是自動的\n• 只有機身中央的小光點會被打中\n• 打破氣球會掉 P，P 會紅藍綠輪流變色：同色升級，不同色換武器\n• 左下角鞭炮是炸彈：清光子彈、炸傷全畫面\n• 敵人一出現就打掉，分數最多加倍\n• 每分鐘結束有大飛船，打倒後下一輪更難"
+          }
+        }
+      }
+    },
     "instructions.shaft" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -651,6 +699,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最高分 %lld"
+          }
+        }
+      }
+    },
+    "menu.coming_soon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coming Soon"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "敬請期待"
+          }
+        }
+      }
+    },
+    "menu.coming_soon.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New games in progress"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新遊戲開發中"
+          }
+        }
+      }
+    },
+    "raid.gun.homing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paper Darts"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紙飛鏢"
+          }
+        }
+      }
+    },
+    "raid.gun.jet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water Gun"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水槍"
+          }
+        }
+      }
+    },
+    "raid.gun.spread" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BB Gun"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BB 槍"
+          }
+        }
+      }
+    },
+    "raid.round %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 輪"
+          }
+        }
+      }
+    },
+    "raid.warning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning: blimp incoming!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注意！大飛船來襲"
           }
         }
       }

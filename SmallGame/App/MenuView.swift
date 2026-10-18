@@ -26,6 +26,7 @@ struct MenuView: View {
                                 }
                                 .buttonStyle(.plain)
                             }
+                            ComingSoonCard()
                         }
                     }
                     .padding(20)
@@ -85,6 +86,7 @@ struct MenuView: View {
             case .snowball: SnowballScene(size: size)
             case .defense: DefenseScene(size: size)
             case .swarm: SwarmScene(size: size)
+            case .raid: RaidScene(size: size)
             }
         }
     }
@@ -132,6 +134,37 @@ private struct GameCard: View {
     }
 }
 
+/// Placeholder tile promising more games, always the last in the grid.
+/// Deliberately inert — it matches the game cards in size, but nothing
+/// happens on tap.
+private struct ComingSoonCard: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "hammer.fill")
+                .font(.system(size: 40))
+                .foregroundStyle(.white.opacity(0.45))
+                .frame(height: 56)
+            Text("menu.coming_soon")
+                .font(.system(.headline, design: .rounded))
+                .foregroundStyle(.white.opacity(0.7))
+            Text("menu.coming_soon.note")
+                .font(.system(.caption, design: .rounded))
+                .foregroundStyle(.white.opacity(0.5))
+        }
+        .frame(maxWidth: .infinity, minHeight: 220)
+        .background(
+            RoundedRectangle(cornerRadius: 22)
+                .fill(LinearGradient(colors: [.white.opacity(0.16), .white.opacity(0.07)],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 22)
+                .strokeBorder(.white.opacity(0.15), style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
+        )
+        .allowsHitTesting(false)
+    }
+}
+
 extension GameID {
     /// Bundled sprite shown on the menu card.
     var menuSprite: String {
@@ -142,6 +175,7 @@ extension GameID {
         case .snowball: "enemy_stand"
         case .defense: "def_slingshot"
         case .swarm: "item_swatter"
+        case .raid: "toy_plane"
         }
     }
 
@@ -154,6 +188,7 @@ extension GameID {
         case .snowball: "bg_snowball.jpg"
         case .defense: "bg_defense.jpg"
         case .swarm: "bg_swarm.jpg"
+        case .raid: "bg_raid.jpg"
         }
     }
 
@@ -166,6 +201,7 @@ extension GameID {
         case .snowball: [Color(red: 0.45, green: 0.58, blue: 0.74), Color(red: 0.28, green: 0.4, blue: 0.58)]
         case .defense: [Color(red: 0.42, green: 0.6, blue: 0.28), Color(red: 0.24, green: 0.4, blue: 0.16)]
         case .swarm: [Color(red: 0.3, green: 0.36, blue: 0.5), Color(red: 0.14, green: 0.2, blue: 0.3)]
+        case .raid: [Color(red: 0.84, green: 0.6, blue: 0.24), Color(red: 0.58, green: 0.36, blue: 0.12)]
         }
     }
 }

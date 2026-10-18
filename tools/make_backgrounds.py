@@ -7,6 +7,9 @@ reproduces it, so prompts are kept verbatim — reordering one changes the art.
 Fishing gets separate sky and water images: the model can't be told where the
 horizon goes, but the scene's waterline is a fixed fraction of its height.
 JPEG output: backdrops are opaque, and PNG would be ~4 MB vs ~260 KB.
+Toy Dogfight's paddies scroll forever, but the model can't paint a seamless
+tile: its bottom band is cross-faded into its top, so stacked copies meet
+without a seam.
 
     python3 tools/make_backgrounds.py [name ...]
 """
@@ -15,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 
+import numpy as np
 from PIL import Image
 
 OUT = "/Users/ricky/git/game/SmallGame/Resources/Backgrounds/"
@@ -63,7 +67,27 @@ BACKDROPS = {
                   "green grass, a few small bushes and stones along the edges, soft warm glow of "
                   "street lamps in the corners, wide open empty grass in the middle, "
                   f"{FLAT}, {TAIL}")),
+    "bg_raid": (768, 1664, 3,
+                ("portrait, top-down aerial view of Taiwanese countryside seen from high above, "
+                 "patchwork of rice paddies in soft green and golden yellow, thin dirt paths between "
+                 "the fields, a small winding river, a few tiny red brick farmhouses and metal roof "
+                 "sheds near the left and right edges, wide open fields in the middle, "
+                 f"{FLAT}, {TAIL}")),
 }
+
+# Scrolling backdrops, and the rows cross-faded to make them repeat.
+TILES = {"bg_raid"}
+BLEND = 256
+
+
+def tile_vertically(image):
+    """Fade the bottom BLEND rows into the top ones and drop them: the tile's
+    last row then runs straight into its own first row when stacked."""
+    pixels = np.asarray(image).astype(np.float32)
+    cut = pixels.shape[0] - BLEND
+    keep = np.linspace(0, 1, BLEND)[:, None, None]
+    top = pixels[:BLEND] * keep + pixels[cut:] * (1 - keep)
+    return Image.fromarray(np.concatenate([top, pixels[BLEND:cut]]).round().astype(np.uint8))
 
 
 def generate(name, width, height, seed, prompt):
@@ -73,7 +97,10 @@ def generate(name, width, height, seed, prompt):
                         "--steps", str(STEPS), "--seed", str(seed),
                         "--width", str(width), "--height", str(height), "--output", png],
                        check=True)
-        Image.open(png).convert("RGB").save(os.path.join(OUT, f"{name}.jpg"), quality=85)
+        image = Image.open(png).convert("RGB")
+        if name in TILES:
+            image = tile_vertically(image)
+        image.save(os.path.join(OUT, f"{name}.jpg"), quality=85)
 
 
 if __name__ == "__main__":

@@ -41,6 +41,7 @@ shoot 04-fishing  -autoplay fishing  -tutorial.seen.fishing YES
 shoot 05-snowball -autoplay snowball -tutorial.seen.snowball YES
 shoot 06-defense  -autoplay defense  -tutorial.seen.defense YES
 shoot 07-swarm    -autoplay swarm    -tutorial.seen.swarm YES
-shoot 08-settings -showSettings YES
+shoot 08-raid     -autoplay raid     -tutorial.seen.raid YES
+shoot 09-settings -showSettings YES
 
 echo "Done. Review every shot before uploading — autoplay is a bot, not a demo."

@@ -1,10 +1,13 @@
-"""Generate the bug and prop sprites for Lunchbox Defense and Bug Swarm.
+"""Generate the bug, prop and toy sprites for Lunchbox Defense, Bug Swarm and
+Toy Dogfight.
 
 Same pipeline as the character stands in make_characters.py: Z-Image-Turbo
 paints each sprite alone on flat green and the chroma key cuts it out. Bugs
 are drawn walking toward the viewer, which is down the screen in the
-defense game — the direction they come from. Each sprite is fitted into a
-square canvas; scenes size the node, so only the aspect ratio matters.
+defense game — the direction they come from. Toy Dogfight's plane and kite
+are drawn from above; the copter, crane and blimp read better from the side.
+Each sprite is fitted into a square canvas; scenes size the node, so only
+the aspect ratio matters.
 
     python3 tools/make_props.py [name ...]
 """
@@ -48,22 +51,38 @@ PROPS = {
                          f"crackling blue electric mesh, {STYLE}")),
     "item_shoe": (1, f"a single white and red running sneaker, side view, {STYLE}"),
     "item_bun": (1, f"a fluffy white steamed bun with pleated top, {STYLE}"),
+    "toy_plane": (2, ("a cute vintage tin toy propeller airplane, glossy red body, cream wings with "
+                      "red tips, a round blue cockpit, a two blade propeller at the nose, small rivets, "
+                      f"seen from directly above, top-down view, nose pointing up, wings spread wide, {STYLE}")),
+    "toy_copter": (3, ("a toy bamboo-copter, two light tan wooden propeller blades on a short wooden "
+                       f"stick with a round red cap in the middle, seen from above at an angle, {STYLE}")),
+    "toy_crane": (3, ("a cute origami paper crane folded from bright red paper, seen from directly "
+                      f"above, top-down view, wings spread wide, {STYLE}")),
+    "toy_kite": (3, ("a traditional diamond shaped paper kite with bright red, yellow and blue "
+                     f"triangle panels and a short ribbon tail, flat front view, {STYLE}")),
+    "toy_blimp": (3, ("a big cute toy remote control blimp airship, silver gray body with red stripes, "
+                      f"tail fins and two small side propellers, seen from directly above, top-down view, {STYLE}")),
+    "toy_balloon": (1, ("a shiny round yellow toy balloon with a curly string tied to a small wooden "
+                        f"crate hanging below, front view, {STYLE}")),
 }
+
+# The blimp boss spans half the screen, 3x of which needs a bigger canvas.
+CANVAS = {"toy_blimp": 576}
 
 
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])
 
 
-def fit(sprite):
+def fit(sprite, side=SIZE):
     """Crop to the subject and center it in the square canvas."""
     sprite = sprite.crop(sprite.getchannel("A").point(lambda a: 255 if a > 25 else 0).getbbox())
-    scale = SIZE / max(sprite.size)
+    scale = side / max(sprite.size)
     size = (round(sprite.width * scale), round(sprite.height * scale))
     # Premultiplied resize, as in make_characters.place.
     sprite = sprite.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
-    canvas = Image.new("RGBA", (SIZE, SIZE))
-    canvas.alpha_composite(sprite, ((SIZE - size[0]) // 2, (SIZE - size[1]) // 2))
+    canvas = Image.new("RGBA", (side, side))
+    canvas.alpha_composite(sprite, ((side - size[0]) // 2, (side - size[1]) // 2))
     return canvas
 
 
@@ -73,5 +92,5 @@ if __name__ == "__main__":
             seed, prompt = PROPS[name]
             raw = os.path.join(tmp, f"{name}.png")
             draw(seed, prompt, raw)
-            fit(key_green(Image.open(raw))).save(os.path.join(OUT, f"{name}.png"))
+            fit(key_green(Image.open(raw)), CANVAS.get(name, SIZE)).save(os.path.join(OUT, f"{name}.png"))
             print(f"  {name}.png")
