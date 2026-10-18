@@ -8,7 +8,8 @@ import os
 import struct
 import wave
 
-OUT = "/Users/ricky/git/game/SmallGame/Resources/Audio/"
+# Relative to this script, so a git worktree writes into its own checkout.
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../SmallGame/Resources/Audio/")
 os.makedirs(OUT, exist_ok=True)
 SR = 22050
 

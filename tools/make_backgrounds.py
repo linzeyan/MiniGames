@@ -21,7 +21,8 @@ import tempfile
 import numpy as np
 from PIL import Image
 
-OUT = "/Users/ricky/git/game/SmallGame/Resources/Backgrounds/"
+# Relative to this script, so a git worktree writes into its own checkout.
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../SmallGame/Resources/Backgrounds/")
 MODEL = "/Users/ricky/git/mlx-dir/models/AbstractFramework/z-image-turbo-8bit"
 STEPS = 8
 

@@ -4,9 +4,12 @@ All creatures face RIGHT. Bodies that take a hue tint in-game are drawn in
 a neutral blue-gray; turtle/octopus/jellyfish keep natural colors (hue nil).
 Rendered at 4x and downscaled for smooth edges.
 """
+import os
+
 from PIL import Image, ImageDraw
 
-OUT = "/Users/ricky/git/game/SmallGame/Resources/Sprites/"
+# Relative to this script, so a git worktree writes into its own checkout.
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../SmallGame/Resources/Sprites/")
 S = 4  # supersample factor
 
 NEUTRAL = (143, 168, 191, 255)

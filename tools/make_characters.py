@@ -24,7 +24,8 @@ import tempfile
 import numpy as np
 from PIL import Image
 
-OUT = "/Users/ricky/git/game/SmallGame/Resources/Sprites/"
+# Relative to this script, so a git worktree writes into its own checkout.
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../SmallGame/Resources/Sprites/")
 MODELS = "/Users/ricky/git/mlx-dir/models/AbstractFramework/"
 CANVAS = (192, 252)  # ~0.76 aspect, the scenes' 26x34 pt player rect; 3x the 56 pt menu icon
 

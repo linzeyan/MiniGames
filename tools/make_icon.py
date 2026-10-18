@@ -24,7 +24,8 @@ from PIL import Image
 
 from make_characters import draw_stand, key_green
 
-OUT = "/Users/ricky/git/game/SmallGame/Resources/AppIcon.icon/"
+# Relative to this script, so a git worktree writes into its own checkout.
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../SmallGame/Resources/AppIcon.icon/")
 SIZE = 1024
 BUST_CROP = 0.75    # of the full figure: head, collar and shoulders
 BUST_HEIGHT = 820   # hat top ~20% down, clear of the disc's rim
