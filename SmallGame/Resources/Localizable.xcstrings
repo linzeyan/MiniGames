@@ -454,6 +454,22 @@
         }
       }
     },
+    "game.sweets.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sweet Swap"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "糖果對碰"
+          }
+        }
+      }
+    },
     "game.tower.name" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -728,6 +744,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 按住畫面任一處，往想去的方向滑動走位\n• 武器會自動攻擊，你只要專心閃躲\n• 撿起蟲蟲掉的糖果累積經驗，升級時三選一強化\n• 被蟲碰到扣一顆心，扣完就結束\n• 撐越久蟲越多，打倒越多分數越高"
+          }
+        }
+      }
+    },
+    "instructions.sweets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Drag a sweet onto its neighbor — or tap one, then the other — to swap them\n• Line up three of a kind to clear them; a swap that lines up nothing swaps back and costs no move\n• Four in a line makes a striped sweet that clears its line; an L or T makes a wrapped sweet that blasts around it\n• Five in a line makes a rainbow marble: swap it with any sweet to clear that color\n• Swap two specials together for a combo\n• 20 moves to start, 10 more at every score goal"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 把一顆糖拖到隔壁，或先點一顆再點隔壁那顆，就能交換\n• 橫的或直的湊滿三顆一樣就會消掉；湊不成會換回來，不扣步數\n• 四顆一直線變條紋糖，會清掉一整排；L 或 T 形變包裝糖，會炸掉周圍\n• 五顆一直線變彩虹彈珠，跟任何糖交換就清掉那一色\n• 兩顆特殊糖互換有組合技\n• 開局 20 步，每達到一個分數目標再加 10 步"
           }
         }
       }
@@ -1515,6 +1547,134 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "繞著你轉，撞到蟲就痛"
+          }
+        }
+      }
+    },
+    "sweets.bonus %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld moves!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld 步！"
+          }
+        }
+      }
+    },
+    "sweets.cheer.nice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nice!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讚！"
+          }
+        }
+      }
+    },
+    "sweets.cheer.wow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No way!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "太扯了！"
+          }
+        }
+      }
+    },
+    "sweets.cheer.yum" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yum!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好甜！"
+          }
+        }
+      }
+    },
+    "sweets.goal %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標 %lld"
+          }
+        }
+      }
+    },
+    "sweets.moves" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步數"
+          }
+        }
+      }
+    },
+    "sweets.out_of_moves" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out of moves!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步數用完了！"
+          }
+        }
+      }
+    },
+    "sweets.shuffle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No moves left — shuffling"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒步可走，洗牌！"
           }
         }
       }

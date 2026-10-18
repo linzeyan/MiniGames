@@ -146,3 +146,15 @@ for f in (587, 740, 880):  # a three-chime steam whistle: toot, toooot
     add_tone(sfx, 0.18, 0.5, f, vol=0.09, wave_fn=triangle, attack=0.04, release=0.15)
 add_tone(sfx, 0, 0.68, 0, vol=0.03, wave_fn=noise, release=0.2)  # steam
 write_wav("sfx_whistle", sfx)
+
+# Sweet Swap: a bubbly pop for each clear, a quick two-note flick for a swap.
+sfx = [0.0] * int(0.16 * SR)
+slide(sfx, 0, 0.06, 420, 1300, vol=0.16)  # pop
+add_tone(sfx, 0.03, 0.1, 1560, vol=0.12, wave_fn=triangle, attack=0.002, release=0.09)  # sparkle
+write_wav("sfx_pop", sfx)
+
+sfx = [0.0] * int(0.14 * SR)
+add_tone(sfx, 0, 0.1, 0, vol=0.05, wave_fn=noise, attack=0.02, release=0.08)  # swish
+add_tone(sfx, 0, 0.05, 520, vol=0.1, wave_fn=triangle, attack=0.003, release=0.04)
+add_tone(sfx, 0.05, 0.06, 780, vol=0.1, wave_fn=triangle, attack=0.003, release=0.05)
+write_wav("sfx_swap", sfx)

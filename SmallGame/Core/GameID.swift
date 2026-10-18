@@ -13,6 +13,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case raid
     case lab
     case train
+    case sweets
 
     var id: String { rawValue }
 
@@ -28,6 +29,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .raid: LocalizedStringResource("game.raid.name")
         case .lab: LocalizedStringResource("game.lab.name")
         case .train: LocalizedStringResource("game.train.name")
+        case .sweets: LocalizedStringResource("game.sweets.name")
         }
     }
 
@@ -44,6 +46,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .raid: "bgm_raid"
         case .lab: "bgm_lab"
         case .train: "bgm_train"
+        case .sweets: "bgm_sweets"
         }
     }
 
@@ -59,6 +62,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .raid: LocalizedStringResource("instructions.raid")
         case .lab: LocalizedStringResource("instructions.lab")
         case .train: LocalizedStringResource("instructions.train")
+        case .sweets: LocalizedStringResource("instructions.sweets")
         }
     }
 }

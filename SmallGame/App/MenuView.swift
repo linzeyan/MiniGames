@@ -89,6 +89,7 @@ struct MenuView: View {
             case .raid: RaidScene(size: size)
             case .lab: LabScene(size: size, level: Self.labStartLevel())
             case .train: TrainScene(size: size)
+            case .sweets: SweetsScene(size: size)
             }
         }
     }
@@ -188,6 +189,7 @@ extension GameID {
         case .raid: "toy_plane"
         case .lab: "lab_rack"
         case .train: "train_engine"
+        case .sweets: "sweet_jar"
         }
     }
 
@@ -203,6 +205,7 @@ extension GameID {
         case .raid: "bg_raid.jpg"
         case .lab: "bg_lab.jpg"
         case .train: "bg_train.jpg"
+        case .sweets: "bg_sweets.jpg"
         }
     }
 
@@ -218,6 +221,7 @@ extension GameID {
         case .raid: [Color(red: 0.84, green: 0.6, blue: 0.24), Color(red: 0.58, green: 0.36, blue: 0.12)]
         case .lab: [Color(red: 0.2, green: 0.5, blue: 0.48), Color(red: 0.1, green: 0.3, blue: 0.3)]
         case .train: [Color(red: 0.62, green: 0.3, blue: 0.42), Color(red: 0.4, green: 0.16, blue: 0.26)]
+        case .sweets: [Color(red: 0.86, green: 0.38, blue: 0.5), Color(red: 0.5, green: 0.16, blue: 0.3)]
         }
     }
 

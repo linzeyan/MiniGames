@@ -6,6 +6,7 @@ bgm_*.wav only.
 
     python3 tools/make_music.py
 """
+import math
 import os
 import struct
 import wave
@@ -264,11 +265,45 @@ def train():
     return buf
 
 
+# --- Sweets: a glockenspiel tune over a bouncing xylophone, candy-shop cheerful. ---
+def bell(t, freq):
+    # A struck metal bar: the fundamental plus a quickly fading inharmonic
+    # partial at ~2.76x, which is what makes it ring like a glockenspiel.
+    return (0.75 * math.sin(2 * math.pi * freq * t)
+            + 0.25 * math.sin(2 * math.pi * freq * 2.76 * t) * math.exp(-t * 18))
+
+
+def sweets():
+    bpm, bars = 112, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [48, 45, 41, 43, 48, 45, 50, 43]  # C Am F G C Am Dm G
+    thirds = [4, 3, 4, 4, 4, 3, 3, 4]
+    tune = [79, None, 84, None, 83, 84, 79, None, 76, None, 81, None, 79, 81, 76, None,
+            77, 79, 81, None, 84, None, 81, None, 79, None, 83, None, 86, None, None, None,
+            79, None, 84, None, 83, 84, 88, None, 86, 84, 81, None, 79, None, 76, None,
+            77, 81, 86, None, 84, 81, 77, None, 79, None, 83, 86, 84, None, None, None]
+    for bar, root in enumerate(roots):
+        for step in range(8):
+            start = (bar * 4 + step * 0.5) * beat
+            # Xylophone oom-pah: the root on the beat, a chord tone bouncing off it.
+            if step % 2 == 0:
+                tone(buf, start, beat * 0.3, root, vol=0.13, wave_fn=triangle, attack=0.003, release=0.12)
+            else:
+                tone(buf, start, beat * 0.25, root + 12 + (thirds[bar] if step % 4 == 1 else 7),
+                     vol=0.08, wave_fn=triangle, attack=0.003, release=0.1)
+            note = tune[bar * 8 + step]
+            if note is not None:
+                tone(buf, start, beat * 0.9, note, vol=0.1, wave_fn=bell, attack=0.003, release=beat * 0.85)
+        for beat_index in (1, 3):
+            hit(buf, (bar * 4 + beat_index) * beat, 0.03, vol=0.05)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_shaft", shaft), ("bgm_fishing", fishing),
                             ("bgm_snowball", snowball), ("bgm_defense", defense),
                             ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab),
-                            ("bgm_train", train)]:
+                            ("bgm_train", train), ("bgm_sweets", sweets)]:
     write_wav(track_name, builder())

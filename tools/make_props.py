@@ -1,6 +1,6 @@
 """Generate the bug, prop and toy sprites for Lunchbox Defense, Bug Swarm and
-Toy Dogfight, Test Tube Sort's menu icon, and Cane Train's engine, car, cane
-and popsicle.
+Toy Dogfight, Test Tube Sort's menu icon, Cane Train's engine, car, cane
+and popsicle, and Sweet Swap's sweets.
 
 Same pipeline as the character stands in make_characters.py: Z-Image-Turbo
 paints each sprite alone on flat green and the chroma key cuts it out. Bugs
@@ -81,6 +81,25 @@ PROPS = {
                       f"segmented joints, cut ends, no leaves, {STYLE}")),
     "item_popsicle": (1, ("a rectangular red bean ice popsicle on a flat wooden stick, pale lilac ice "
                           f"dotted with dark red beans, front view, {STYLE}")),
+    # Sweet Swap's six sweets: a different shape for every color, so the
+    # board still reads without telling the colors apart.
+    "sweet_red": (1, ("a round red and white swirl lollipop, a perfect flat circle with a bold red "
+                      f"spiral, a very short white stick at the bottom, front view, {STYLE}")),
+    "sweet_orange": (1, ("a half moon shaped orange jelly candy slice like a citrus segment, sugar "
+                         f"coated, flat edge at the bottom, bright orange, front view, {STYLE}")),
+    "sweet_yellow": (1, ("a single square golden yellow milk caramel candy block with rounded corners, "
+                         f"front view, {STYLE}")),
+    "sweet_blue": (1, ("a small bright blue glass Ramune marble soda bottle with a pinched neck and a "
+                       f"glass marble inside, front view, {STYLE}")),
+    "sweet_purple": (1, ("a glossy purple grape gummy candy shaped like a water drop, pointed tip at the "
+                         f"top, round bottom, front view, {STYLE}")),
+    "sweet_pink": (1, f"a puffy pink heart shaped marshmallow candy, front view, {STYLE}"),
+    "sweet_wrap": (1, ("a shiny white cellophane candy wrapper shaped like a bow tie, twisted ends "
+                       f"fanning out to the left and right, empty, front view, {STYLE}")),
+    "sweet_bomb": (1, ("a shiny round glass marble with rainbow swirls of red, orange, yellow, blue, "
+                       f"purple and pink inside, sparkling, no green, front view, {STYLE}")),
+    "sweet_jar": (1, ("a round glass candy jar with a red lid, full of colorful candies: red lollipops, "
+                      f"orange jelly slices, yellow caramels and pink hearts, no green, front view, {STYLE}")),
 }
 
 # The blimp boss spans half the screen, 3x of which needs a bigger canvas.

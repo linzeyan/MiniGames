@@ -86,6 +86,12 @@ BACKDROPS = {
                   "and bottom edges, narrow raised earth ridges between the rows, a wide flat empty "
                   "patch of bare light brown dirt filling the middle, warm earthy palette, "
                   f"{FLAT}, {TAIL}")),
+    "bg_sweets": (768, 1664, 1,
+                  ("portrait, inside an old Taiwanese neighborhood candy shop, wooden shelves lined with "
+                   "round glass candy jars at the far left and right edges, a worn wooden shop counter "
+                   "along the very bottom edge, a few round paper lanterns hanging along the top edge, "
+                   "no signs, warm wood brown and soft cream palette with red accents, cozy afternoon light, "
+                   f"wide empty plain cream wall in the middle, {FLAT}, {TAIL}")),
 }
 
 # Scrolling backdrops, and the rows cross-faded to make them repeat.
