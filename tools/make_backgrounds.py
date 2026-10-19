@@ -114,6 +114,16 @@ BACKDROPS = {
                   "and a pink eraser near the top edge, a few colored pencils along the left and right edges, warm "
                   "honey wood and soft cream palette, wide empty plain graph paper in the middle, no writing, no "
                   f"letters, no numbers, {FLAT}, {TAIL}")),
+    # The model can't write real letters, and fake ones jar in a spelling
+    # game: the board and the pages are asked for blank three ways over.
+    "bg_words": (768, 1664, 1,
+                 ("portrait, a Taiwanese elementary school English classroom in soft afternoon light, the bottom "
+                  "part of a clean empty dark green chalkboard with a wooden chalk ledge across the upper part, a "
+                  "few pieces of white chalk and a felt eraser on the ledge, below it a light wooden school desk "
+                  "top filling the lower part, an open blank exercise book with faint ruled lines lying on the "
+                  "desk near the bottom edge, a yellow pencil and a pink eraser beside it, the chalkboard and the "
+                  "pages completely blank with nothing written, no letters, no words, no writing, warm wood and "
+                  f"deep green palette, {FLAT}, {TAIL}")),
 }
 
 # Scrolling backdrops, and the rows cross-faded to make them repeat.

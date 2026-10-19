@@ -18,6 +18,7 @@ struct GameIDTests {
         #expect(GameID.fruit.rawValue == "fruit")
         #expect(GameID.dash.rawValue == "dash")
         #expect(GameID.boxes.rawValue == "boxes")
-        #expect(GameID.allCases.count == 13)
+        #expect(GameID.words.rawValue == "words")
+        #expect(GameID.allCases.count == 14)
     }
 }

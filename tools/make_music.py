@@ -434,6 +434,29 @@ def boxes():
     return buf
 
 
+# --- Words: an easy-going classroom piano, broken chords under a simple tune. ---
+def words():
+    bpm, bars = 92, 8
+    buf, beat = make_buffer(bpm, bars)
+    chords = [(48, [0, 7, 12, 16]), (45, [0, 7, 12, 15]), (41, [0, 7, 12, 16]), (43, [0, 7, 11, 14]),
+              (48, [0, 7, 12, 16]), (45, [0, 7, 12, 15]), (50, [0, 7, 12, 15]), (43, [0, 7, 11, 17])]
+    pattern = [0, 2, 1, 3, 2, 1, 3, 2]  # C G C' E' C' G ... rolling eighths
+    tune = [76, None, 79, None, 77, 76, 74, None, 72, None, 76, None, 74, 72, 71, None,
+            69, None, 72, None, 74, None, 72, 69, 67, None, None, None, 71, None, 74, None,
+            76, None, 79, None, 81, 79, 76, None, 72, None, 76, None, 74, None, 72, None,
+            74, None, 72, None, 71, None, 67, 71, 72, None, None, None, None, None, None, None]
+    for bar, (root, shape) in enumerate(chords):
+        for step, pick in enumerate(pattern):
+            tone(buf, (bar * 4 + step * 0.5) * beat, beat * 0.95, root + shape[pick], vol=0.07,
+                 wave_fn=piano, attack=0.004, release=0.2)
+        for step in range(8):
+            note = tune[bar * 8 + step]
+            if note is not None:
+                tone(buf, (bar * 4 + step * 0.5) * beat, beat * 1.4, note, vol=0.12,
+                     wave_fn=piano, attack=0.004, release=0.3)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
@@ -441,5 +464,5 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_snowball", snowball), ("bgm_defense", defense),
                             ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab),
                             ("bgm_train", train), ("bgm_sweets", sweets), ("bgm_fruit", fruit),
-                            ("bgm_dash", dash), ("bgm_boxes", boxes)]:
+                            ("bgm_dash", dash), ("bgm_boxes", boxes), ("bgm_words", words)]:
     write_wav(track_name, builder())

@@ -191,3 +191,22 @@ add_tone(sfx, 0, 0.06, 90, vol=0.12, wave_fn=scratch, attack=0.008, release=0.03
 add_tone(sfx, 0.08, 0.06, 90, vol=0.12, wave_fn=scratch, attack=0.008, release=0.03)
 add_tone(sfx, 0.06, 0.2, midi(88), vol=0.13, wave_fn=triangle, attack=0.003, release=0.17)
 write_wav("sfx_mark", sfx)
+
+# Letter Cross: a vocabulary card set down, a word right (a two-note chime),
+# a word wrong (a dull thud, no buzzer: a mistake is part of the puzzle).
+sfx = [0.0] * int(0.09 * SR)
+add_tone(sfx, 0, 0.05, 0, vol=0.16, wave_fn=noise, attack=0.002, release=0.04)  # paper
+add_tone(sfx, 0, 0.04, 210, vol=0.14, wave_fn=triangle, attack=0.002, release=0.035)  # tap on the desk
+write_wav("sfx_tile", sfx)
+
+sfx = [0.0] * int(0.45 * SR)
+add_tone(sfx, 0, 0.08, midi(84), vol=0.16, wave_fn=triangle, attack=0.003, release=0.06)
+add_tone(sfx, 0.07, 0.36, midi(91), vol=0.16, wave_fn=triangle, attack=0.003, release=0.32)
+add_tone(sfx, 0.07, 0.3, midi(103), vol=0.04, wave_fn=triangle, attack=0.003, release=0.28)  # shimmer
+write_wav("sfx_right", sfx)
+
+sfx = [0.0] * int(0.24 * SR)
+slide(sfx, 0, 0.2, 170, 80, vol=0.2)
+add_tone(sfx, 0, 0.12, 110, vol=0.18, wave_fn=triangle, attack=0.004, release=0.1)
+add_tone(sfx, 0, 0.08, 0, vol=0.05, wave_fn=noise, attack=0.003, release=0.07)
+write_wav("sfx_wrong", sfx)

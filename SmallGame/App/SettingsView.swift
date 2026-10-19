@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Settings sheet: audio, feedback, control style, iCloud sync, and the
-/// housekeeping actions (replay tutorials, clear records).
+/// Settings sheet: audio, feedback, control style, iCloud sync, the
+/// housekeeping actions (replay tutorials, clear records), and the sources
+/// and licenses page.
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -16,6 +17,9 @@ struct SettingsView: View {
     @State private var isConfirmingScoreReset = false
     @State private var didResetTutorials = false
     @State private var isShowingRestartNotice = false
+    // Debug/automation hook: `simctl launch ... -showSettings YES
+    // -showCredits YES` opens the credits page for screenshot verification.
+    @State private var isShowingCredits = UserDefaults.standard.bool(forKey: "showCredits")
 
     /// The language this process actually launched with. The picker is the only
     /// way to change it and it lives here, so first evaluation always happens
@@ -32,6 +36,7 @@ struct SettingsView: View {
             }
             .navigationTitle("settings.title")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $isShowingCredits) { CreditsView() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("common.done") { dismiss() }
@@ -95,6 +100,7 @@ struct SettingsView: View {
             Button("settings.reset_scores", role: .destructive) {
                 isConfirmingScoreReset = true
             }
+            NavigationLink("settings.credits") { CreditsView() }
             LabeledContent("settings.version", value: Self.versionText)
         } header: {
             Text("settings.section.general")

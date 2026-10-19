@@ -31,6 +31,9 @@ struct MenuView: View {
                     }
                     .padding(20)
                 }
+                // Debug/automation hook: `simctl launch ... -menu.end YES` opens
+                // the grid scrolled to its end, where a new game's card lands.
+                .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "menu.end") ? .bottom : .top)
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: GameID.self) { game in
@@ -87,7 +90,7 @@ struct MenuView: View {
             case .defense: DefenseScene(size: size)
             case .swarm: SwarmScene(size: size)
             case .raid: RaidScene(size: size)
-            case .lab: LabScene(size: size, level: Self.labStartLevel())
+            case .lab: LabScene(size: size, level: Self.startLevel(for: .lab))
             case .train: TrainScene(size: size)
             case .sweets: SweetsScene(size: size)
             case .fruit: FruitScene(size: size)
@@ -95,16 +98,18 @@ struct MenuView: View {
             // The record is games won against the computer; the scene counts
             // on from it.
             case .boxes: BoxesScene(size: size, wins: ScoreStore().highScore(for: .boxes))
+            case .words: WordsScene(size: size, level: Self.startLevel(for: .words))
             }
         }
     }
 
-    /// The puzzle's progress is its high score: levels cleared, so play
-    /// picks up at the next one. Debug/automation hook: `simctl launch ...
-    /// -lab.level 41` opens a given level for screenshot verification.
-    private static func labStartLevel() -> Int {
-        let pinned = UserDefaults.standard.integer(forKey: "lab.level")
-        return pinned > 0 ? pinned : ScoreStore().highScore(for: .lab) + 1
+    /// A level-based puzzle's progress is its high score: levels cleared, so
+    /// play picks up at the next one. Debug/automation hook: `simctl launch
+    /// ... -lab.level 41` (or `-words.level 45`) opens a given level for
+    /// screenshot verification.
+    private static func startLevel(for game: GameID) -> Int {
+        let pinned = UserDefaults.standard.integer(forKey: "\(game.rawValue).level")
+        return pinned > 0 ? pinned : ScoreStore().highScore(for: game) + 1
     }
 }
 
@@ -198,6 +203,7 @@ extension GameID {
         case .fruit: "fruit_11"
         case .dash: "dash_truck"
         case .boxes: "boxes_pencil"
+        case .words: "words_cards"
         }
     }
 
@@ -217,6 +223,7 @@ extension GameID {
         case .fruit: "bg_fruit.jpg"
         case .dash: "bg_dash.jpg"
         case .boxes: "bg_boxes.jpg"
+        case .words: "bg_words.jpg"
         }
     }
 
@@ -236,14 +243,15 @@ extension GameID {
         case .fruit: [Color(red: 0.86, green: 0.36, blue: 0.4), Color(red: 0.56, green: 0.16, blue: 0.24)]
         case .dash: [Color(red: 0.72, green: 0.36, blue: 0.46), Color(red: 0.32, green: 0.18, blue: 0.4)]
         case .boxes: [Color(red: 0.26, green: 0.4, blue: 0.68), Color(red: 0.14, green: 0.22, blue: 0.44)]
+        case .words: [Color(red: 0.24, green: 0.44, blue: 0.4), Color(red: 0.12, green: 0.26, blue: 0.26)]
         }
     }
 
-    /// The card's record line: a best score; for the puzzle, levels cleared;
-    /// for Box Battle, games won against the computer.
+    /// The card's record line: a best score; for the level puzzles, levels
+    /// cleared; for Box Battle, games won against the computer.
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
-        case .lab: "menu.cleared \(best)"
+        case .lab, .words: "menu.cleared \(best)"
         case .boxes: "menu.wins \(best)"
         default: "menu.best \(best)"
         }

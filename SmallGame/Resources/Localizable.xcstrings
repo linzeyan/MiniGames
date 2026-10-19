@@ -342,6 +342,118 @@
         }
       }
     },
+    "credits.curriculum" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taiwan Curriculum Reference Vocabulary"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "十二年國教英語文課綱參考字彙"
+          }
+        }
+      }
+    },
+    "credits.curriculum.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letter Cross's tier 1 words are tables 1 and 2 of the 2,000-word reference vocabulary (appendix 5) in the English curriculum guidelines of Taiwan's 12-Year Basic Education, Ministry of Education, April 2018."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英文填字第 1 級的單字，是教育部《十二年國民基本教育課程綱要 國民中小學暨普通型高級中等學校 語文領域－英語文》（107 年 4 月）附錄五「參考字彙表（2,000 字）」的表一、表二。"
+          }
+        }
+      }
+    },
+    "credits.kenney" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenney Game Assets"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenney 遊戲素材"
+          }
+        }
+      }
+    },
+    "credits.kenney.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some of the art comes from Kenney (kenney.nl), released under CC0. Thank you!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分圖像素材來自 Kenney（kenney.nl），以 CC0 釋出。謝謝！"
+          }
+        }
+      }
+    },
+    "credits.notice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full License Notice"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授權聲明全文"
+          }
+        }
+      }
+    },
+    "credits.scowl" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SCOWL Word Lists"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SCOWL 英文字表"
+          }
+        }
+      }
+    },
+    "credits.scowl.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letter Cross's tier 2 and 3 words come from the size 10 and 20 American lists of SCOWL (Spell Checker Oriented Word Lists) 2020.12.07 by Kevin Atkinson. wordlist.aspell.net"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英文填字第 2、3 級的單字，取自 Kevin Atkinson 的 SCOWL（Spell Checker Oriented Word Lists）2020.12.07 版 size 10、20 美式拼法字表。wordlist.aspell.net"
+          }
+        }
+      }
+    },
     "dash.caught" : {
       "localizations" : {
         "en" : {
@@ -855,6 +967,22 @@
         }
       }
     },
+    "game.words.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letter Cross"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英文填字"
+          }
+        }
+      }
+    },
     "hint.dash" : {
       "localizations" : {
         "en" : {
@@ -1213,6 +1341,22 @@
         }
       }
     },
+    "instructions.words" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Tap an empty square, then a card below to fill it\n• A full word is checked at once: right locks it and reads it aloud, wrong turns it red — tap a letter to take its card back\n• Tap a solved word to hear it again\n• Tap a crossing square again to switch between across and down\n• Stuck? Tap the light bulb, as often as you like"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 點一格空格，再點下方的字卡填進去\n• 單字填滿就判定：對了會鎖住並念出來，錯了會變紅，點錯的字母把字卡收回再改\n• 點已經答對的單字，可以再聽一次\n• 交叉的格子再點一下，換成橫向或直向\n• 卡住了就按燈泡，提示不限次數"
+          }
+        }
+      }
+    },
     "lab.cleared" : {
       "localizations" : {
         "en" : {
@@ -1419,6 +1563,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "注意！大飛船來襲"
+          }
+        }
+      }
+    },
+    "settings.credits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sources & Licenses"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料來源與授權"
           }
         }
       }
@@ -2139,6 +2299,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "火車排滿整片田了！"
+          }
+        }
+      }
+    },
+    "words.cleared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level clear! Tap for the next"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過關！點一下進下一關"
+          }
+        }
+      }
+    },
+    "words.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
           }
         }
       }
