@@ -1,4 +1,4 @@
-"""Synthesize chiptune BGM + SFX for the app (all original, no licensing).
+"""Synthesize chiptune SFX for the app (all original, no licensing).
 
 8-bit style square/triangle voices, 22.05kHz 16-bit mono WAVs written into
 SmallGame/Resources/Audio/.
@@ -37,7 +37,9 @@ def triangle(t, freq):
     return 4 * p - 1 if p < 0.5 else 3 - 4 * p
 
 
-def noise(t, _freq, state=[12345]):
+# Seeded where the removed placeholder BGM loop's hi-hats left the generator,
+# so every committed SFX that uses noise stays byte-identical.
+def noise(t, _freq, state=[831044105]):
     state[0] = (state[0] * 1103515245 + 12345) & 0x7FFFFFFF
     return state[0] / 0x3FFFFFFF - 1.0
 
@@ -62,29 +64,6 @@ def slide(buf, start, dur, f0, f1, vol=0.2):
         env = min(1.0, (i - n0) / (0.005 * SR)) * (1 - p)
         buf[i] += (1.0 if phase % 1 < 0.5 else -1.0) * vol * env
 
-
-# --- BGM: 8-bar cheerful pentatonic loop, 112 BPM ---
-BPM = 112
-BEAT = 60.0 / BPM
-BARS = 8
-total = BARS * 4 * BEAT
-bgm = [0.0] * int(total * SR)
-
-# C-pentatonic melody, one note per beat (midi numbers, 0 = rest)
-melody = [72, 76, 79, 76, 69, 72, 76, 72, 65, 69, 72, 69, 67, 71, 74, 71,
-          72, 76, 79, 81, 79, 76, 72, 76, 74, 71, 67, 71, 72, 76, 72, 0]
-bass = [48, 45, 41, 43, 48, 45, 41, 43]  # roots per bar
-
-for i, n in enumerate(melody):
-    if n:
-        add_tone(bgm, i * BEAT, BEAT * 0.9, midi(n), vol=0.14, wave_fn=square)
-for bar, n in enumerate(bass):
-    for beat in (0, 2):
-        add_tone(bgm, (bar * 4 + beat) * BEAT, BEAT * 1.6, midi(n), vol=0.16, wave_fn=triangle)
-for i in range(BARS * 8):  # off-beat hats
-    if i % 2 == 1:
-        add_tone(bgm, i * BEAT / 2, 0.03, 6000, vol=0.05, wave_fn=noise)
-write_wav("bgm", bgm)
 
 # --- SFX ---
 sfx = [0.0] * int(0.25 * SR)
