@@ -92,6 +92,9 @@ struct MenuView: View {
             case .sweets: SweetsScene(size: size)
             case .fruit: FruitScene(size: size)
             case .dash: DashScene(size: size)
+            // The record is games won against the computer; the scene counts
+            // on from it.
+            case .boxes: BoxesScene(size: size, wins: ScoreStore().highScore(for: .boxes))
             }
         }
     }
@@ -194,6 +197,7 @@ extension GameID {
         case .sweets: "sweet_jar"
         case .fruit: "fruit_11"
         case .dash: "dash_truck"
+        case .boxes: "boxes_pencil"
         }
     }
 
@@ -212,6 +216,7 @@ extension GameID {
         case .sweets: "bg_sweets.jpg"
         case .fruit: "bg_fruit.jpg"
         case .dash: "bg_dash.jpg"
+        case .boxes: "bg_boxes.jpg"
         }
     }
 
@@ -230,12 +235,18 @@ extension GameID {
         case .sweets: [Color(red: 0.86, green: 0.38, blue: 0.5), Color(red: 0.5, green: 0.16, blue: 0.3)]
         case .fruit: [Color(red: 0.86, green: 0.36, blue: 0.4), Color(red: 0.56, green: 0.16, blue: 0.24)]
         case .dash: [Color(red: 0.72, green: 0.36, blue: 0.46), Color(red: 0.32, green: 0.18, blue: 0.4)]
+        case .boxes: [Color(red: 0.26, green: 0.4, blue: 0.68), Color(red: 0.14, green: 0.22, blue: 0.44)]
         }
     }
 
-    /// The card's record line: a best score, or for the puzzle, levels cleared.
+    /// The card's record line: a best score; for the puzzle, levels cleared;
+    /// for Box Battle, games won against the computer.
     func recordLine(_ best: Int) -> LocalizedStringKey {
-        self == .lab ? "menu.cleared \(best)" : "menu.best \(best)"
+        switch self {
+        case .lab: "menu.cleared \(best)"
+        case .boxes: "menu.wins \(best)"
+        default: "menu.best \(best)"
+        }
     }
 }
 

@@ -106,6 +106,14 @@ BACKDROPS = {
                  "corrugated sheet metal add-ons and water tanks along the left and right edges, a few "
                  "blank vertical shop signboards, black power lines sagging across the sky, the rooftops "
                  f"meeting a dark street level along the very bottom edge, {FLAT}, {TAIL}")),
+    # Box Battle draws its own graph paper over the middle (the grid has to
+    # line up with the dots); this is the desk around it.
+    "bg_boxes": (768, 1664, 3,
+                 ("portrait, top-down view of a wooden school desk at recess, an open math exercise book lying flat "
+                  "in the middle with plain cream graph paper and faint light blue square grid lines, a pencil case "
+                  "and a pink eraser near the top edge, a few colored pencils along the left and right edges, warm "
+                  "honey wood and soft cream palette, wide empty plain graph paper in the middle, no writing, no "
+                  f"letters, no numbers, {FLAT}, {TAIL}")),
 }
 
 # Scrolling backdrops, and the rows cross-faded to make them repeat.

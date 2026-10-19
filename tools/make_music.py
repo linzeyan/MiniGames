@@ -392,6 +392,48 @@ def dash():
     return buf
 
 
+def xylophone(t, freq):
+    """A struck wooden bar: dry and over fast, its tuned overtone at three
+    times the pitch dying first."""
+    return math.exp(-t * 12) * (math.sin(2 * math.pi * freq * t)
+                                + 0.3 * math.sin(6 * math.pi * freq * t) * math.exp(-t * 30))
+
+
+def piano(t, freq):
+    """A soft upright: a few harmonics, the upper ones fading before the root."""
+    return math.exp(-t * 3) * (math.sin(2 * math.pi * freq * t)
+                               + 0.35 * math.sin(4 * math.pi * freq * t) * math.exp(-t * 4)
+                               + 0.12 * math.sin(6 * math.pi * freq * t) * math.exp(-t * 7))
+
+
+# --- Boxes: recess on a xylophone over a bouncing piano. The tune opens on
+# the Westminster Quarters (public domain), the bell that ends every class
+# in Taiwan, then skips off into the break. ---
+def boxes():
+    bpm, bars = 108, 8
+    buf, beat = make_buffer(bpm, bars)
+    chords = [(48, [64, 67, 72]), (45, [64, 69, 72]), (41, [65, 69, 72]), (43, [62, 67, 71])] * 2  # C Am F G
+    tune = [76, None, 72, None, 74, None, 67, None, 67, None, 74, None, 76, None, 72, None,
+            77, 76, 74, 72, 74, None, 69, None, 71, 72, 74, None, 79, None, None, None,
+            76, 79, 76, 72, 74, 76, 72, None, 69, 72, 76, None, 74, 72, 69, None,
+            77, None, 76, 74, 72, None, 74, 76, 74, None, 71, None, 67, 71, 74, None]
+    for bar, (root, chord) in enumerate(chords):
+        # Left hand: the root on one, its fifth on three, the chord answering
+        # on two and four.
+        for beat_index in range(4):
+            start = (bar * 4 + beat_index) * beat
+            notes = [root + (0 if beat_index == 0 else 7)] if beat_index % 2 == 0 else chord
+            for note in notes:
+                tone(buf, start, beat * 0.9, note, vol=0.09, wave_fn=piano, attack=0.004, release=0.15)
+        for step in range(8):
+            start = (bar * 4 + step * 0.5) * beat
+            note = tune[bar * 8 + step]
+            if note is not None:
+                tone(buf, start, beat * 0.8, note, vol=0.17, wave_fn=xylophone, attack=0.002, release=0.1)
+            hit(buf, start, 0.025, vol=0.035 if step % 2 == 0 else 0.02)  # a shaker keeping the eighths
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
@@ -399,5 +441,5 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_snowball", snowball), ("bgm_defense", defense),
                             ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab),
                             ("bgm_train", train), ("bgm_sweets", sweets), ("bgm_fruit", fruit),
-                            ("bgm_dash", dash)]:
+                            ("bgm_dash", dash), ("bgm_boxes", boxes)]:
     write_wav(track_name, builder())

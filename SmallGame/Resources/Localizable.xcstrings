@@ -1,6 +1,262 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
+    "boxes.again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再來一局"
+          }
+        }
+      }
+    },
+    "boxes.change" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New opponent"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "換對手"
+          }
+        }
+      }
+    },
+    "boxes.circle_won" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "○ wins!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "○ 贏了！"
+          }
+        }
+      }
+    },
+    "boxes.cross_won" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✕ wins!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✕ 贏了！"
+          }
+        }
+      }
+    },
+    "boxes.level.easy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Easy"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "簡單"
+          }
+        }
+      }
+    },
+    "boxes.level.hard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hard"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "困難"
+          }
+        }
+      }
+    },
+    "boxes.level.normal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "普通"
+          }
+        }
+      }
+    },
+    "boxes.level.two_players" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take turns"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙人輪流"
+          }
+        }
+      }
+    },
+    "boxes.lost %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So close! %1$lld : %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "差一點！%1$lld : %2$lld"
+          }
+        }
+      }
+    },
+    "boxes.opponent.deskmate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deskmate"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隔壁同學"
+          }
+        }
+      }
+    },
+    "boxes.opponent.friend" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two Players"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同學對戰"
+          }
+        }
+      }
+    },
+    "boxes.opponent.leader" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Class Leader"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "班長"
+          }
+        }
+      }
+    },
+    "boxes.opponent.tutor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Math Ace"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "數學小老師"
+          }
+        }
+      }
+    },
+    "boxes.pick" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick an opponent"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選一個對手"
+          }
+        }
+      }
+    },
+    "boxes.won %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You win! %1$lld : %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你贏了！%1$lld : %2$lld"
+          }
+        }
+      }
+    },
+    "boxes.you" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你"
+          }
+        }
+      }
+    },
     "common.back_to_menu" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -283,6 +539,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最高分：%lld"
+          }
+        }
+      }
+    },
+    "game.boxes.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Box Battle"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "格子大戰"
           }
         }
       }
@@ -730,6 +1002,22 @@
         }
       }
     },
+    "instructions.boxes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Take turns joining two neighboring dots with a line\n• Draw a box's fourth side to win it — then draw again\n• When every line is drawn, the most boxes wins\n• Touch to preview the nearest line, slide to change it, lift to draw\n• To beat the Math Ace: when you take a long chain, leave the last two boxes. Your rival takes them and must open the next chain for you"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 輪流在相鄰的兩個點之間畫一條線\n• 畫下一格的第四邊，這格就是你的，而且要再畫一條\n• 線全部畫完時，格子多的人贏\n• 按住會預覽最近的一條線，滑動可以換，放開才畫\n• 想打贏數學小老師？吃一長串格子時，故意留最後兩格給對手，他吃完就得去開下一串"
+          }
+        }
+      }
+    },
     "instructions.dash" : {
       "localizations" : {
         "en" : {
@@ -1035,6 +1323,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新遊戲開發中"
+          }
+        }
+      }
+    },
+    "menu.wins %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wins: %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贏了 %lld 局"
           }
         }
       }

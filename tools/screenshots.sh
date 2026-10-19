@@ -47,6 +47,7 @@ shoot 10-train    -autoplay train    -tutorial.seen.train YES -train.demo YES
 shoot 11-sweets   -autoplay sweets   -tutorial.seen.sweets YES -sweets.demo YES
 shoot 12-fruit    -autoplay fruit    -tutorial.seen.fruit YES -fruit.demo YES
 shoot 13-dash     -autoplay dash     -tutorial.seen.dash YES -dash.demo YES
-shoot 14-settings -showSettings YES
+shoot 14-boxes    -autoplay boxes    -tutorial.seen.boxes YES -boxes.demo YES -boxes.opponent 1
+shoot 15-settings -showSettings YES
 
 echo "Done. Review every shot before uploading — autoplay is a bot, not a demo."

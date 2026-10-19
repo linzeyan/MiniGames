@@ -173,3 +173,21 @@ sfx = [0.0] * int(0.2 * SR)
 add_tone(sfx, 0, 0.1, midi(91), vol=0.16, wave_fn=triangle, attack=0.002, release=0.09)  # can on bottle
 add_tone(sfx, 0.035, 0.15, midi(96), vol=0.13, wave_fn=triangle, attack=0.002, release=0.13)
 write_wav("sfx_clink", sfx)
+
+
+def scratch(t, freq):
+    """Pencil lead on paper: noise with a grain `freq` times a second."""
+    return noise(t, freq) * (0.6 + 0.4 * math.sin(2 * math.pi * freq * t))
+
+
+# Box Battle: a pencil stroke for every line; writing ○ or ✕ in a won box is
+# two quick strokes and a small bright ping.
+sfx = [0.0] * int(0.16 * SR)
+add_tone(sfx, 0, 0.14, 70, vol=0.13, wave_fn=scratch, attack=0.015, release=0.08)
+write_wav("sfx_pencil", sfx)
+
+sfx = [0.0] * int(0.3 * SR)
+add_tone(sfx, 0, 0.06, 90, vol=0.12, wave_fn=scratch, attack=0.008, release=0.03)
+add_tone(sfx, 0.08, 0.06, 90, vol=0.12, wave_fn=scratch, attack=0.008, release=0.03)
+add_tone(sfx, 0.06, 0.2, midi(88), vol=0.13, wave_fn=triangle, attack=0.003, release=0.17)
+write_wav("sfx_mark", sfx)

@@ -1,6 +1,7 @@
 """Generate the bug, prop and toy sprites for Lunchbox Defense, Bug Swarm,
 Toy Dogfight and Trash Truck Dash, Test Tube Sort's menu icon, Cane Train's
-engine, car, cane and popsicle, Sweet Swap's sweets, and Fruit Fusion's fruit.
+engine, car, cane and popsicle, Sweet Swap's sweets, Fruit Fusion's fruit, and
+Box Battle's red-and-blue pencil menu icon.
 
 Same pipeline as the character stands in make_characters.py: Z-Image-Turbo
 paints each sprite alone on flat green (magenta or blue for sprites with green
@@ -141,6 +142,9 @@ PROPS = {
     "dash_pole": (1, ("a tall thin grey concrete utility pole with a wooden crossarm near the top, a grey "
                       "transformer box and black power cables cut short at the sides, the whole pole "
                       f"from its base to its top, front view, {STYLE}")),
+    "boxes_pencil": (4, ("a single double ended colored pencil sharpened at both ends, the body painted bright red "
+                         "on one half of its length and bright blue on the other half, a red lead tip at the red "
+                         f"end and a blue lead tip at the blue end, lying diagonally, {STYLE}")),
 }
 
 # The blimp boss spans half the screen, 3x of which needs a bigger canvas;
