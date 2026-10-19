@@ -1,0 +1,175 @@
+# Sayings (諺語) from the MOE Revised Mandarin Chinese Dictionary
+# (《重編國語辭典修訂本》) that Idiom Cross deals, one headword per line,
+# exactly as the dictionary writes it. Blank lines and lines starting with #
+# are ignored.
+#
+# How the list was made. tools/make_wordlists.py first narrows the dictionary
+# mechanically: the definition opens with （諺語）; 5 to 9 characters, all Han,
+# so no punctuation (a headword is never cut short to fit); no 兒化 reading;
+# every character among the 3,000 most frequent in the dictionary's
+# headwords. That leaves 353 candidates, many archaic (別人肉帖不在腮頰上,
+# 比個大哥二哥). This list is the hand review of those candidates:
+#   - kept what a Taiwanese adult commonly recognizes (病急亂投醫,
+#     不到黃河心不死, 慢工出細活, 一山不容二虎), Taiwanese favorites included
+#     (歹竹出好筍, 龜笑鱉無尾, 好酒沉甕底, 養老鼠咬布袋);
+#   - where the dictionary lists variants, kept only the familiar form
+#     (虎毒不食子, not 虎毒不吃兒 or 虎毒不食兒; 趕鴨子上架, not 打鴨子上架),
+#     and dropped forms that only echo a better-known wording
+#     (放下屠刀便成佛, 打著燈籠也沒處找, 學海無涯勤是岸);
+#   - left out the vulgar or demeaning even when common: bodily waste or sex
+#     (占著茅坑不拉屎, 狗改不了吃屎, 酒是色之媒), insults
+#     (狗嘴裡吐不出象牙), put-downs of women, widows or a spouse
+#     (女子無才便是德, 寡婦門前是非多, 一朵鮮花插在牛糞上), and beating
+#     children (棒下出孝子).
+# The script refuses a line that isn't one of the candidates.
+八竿子打不著
+百無一用是書生
+伴君如伴虎
+兵在精不在多
+病急亂投醫
+不到黃河心不死
+不看僧面看佛面
+不知者不罪
+不如意事常八九
+跑了和尚跑不了廟
+便宜無好貨
+平安就是福
+馬不知臉長
+慢工出細活
+明人不說暗話
+明人不做暗事
+肥水不落外人田
+放長線釣大魚
+夫妻本是同林鳥
+打落牙齒和血吞
+打狗看主人
+打蛇打七寸
+大丈夫能屈能伸
+大人不記小人過
+得理不饒人
+得饒人處且饒人
+歹路不可行
+歹竹出好筍
+多年媳婦熬成婆
+偷雞不著蝕把米
+條條大路通羅馬
+天下沒有白吃的午餐
+天下沒有不散的筵席
+天下無不是的父母
+天有不測風雲
+天無絕人之路
+兔子不吃窩邊草
+男兒膝下有黃金
+男兒有淚不輕彈
+浪子回頭金不換
+禮多人不怪
+良禽擇木而棲
+良藥苦口利於病
+羅馬不是一天造成的
+隔行如隔山
+各掃門前雪
+該來的總會來
+趕鴨子上架
+龜笑鱉無尾
+公理自在人心
+海水不可斗量
+好馬不吃回頭草
+好漢不吃眼前虧
+好酒沉甕底
+好死不如賴活
+行行出狀元
+虎毒不食子
+虎落平陽被犬欺
+話不投機半句多
+貨比三家不吃虧
+換湯不換藥
+皇帝不差餓兵
+皇天不負苦心人
+雞蛋碰石頭
+吉人自有天相
+家和萬事興
+家家有本難念的經
+借酒澆愁愁更愁
+久賭無勝家
+酒後吐真言
+見面三分情
+舉頭三尺有神明
+君子不奪人所好
+君子之交淡如水
+君子成人之美
+妻賢夫禍少
+巧婦難為無米之炊
+求人不如求己
+千里姻緣一線牽
+強龍不壓地頭蛇
+強將手下無弱兵
+強中自有強中手
+牆倒眾人推
+牆裡開花牆外香
+清官難斷家務事
+請將不如激將
+請神容易送神難
+心病還得心藥醫
+心靜自然涼
+新官上任三把火
+知人知面不知心
+這山望見那山高
+煮熟的鴨子飛了
+中看不中吃
+吃硬不吃軟
+拆穿西洋鏡
+朝中有人好做官
+長痛不如短痛
+船到橋頭自然直
+失敗是成功之母
+善惡到頭終有報
+伸手不打笑面人
+身在福中不知福
+身在曹營心在漢
+生意不成仁義在
+書到用時方恨少
+雙拳不敵四手
+人怕出名豬怕肥
+人生七十古來稀
+人生自古誰無死
+人有旦夕禍福
+糟糠之妻不下堂
+此地無銀三百兩
+寸金難買寸光陰
+聰明反被聰明誤
+死馬當活馬醫
+四兩撥千斤
+三更燈火五更雞
+三十年風水輪流轉
+惡人先告狀
+惡人自有惡人磨
+兒孫自有兒孫福
+一個巴掌拍不響
+一竿子打翻一條船
+一口吃個胖子
+一回生兩回熟
+一朝天子一朝臣
+一山不容二虎
+一日之計在於晨
+一醉解千愁
+一寸光陰一寸金
+一夜夫妻百日恩
+一樣米養百樣人
+藝多不壓身
+謠言止於智者
+有其父必有其子
+有錢能使鬼推磨
+有情人終成眷屬
+有志不在年高
+有志者事竟成
+養老鼠咬布袋
+英雄難過美人關
+英雄只怕病來磨
+英雄出少年
+無巧不成書
+無心插柳柳成蔭
+勿以善小而不為
+勿以惡小而為之
+萬丈高樓平地起
+萬事起頭難
+冤家宜解不宜結

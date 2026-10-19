@@ -29,6 +29,14 @@ final class CrossFillBoard: SKNode {
         let cursorTint: UIColor
         let lockedTint: UIColor
         let wrongTint: UIColor
+        /// The narrowest cell its characters stay legible in: a Han character
+        /// needs more room than a capital. Every supported phone already gives
+        /// a 9×9 board 38 pt or more, so this guards a smaller frame, at the
+        /// cost of the board crowding its margins.
+        var minCell: CGFloat = 0
+        /// A tile's character, up or down from the card's center as a share
+        /// of its height: below a word card's red top stripe by default.
+        var tileOffset: CGFloat = -0.06
     }
 
     enum Event {
@@ -77,7 +85,8 @@ final class CrossFillBoard: SKNode {
     private var puzzle: CrossFillRules.Puzzle { session.puzzle }
 
     /// Lays the level out in `frame`: the bank along its bottom, the grid
-    /// centered in the rest, cells as big as fit up to 52 pt.
+    /// centered in the rest, cells as big as fit up to 52 pt and no smaller
+    /// than the style's floor.
     init(puzzle: CrossFillRules.Puzzle, style: Style, frame: CGRect) {
         session = CrossFillRules.Session(puzzle: puzzle)
         self.style = style
@@ -92,8 +101,8 @@ final class CrossFillBoard: SKNode {
         bankFrame = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: bankHeight)
         let gridTop = frame.maxY
         let gridBottom = frame.minY + bankHeight + T.bankGap
-        side = floor(min(T.maxCell, (frame.width - 2 * T.sideMargin) / CGFloat(puzzle.columns),
-                         (gridTop - gridBottom) / CGFloat(puzzle.rows)))
+        side = floor(max(style.minCell, min(T.maxCell, (frame.width - 2 * T.sideMargin) / CGFloat(puzzle.columns),
+                                            (gridTop - gridBottom) / CGFloat(puzzle.rows))))
         origin = CGPoint(x: frame.midX - side * CGFloat(puzzle.columns) / 2,
                          y: (gridTop + gridBottom) / 2 + side * CGFloat(puzzle.rows) / 2)
         super.init()
@@ -149,7 +158,7 @@ final class CrossFillBoard: SKNode {
             label.fontSize = tileSize.width * style.fontScale * 1.05
             label.fontColor = style.tileInk
             label.verticalAlignmentMode = .center
-            label.position = CGPoint(x: 0, y: -tileSize.height * 0.06)
+            label.position = CGPoint(x: 0, y: tileSize.height * style.tileOffset)
             tile.addChild(label)
             addChild(tile)
             tiles.append(tile)

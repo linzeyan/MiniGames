@@ -457,6 +457,46 @@ def words():
     return buf
 
 
+def zheng(t, freq):
+    """A plucked guzheng string: bright at the pluck, its upper partials dying
+    first, and the slow press-vibrato a player's left hand gives a held note."""
+    wobble = 0.004 * min(1.0, t * 2)
+    phase = 2 * math.pi * freq * t + freq * wobble * (1 - math.cos(2 * math.pi * 5 * t)) / 5
+    return math.exp(-t * 2.5) * (math.sin(phase) + 0.5 * math.sin(2 * phase) * math.exp(-t * 6)
+                                 + 0.25 * math.sin(3 * phase) * math.exp(-t * 12))
+
+
+# --- Idioms: an unhurried guzheng on the pentatonic scale, a rising sweep of
+# the strings closing each four-bar phrase. No drums: it's for thinking. ---
+def idioms():
+    bpm, bars = 80, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [48, 45, 50, 43, 48, 45, 50, 48]  # C Am Dm G C Am Dm C, all on the scale's own notes
+    tune = [76, None, 79, 81, 79, None, 76, 74, 72, None, 74, None, 76, None, None, None,
+            69, None, 72, 74, 76, None, 74, 72, 74, None, None, None, None, None, None, None,
+            76, None, 79, None, 81, 84, 81, 79, 76, None, 74, 76, 72, None, None, None,
+            69, None, 72, None, 74, 76, 74, 72, 72, None, None, None, None, None, None, None]
+    sweep = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84]
+    for bar, root in enumerate(roots):
+        # Left hand: root, fifth, octave, fifth — the open strings rolling under the tune.
+        for beat_index, offset in enumerate([0, 7, 12, 7]):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 1.8, root + offset, vol=0.08,
+                 wave_fn=zheng, attack=0.004, release=0.3)
+        for step in range(8):
+            note = tune[bar * 8 + step]
+            if note is not None:
+                tone(buf, (bar * 4 + step * 0.5) * beat, beat * 1.5, note, vol=0.13,
+                     wave_fn=zheng, attack=0.003, release=0.3)
+        if bar % 4 == 3:
+            # The sweep fills the phrase's held last note; it rings out
+            # before the bar ends, so the loop point stays silent.
+            for index, note in enumerate(sweep):
+                start = (bar * 4 + 2) * beat + index * 0.045
+                tone(buf, start, min(1.2, (bar + 1) * 4 * beat - start), note, vol=0.06,
+                     wave_fn=zheng, attack=0.002, release=0.4)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
@@ -464,5 +504,6 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_snowball", snowball), ("bgm_defense", defense),
                             ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab),
                             ("bgm_train", train), ("bgm_sweets", sweets), ("bgm_fruit", fruit),
-                            ("bgm_dash", dash), ("bgm_boxes", boxes), ("bgm_words", words)]:
+                            ("bgm_dash", dash), ("bgm_boxes", boxes), ("bgm_words", words),
+                            ("bgm_idioms", idioms)]:
     write_wav(track_name, builder())

@@ -49,6 +49,7 @@ shoot 12-fruit    -autoplay fruit    -tutorial.seen.fruit YES -fruit.demo YES
 shoot 13-dash     -autoplay dash     -tutorial.seen.dash YES -dash.demo YES
 shoot 14-boxes    -autoplay boxes    -tutorial.seen.boxes YES -boxes.demo YES -boxes.opponent 1
 shoot 15-words    -autoplay words    -tutorial.seen.words YES -words.level 45 -words.demo YES
-shoot 16-settings -showSettings YES
+shoot 16-idioms   -autoplay idioms   -tutorial.seen.idioms YES -idioms.level 45 -idioms.demo YES
+shoot 17-settings -showSettings YES
 
 echo "Done. Review every shot before uploading — autoplay is a bot, not a demo."

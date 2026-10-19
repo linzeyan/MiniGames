@@ -124,6 +124,16 @@ BACKDROPS = {
                   "desk near the bottom edge, a yellow pencil and a pink eraser beside it, the chalkboard and the "
                   "pages completely blank with nothing written, no letters, no words, no writing, warm wood and "
                   f"deep green palette, {FLAT}, {TAIL}")),
+    # Idiom Cross draws its own green-grid paper over the middle; this is the
+    # desk around it. Fake Han characters would jar as much as fake letters.
+    "bg_idioms": (768, 1664, 3,
+                  ("portrait, top-down view of a wooden school desk during Chinese class, an open Chinese "
+                   "composition exercise book lying flat in the middle with plain cream pages and faint green "
+                   "square grid boxes, a calligraphy brush resting on a small black inkstone near the top edge, "
+                   "a folded white cloth and a few pencils along the left and right edges, warm honey wood and "
+                   "soft cream palette with muted green accents, wide empty blank grid paper in the middle, the "
+                   "pages completely blank with nothing written, no writing, no letters, no numbers, "
+                   f"{FLAT}, {TAIL}")),
 }
 
 # Scrolling backdrops, and the rows cross-faded to make them repeat.

@@ -99,6 +99,7 @@ struct MenuView: View {
             // on from it.
             case .boxes: BoxesScene(size: size, wins: ScoreStore().highScore(for: .boxes))
             case .words: WordsScene(size: size, level: Self.startLevel(for: .words))
+            case .idioms: IdiomsScene(size: size, level: Self.startLevel(for: .idioms))
             }
         }
     }
@@ -204,6 +205,7 @@ extension GameID {
         case .dash: "dash_truck"
         case .boxes: "boxes_pencil"
         case .words: "words_cards"
+        case .idioms: "idioms_brush"
         }
     }
 
@@ -224,6 +226,7 @@ extension GameID {
         case .dash: "bg_dash.jpg"
         case .boxes: "bg_boxes.jpg"
         case .words: "bg_words.jpg"
+        case .idioms: "bg_idioms.jpg"
         }
     }
 
@@ -244,6 +247,7 @@ extension GameID {
         case .dash: [Color(red: 0.72, green: 0.36, blue: 0.46), Color(red: 0.32, green: 0.18, blue: 0.4)]
         case .boxes: [Color(red: 0.26, green: 0.4, blue: 0.68), Color(red: 0.14, green: 0.22, blue: 0.44)]
         case .words: [Color(red: 0.24, green: 0.44, blue: 0.4), Color(red: 0.12, green: 0.26, blue: 0.26)]
+        case .idioms: [Color(red: 0.72, green: 0.32, blue: 0.22), Color(red: 0.42, green: 0.14, blue: 0.1)]
         }
     }
 
@@ -251,7 +255,7 @@ extension GameID {
     /// cleared; for Box Battle, games won against the computer.
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
-        case .lab, .words: "menu.cleared \(best)"
+        case .lab, .words, .idioms: "menu.cleared \(best)"
         case .boxes: "menu.wins \(best)"
         default: "menu.best \(best)"
         }

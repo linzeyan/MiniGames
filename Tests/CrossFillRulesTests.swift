@@ -3,20 +3,33 @@ import Testing
 @testable import SmallGame
 
 /// A game's word list and difficulty curve, for the engine tests to run
-/// against. Idiom Cross adds its case here, and every engine test then runs
-/// on both lists.
+/// against: every engine test runs on each game's list.
 enum CrossFillFixture: CaseIterable {
     case words
+    case idioms
 
     var lexicon: CrossFillRules.Lexicon {
         switch self {
         case .words: WordsRules.lexicon
+        case .idioms: IdiomsRules.lexicon
         }
     }
 
     func spec(level: Int) -> CrossFillRules.Spec {
         switch self {
         case .words: WordsRules.Tuning.spec(level: level)
+        case .idioms: IdiomsRules.Tuning.spec(level: level)
+        }
+    }
+
+    /// Crossings a game's boards average per entry, at least. English words
+    /// share letters enough to close loops; four-character idioms almost
+    /// never do, so their boards are trees — one crossing fewer than
+    /// entries — and a bare chain of them is the most there is.
+    var crossingsPerEntry: Double {
+        switch self {
+        case .words: 1
+        case .idioms: 0.85
         }
     }
 
@@ -48,7 +61,9 @@ struct CrossFillRulesTests {
     /// The core promise: the only runs of letters on a board are its entries,
     /// so the board never spells a word the player wasn't asked for, and every
     /// entry is from the list, within the level's lengths and tiers. Boards
-    /// hang together, fit the screen's 9×9, and give each entry a start.
+    /// hang together, fit the screen's 9×9, and give each entry a start;
+    /// they hold no more long entries than allowed, and no two entries close
+    /// enough to be variants of one another.
     @Test(arguments: CrossFillFixture.allCases)
     func everyRunOnEveryBoardIsAListedEntry(fixture: CrossFillFixture) {
         for (level, puzzle, _) in fixture.generated {
@@ -67,6 +82,17 @@ struct CrossFillRulesTests {
             #expect(isConnected(puzzle), "level \(level)")
             for slot in puzzle.slots {
                 #expect(slot.cells.contains(where: puzzle.given.contains), "level \(level): \(String(slot.answer))")
+            }
+            if let usual = spec.usualLength {
+                #expect(answers.filter { $0.count != usual }.count <= spec.maxLong, "level \(level)")
+            }
+            if let maxShared = spec.maxShared {
+                for (index, answer) in answers.enumerated() {
+                    for other in answers[(index + 1)...] {
+                        #expect(Set(answer).intersection(other).count <= maxShared,
+                                "level \(level): \(String(answer)) \(String(other))")
+                    }
+                }
             }
         }
     }
@@ -102,8 +128,8 @@ struct CrossFillRulesTests {
         }
     }
 
-    /// Boards reach the level's entry count and cross more than a bare chain
-    /// would: a sparse board plays like separate words.
+    /// Boards reach the level's entry count and cross as much as the list
+    /// allows: a sparse board plays like separate words.
     @Test(arguments: CrossFillFixture.allCases)
     func boardsFillUpAndCross(fixture: CrossFillFixture) {
         let boards = fixture.generated
@@ -113,7 +139,7 @@ struct CrossFillRulesTests {
             board.puzzle.slots.reduce(0) { $0 + $1.answer.count } - board.puzzle.answers.count
         }
         let entries = boards.map(\.puzzle.slots.count)
-        #expect(Double(crossings.reduce(0, +)) >= Double(entries.reduce(0, +)))
+        #expect(Double(crossings.reduce(0, +)) >= fixture.crossingsPerEntry * Double(entries.reduce(0, +)))
     }
 
     /// A level is built while the scene loads; the slowest must not stall it,

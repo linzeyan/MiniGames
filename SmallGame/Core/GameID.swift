@@ -18,6 +18,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case dash
     case boxes
     case words
+    case idioms
 
     var id: String { rawValue }
 
@@ -38,6 +39,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .dash: LocalizedStringResource("game.dash.name")
         case .boxes: LocalizedStringResource("game.boxes.name")
         case .words: LocalizedStringResource("game.words.name")
+        case .idioms: LocalizedStringResource("game.idioms.name")
         }
     }
 
@@ -59,6 +61,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .dash: "bgm_dash"
         case .boxes: "bgm_boxes"
         case .words: "bgm_words"
+        case .idioms: "bgm_idioms"
         }
     }
 
@@ -79,6 +82,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .dash: LocalizedStringResource("instructions.dash")
         case .boxes: LocalizedStringResource("instructions.boxes")
         case .words: LocalizedStringResource("instructions.words")
+        case .idioms: LocalizedStringResource("instructions.idioms")
         }
     }
 }

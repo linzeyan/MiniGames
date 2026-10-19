@@ -12,6 +12,10 @@ class MiniGameScene: SKScene {
     /// has no game over — it reports each cleared level here instead.
     var onRecord: ((_ score: Int) -> Void)?
 
+    /// Set by GameHostView: shows a card of text over the scene (Idiom
+    /// Cross's dictionary definitions), holding the scene until it's closed.
+    var onShowText: ((TextCard) -> Void)?
+
     /// Freezes gameplay while an overlay (instructions / pause menu) is up.
     /// Unlike SKScene.isPaused this keeps the scene RENDERING — an SKView
     /// paused before its first frame shows nothing but gray.
@@ -49,4 +53,12 @@ class MiniGameScene: SKScene {
         node.zPosition = -10
         addChild(node)
     }
+}
+
+/// What a scene asks GameHostView to show over it: a title, a body that
+/// scrolls when long, and a source line under it. Already localized.
+struct TextCard: Equatable {
+    let title: String
+    let body: String
+    let source: String
 }

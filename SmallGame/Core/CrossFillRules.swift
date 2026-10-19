@@ -81,6 +81,20 @@ enum CrossFillRules {
         var maxSide = 9
         /// What the bank shows at once; past it, more cells are given instead.
         var maxTiles = 32
+        /// When set, entries of any other length are long ones — Idiom Cross's
+        /// three-character idioms and sayings of up to nine beside its
+        /// four-character idioms — and a board holds at most `maxLong`.
+        var usualLength: Int?
+        var maxLong = 1
+        /// When set, no two entries on a board share more distinct
+        /// characters: the dictionary's variant forms (同歸殊途 for 殊途同歸)
+        /// would otherwise land beside the idiom they vary and give it away.
+        var maxShared: Int?
+        /// Pool entries the layout looks through per step for one that
+        /// crosses the board. English words share letters so readily that a
+        /// few hundred do; four-character idioms share a character so rarely
+        /// that boards stop short unless the whole pool is searched.
+        var scanLimit = 300
     }
 
     /// The entries a game plays with, coded for the generator and solver: each

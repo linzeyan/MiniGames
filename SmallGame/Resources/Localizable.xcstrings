@@ -374,6 +374,38 @@
         }
       }
     },
+    "credits.idioms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOE Dictionary of Chinese Idioms"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "教育部《成語典》"
+          }
+        }
+      }
+    },
+    "credits.idioms.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiom Cross's idioms and their definitions come from this dictionary, unmodified.\n中華民國教育部（Ministry of Education, R.O.C.）。《成語典》（版本編號：2020_20260929）網址：http://dict.idioms.moe.edu.tw/\nLicense: CC BY-ND 3.0 TW"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成語填字的成語和釋義取自這部辭典，原文照錄，未經修改。\n中華民國教育部（Ministry of Education, R.O.C.）。《成語典》（版本編號：2020_20260929）網址：http://dict.idioms.moe.edu.tw/\n授權：創用 CC 姓名標示－禁止改作 3.0 臺灣（CC BY-ND 3.0 TW）"
+          }
+        }
+      }
+    },
     "credits.kenney" : {
       "localizations" : {
         "en" : {
@@ -418,6 +450,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "授權聲明全文"
+          }
+        }
+      }
+    },
+    "credits.revised" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MOE Revised Mandarin Chinese Dictionary"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "教育部《重編國語辭典修訂本》"
+          }
+        }
+      }
+    },
+    "credits.revised.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiom Cross's sayings and their definitions come from this dictionary, unmodified.\n中華民國教育部（Ministry of Education, R.O.C.）。《重編國語辭典修訂本》（版本編號：2015_20260929）網址：http://dict.revised.moe.edu.tw/\nLicense: CC BY-ND 3.0 TW"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成語填字的俗語和釋義取自這部辭典，原文照錄，未經修改。\n中華民國教育部（Ministry of Education, R.O.C.）。《重編國語辭典修訂本》（版本編號：2015_20260929）網址：http://dict.revised.moe.edu.tw/\n授權：創用 CC 姓名標示－禁止改作 3.0 臺灣（CC BY-ND 3.0 TW）"
           }
         }
       }
@@ -732,6 +796,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "水果合體"
+          }
+        }
+      }
+    },
+    "game.idioms.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiom Cross"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成語填字"
           }
         }
       }
@@ -1130,6 +1210,70 @@
         }
       }
     },
+    "idioms.cleared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level clear! Tap for the next"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過關！點一下進下一關"
+          }
+        }
+      }
+    },
+    "idioms.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
+          }
+        }
+      }
+    },
+    "idioms.source.idioms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ministry of Education, R.O.C.: Dictionary of Chinese Idioms"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "教育部《成語典》"
+          }
+        }
+      }
+    },
+    "idioms.source.revised" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ministry of Education, R.O.C.: Revised Mandarin Chinese Dictionary"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "教育部《重編國語辭典修訂本》"
+          }
+        }
+      }
+    },
     "instructions.boxes" : {
       "localizations" : {
         "en" : {
@@ -1207,6 +1351,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 按住畫面任一處，上方的水果會跟著手指左右移動\n• 放開手指，水果就掉進箱子裡\n• 兩顆一樣的水果碰在一起，會合成更大的水果\n• 從龍眼一路合到西瓜；兩顆西瓜碰到會一起消失\n• 水果堆超過上方虛線 2 秒就結束，虛線變紅時要小心"
+          }
+        }
+      }
+    },
+    "instructions.idioms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• A Chinese puzzle: four-character idioms (chengyu) and sayings cross like a crossword\n• Tap an empty square, then a character card below to fill it\n• A full entry is checked at once: right locks it, wrong turns it red — tap a character to take its card back\n• Tap a solved idiom to read its definition from Taiwan's Ministry of Education dictionaries\n• Tap a crossing square again to switch between across and down\n• Stuck? Tap the light bulb, as often as you like"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 點一格空格，再點下方的生字卡填進去\n• 成語或俗語填滿就判定：對了會鎖住，錯了會變紅，點錯的字把字卡收回再改\n• 點已經答對的成語，可以看教育部辭典的釋義\n• 交叉的格子再點一下，換成橫向或直向\n• 卡住了就按燈泡，提示不限次數"
           }
         }
       }

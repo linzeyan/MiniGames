@@ -4,6 +4,11 @@ import SwiftUI
 /// with the notices their licenses ask to travel with every copy, shown in
 /// full — some licenses forbid trimming them.
 struct CreditsView: View {
+    // Debug/automation hook: `-showCredits YES -showNotice idioms` opens
+    // that source's notice for screenshot verification.
+    private static let pinnedNotice = Credit.all.first { $0.id == UserDefaults.standard.string(forKey: "showNotice") }
+    @State private var isShowingNotice = pinnedNotice?.notice != nil
+
     var body: some View {
         List(Credit.all) { credit in
             Section {
@@ -23,6 +28,11 @@ struct CreditsView: View {
         }
         .navigationTitle("settings.credits")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $isShowingNotice) {
+            if let credit = Self.pinnedNotice, let notice = credit.notice {
+                NoticeView(title: credit.title, file: notice)
+            }
+        }
     }
 }
 
@@ -36,6 +46,10 @@ struct Credit: Identifiable {
     let notice: String?
 
     static let all: [Credit] = [
+        // The MOE's licenses ask for the attribution in their own wording,
+        // version included, and for the usage notes in full.
+        Credit(id: "idioms", title: "credits.idioms", detail: "credits.idioms.detail", notice: "credits_idioms"),
+        Credit(id: "revised", title: "credits.revised", detail: "credits.revised.detail", notice: "credits_revised"),
         Credit(id: "scowl", title: "credits.scowl", detail: "credits.scowl.detail", notice: "credits_scowl"),
         Credit(id: "curriculum", title: "credits.curriculum", detail: "credits.curriculum.detail", notice: nil),
         Credit(id: "kenney", title: "credits.kenney", detail: "credits.kenney.detail", notice: nil)
