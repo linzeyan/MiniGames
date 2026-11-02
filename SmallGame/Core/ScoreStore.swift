@@ -1,10 +1,13 @@
 import Foundation
 
-/// The slice of NSUbiquitousKeyValueStore that score syncing needs, so tests
-/// can stand in a fake instead of touching a real iCloud container.
+/// The slice of NSUbiquitousKeyValueStore that score and save syncing needs,
+/// so tests can stand in a fake instead of touching a real iCloud container.
 protocol KeyValueSyncStore {
     func longLong(forKey key: String) -> Int64
     func set(_ value: Int64, forKey key: String)
+    func data(forKey key: String) -> Data?
+    func set(_ data: Data?, forKey key: String)
+    func removeObject(forKey key: String)
     @discardableResult func synchronize() -> Bool
 }
 
@@ -48,13 +51,15 @@ struct ScoreStore {
         return true
     }
 
-    /// Clears every board (Settings → reset). The cloud copy has to be
-    /// cleared too, or the next read would restore what was just deleted.
+    /// Clears every board and every game's save (Settings → reset). The cloud
+    /// copy has to be cleared too, or the next read would restore what was
+    /// just deleted.
     func resetAll() {
         for game in GameID.allCases {
             defaults.removeObject(forKey: Self.key(for: game))
             cloud?.set(0, forKey: Self.key(for: game))
         }
+        SaveStore(defaults: defaults, cloud: cloud).removeAll()
         cloud?.synchronize()
     }
 

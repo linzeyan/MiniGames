@@ -43,8 +43,36 @@ struct TowerRulesTests {
     }
 
     @Test func autoScrollRampsAndCaps() {
-        #expect(TowerRules.autoScrollSpeed(floor: 0) == 28)
-        #expect(TowerRules.autoScrollSpeed(floor: 50) > TowerRules.autoScrollSpeed(floor: 10))
-        #expect(TowerRules.autoScrollSpeed(floor: 10_000) == 90)
+        #expect(TowerRules.autoScrollSpeed(floor: 0) == 20)
+        #expect(TowerRules.autoScrollSpeed(floor: 100) > TowerRules.autoScrollSpeed(floor: 50))
+        #expect(TowerRules.autoScrollSpeed(floor: 400) == 95)
+        #expect(TowerRules.autoScrollSpeed(floor: 10_000) == 95)
+    }
+
+    /// The user's rule: anyone climbs the first 40 floors. Up to floor 40 the
+    /// floor drops no faster than the old opening, every gap is a short hop
+    /// (the old floor 1 already reached 110), and moving or crumbling
+    /// platforms are rare.
+    @Test func firstFortyFloorsAreANovicesClimb() {
+        #expect(TowerRules.autoScrollSpeed(floor: 40) <= 28)
+        for seed in [UInt64(1), 42, 987_654_321] {
+            var generator = TowerRules.PlatformGenerator(seed: seed)
+            var previousX = 195.0
+            var tricky = 0
+            for floor in 1...40 {
+                let next = generator.next(floor: floor, previousX: previousX, width: 390, platformWidth: 92)
+                #expect(next.dy <= 110, "seed \(seed) floor \(floor): gap \(next.dy)")
+                if next.kind != .normal { tricky += 1 }
+                previousX = next.x
+            }
+            #expect(tricky <= 3, "seed \(seed): \(tricky) moving or crumbling platforms")
+        }
+    }
+
+    /// Past floor 200 the climb hardens in steps: the scroll holds for 25
+    /// floors, then jumps.
+    @Test func pastTwoHundredTheScrollClimbsInSteps() {
+        #expect(TowerRules.autoScrollSpeed(floor: 201) == TowerRules.autoScrollSpeed(floor: 224))
+        #expect(TowerRules.autoScrollSpeed(floor: 225) > TowerRules.autoScrollSpeed(floor: 224) + 3)
     }
 }

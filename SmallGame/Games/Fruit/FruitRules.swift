@@ -2,15 +2,24 @@ import CoreGraphics
 
 /// Pure rules for "Fruit Fusion", after Suika Game: fruit dropped into a box
 /// tumble under physics, and two of a kind that touch fuse into the next one
-/// up the ladder, longan to watermelon; two watermelons vanish. Only the five
-/// smallest are dealt. The run ends when the pile stays over the line across
-/// the top of the box. Physics, and when two fruit touch, belong to the scene.
+/// up the ladder, longan to watermelon; two watermelons vanish. Only the
+/// smallest are dealt, three kinds at first and five later on. The run ends
+/// when the pile stays over the line across the top of the box. Physics, and
+/// when two fruit touch, belong to the scene.
 enum FruitRules {
     /// Longan is 1, watermelon 11.
     static let topTier = 11
     /// Only the small fruit are dealt: big ones have to be built, and none of
     /// these five covers a third of the box.
     static let dealtTiers = 1...5
+
+    /// Tiers dealt for drop `level` (drops are this game's levels on the
+    /// shared curve): longan to lychee through drop 114, wax apple from 115,
+    /// passion fruit — the old game's full five — from 250. Three kinds
+    /// pair up far more often than five, so an early box rarely fills.
+    static func dealtTiers(level: Int) -> ClosedRange<Int> {
+        1...min(dealtTiers.upperBound, Int(DifficultyCurve.value(at: level, from: 3, to: 6)))
+    }
     /// Radii drawn up for a 393 pt screen, whose box is 361 pt wide. Kept as
     /// a fraction of the box, so the pile plays the same on every phone.
     private static let radii: [CGFloat] = [13, 17, 22, 27, 33, 40, 47, 55, 63, 72, 82]
@@ -67,20 +76,27 @@ enum FruitRules {
     struct Dealer {
         private var rng: SeededRandom
         private(set) var next: Int
+        /// Fruit dealt so far; `next` is drop `dealt + 1`.
+        private(set) var dealt: Int
 
-        init(seed: UInt64) {
+        /// `level` above 1 opens as if that many drops in (the
+        /// `-fruit.level` debug hook).
+        init(seed: UInt64, level: Int = 1) {
             rng = SeededRandom(seed: seed)
-            next = Self.draw(&rng)
+            dealt = max(0, level - 1)
+            next = Self.draw(&rng, level: dealt + 1)
         }
 
         mutating func deal() -> Int {
             let fruit = next
-            next = Self.draw(&rng)
+            dealt += 1
+            next = Self.draw(&rng, level: dealt + 1)
             return fruit
         }
 
-        private static func draw(_ rng: inout SeededRandom) -> Int {
-            dealtTiers.lowerBound + Int(rng.next() % UInt64(dealtTiers.count))
+        private static func draw(_ rng: inout SeededRandom, level: Int) -> Int {
+            let tiers = dealtTiers(level: level)
+            return tiers.lowerBound + Int(rng.next() % UInt64(tiers.count))
         }
     }
 

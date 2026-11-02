@@ -6,6 +6,9 @@ struct MenuView: View {
     private let scores = ScoreStore()
     @State private var isShowingSettings = false
     @State private var path: [GameID] = []
+    // ScoreStore is a plain UserDefaults wrapper SwiftUI can't observe, so the
+    // cards read this snapshot, reloaded whenever the menu comes back into view.
+    @State private var records: [GameID: Int] = [:]
 
     private let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
 
@@ -19,30 +22,45 @@ struct MenuView: View {
                 ScrollView {
                     VStack(spacing: 28) {
                         header
-                        LazyVGrid(columns: columns, spacing: 16) {
-                            ForEach(GameID.allCases) { game in
-                                NavigationLink(value: game) {
-                                    GameCard(game: game, best: scores.highScore(for: game))
+                        ForEach(Self.sections, id: \.category) { section in
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text(section.category.titleKey)
+                                    .font(.system(.title3, design: .rounded).weight(.bold))
+                                    .foregroundStyle(.white.opacity(0.9))
+                                    .padding(.leading, 4)
+                                LazyVGrid(columns: columns, spacing: 16) {
+                                    ForEach(section.games) { game in
+                                        NavigationLink(value: game) {
+                                            GameCard(game: game, best: records[game] ?? 0)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                    // The last cell of the last section, never a section of its own.
+                                    if section.category == Self.sections.last?.category {
+                                        ComingSoonCard()
+                                    }
                                 }
-                                .buttonStyle(.plain)
                             }
-                            ComingSoonCard()
                         }
                     }
                     .padding(20)
                 }
                 // Debug/automation hook: `simctl launch ... -menu.end YES` opens
-                // the grid scrolled to its end, where a new game's card lands.
+                // the menu scrolled to its end.
                 .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "menu.end") ? .bottom : .top)
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: GameID.self) { game in
                 GameHostView(game: game, makeScene: Self.sceneFactory(for: game))
             }
-            .sheet(isPresented: $isShowingSettings) {
+            .sheet(isPresented: $isShowingSettings, onDismiss: reloadRecords) {
                 SettingsView()
             }
+            .onChange(of: path) {
+                if path.isEmpty { reloadRecords() }
+            }
             .onAppear {
+                reloadRecords()
                 SettingsStore().migrateLegacyMuteIfNeeded()
                 // Soft and slow here; each game switches to its own tighter
                 // track on entry.
@@ -80,6 +98,18 @@ struct MenuView: View {
         .padding(.top, 12)
     }
 
+    /// Sections in `GameCategory` order, games in `GameID` order; a category
+    /// with no games yet gets no heading.
+    static let sections: [(category: GameCategory, games: [GameID])] =
+        GameCategory.allCases.compactMap { category in
+            let games = GameID.allCases.filter { $0.category == category }
+            return games.isEmpty ? nil : (category, games)
+        }
+
+    private func reloadRecords() {
+        records = Dictionary(uniqueKeysWithValues: GameID.allCases.map { ($0, scores.highScore(for: $0)) })
+    }
+
     static func sceneFactory(for game: GameID) -> (CGSize) -> MiniGameScene {
         { size in
             switch game {
@@ -96,10 +126,27 @@ struct MenuView: View {
             case .fruit: FruitScene(size: size)
             case .dash: DashScene(size: size)
             // The record is games won against the computer; the scene counts
-            // on from it.
+            // on from it (Five in a Row too).
             case .boxes: BoxesScene(size: size, wins: ScoreStore().highScore(for: .boxes))
             case .words: WordsScene(size: size, level: Self.startLevel(for: .words))
             case .idioms: IdiomsScene(size: size, level: Self.startLevel(for: .idioms))
+            case .sudoku: SudokuScene(size: size, level: Self.startLevel(for: .sudoku))
+            // The HUD shows the best beside the score as it climbs.
+            case .envelopes: EnvelopesScene(size: size, best: ScoreStore().highScore(for: .envelopes))
+            case .gomoku: GomokuScene(size: size, wins: ScoreStore().highScore(for: .gomoku))
+            // No record passed in: the camp reads its level from its own save.
+            case .camp: CampScene(size: size)
+            case .flood: FloodScene(size: size)
+            // Picks the saved run up itself (SaveStore).
+            case .beetles: BeetlesScene(size: size)
+            case .puppets: PuppetsScene(size: size)
+            // The record is cycles cleared: it sets the computers' level, the
+            // starting cash and what's unlocked.
+            case .island: IslandScene(size: size, cycle: ScoreStore().highScore(for: .island))
+            // Reads its pet from its own save and settles the time since.
+            case .pet: PetScene(size: size)
+            // Picks the saved party up itself (SaveStore).
+            case .quest: QuestScene(size: size)
             }
         }
     }
@@ -206,6 +253,16 @@ extension GameID {
         case .boxes: "boxes_pencil"
         case .words: "words_cards"
         case .idioms: "idioms_brush"
+        case .sudoku: "sudoku_paper"
+        case .envelopes: "envelopes_icon"
+        case .gomoku: "gomoku_stones"
+        case .camp: "camp_icon"
+        case .flood: "flood_icon"
+        case .beetles: "beetles_icon"
+        case .puppets: "puppets_icon"
+        case .island: "island_icon"
+        case .pet: "pet_gacha"
+        case .quest: "quest_icon"
         }
     }
 
@@ -227,6 +284,16 @@ extension GameID {
         case .boxes: "bg_boxes.jpg"
         case .words: "bg_words.jpg"
         case .idioms: "bg_idioms.jpg"
+        case .sudoku: "bg_sudoku.jpg"
+        case .envelopes: "bg_envelopes.jpg"
+        case .gomoku: "bg_gomoku.jpg"
+        case .camp: "bg_camp.jpg"
+        case .flood: "bg_flood_1f.jpg"
+        case .beetles: "bg_beetles.jpg"
+        case .puppets: "bg_puppets.jpg"
+        case .island: "bg_island.jpg"
+        case .pet: "bg_pet.jpg"
+        case .quest: "bg_quest_classroom.jpg"
         }
     }
 
@@ -248,15 +315,37 @@ extension GameID {
         case .boxes: [Color(red: 0.26, green: 0.4, blue: 0.68), Color(red: 0.14, green: 0.22, blue: 0.44)]
         case .words: [Color(red: 0.24, green: 0.44, blue: 0.4), Color(red: 0.12, green: 0.26, blue: 0.26)]
         case .idioms: [Color(red: 0.72, green: 0.32, blue: 0.22), Color(red: 0.42, green: 0.14, blue: 0.1)]
+        case .sudoku: [Color(red: 0.62, green: 0.46, blue: 0.3), Color(red: 0.36, green: 0.24, blue: 0.14)]
+        case .envelopes: [Color(red: 0.84, green: 0.18, blue: 0.16), Color(red: 0.5, green: 0.05, blue: 0.08)]
+        case .gomoku: [Color(red: 0.36, green: 0.5, blue: 0.3), Color(red: 0.18, green: 0.28, blue: 0.16)]
+        case .camp: [Color(red: 0.86, green: 0.5, blue: 0.2), Color(red: 0.2, green: 0.3, blue: 0.2)]
+        case .flood: [Color(red: 0.2, green: 0.4, blue: 0.62), Color(red: 0.08, green: 0.16, blue: 0.32)]
+        case .beetles: [Color(red: 0.56, green: 0.42, blue: 0.2), Color(red: 0.3, green: 0.2, blue: 0.08)]
+        case .puppets: [Color(red: 0.74, green: 0.2, blue: 0.16), Color(red: 0.36, green: 0.07, blue: 0.08)]
+        case .island: [Color(red: 0.16, green: 0.56, blue: 0.62), Color(red: 0.06, green: 0.3, blue: 0.4)]
+        case .pet: [Color(red: 0.9, green: 0.42, blue: 0.36), Color(red: 0.36, green: 0.5, blue: 0.3)]
+        case .quest: [Color(red: 0.36, green: 0.3, blue: 0.62), Color(red: 0.14, green: 0.12, blue: 0.3)]
         }
     }
 
     /// The card's record line: a best score; for the level puzzles, levels
-    /// cleared; for Box Battle, games won against the computer.
+    /// cleared; for Box Battle and Five in a Row, games won against the
+    /// computer; for Scout Camp, the camp level; for Typhoon Escape, the
+    /// highest floor reached; for Beetle Brigade, the highest stage reached;
+    /// for Puppet Stage, plays cleared, then once all three are (the record
+    /// is plays cleared + the endless best round) the endless round; for
+    /// Island Tycoon, cycles cleared; for Capsule Pals, the forms in its
+    /// book; for After-School Quest, the highest stage reached.
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
-        case .lab, .words, .idioms: "menu.cleared \(best)"
-        case .boxes: "menu.wins \(best)"
+        case .lab, .words, .idioms, .sudoku: "menu.cleared \(best)"
+        case .boxes, .gomoku: "menu.wins \(best)"
+        case .camp: "menu.camp_level \(best)"
+        case .flood: "menu.floor \(best)"
+        case .beetles, .quest: "menu.stage \(best)"
+        case .puppets: best <= 3 ? "menu.plays \(best)" : "menu.endless \(best - 3)"
+        case .island: "menu.cycles \(best)"
+        case .pet: "menu.dex \(best)"
         default: "menu.best \(best)"
         }
     }

@@ -82,8 +82,11 @@ final class TrainScene: MiniGameScene {
         setUp()
     }
 
+    // `-train.canes 200` opens that many bundles in: the late beat, and with
+    // the demo, the long train it drags.
     private func newBoard() -> TrainRules.Board {
-        TrainRules.Board(rows: rows, seed: UInt64.random(in: 1...UInt64.max))
+        TrainRules.Board(rows: rows, seed: UInt64.random(in: 1...UInt64.max),
+                         canes: max(0, UserDefaults.standard.integer(forKey: "train.canes")))
     }
 
     private func setUp() {

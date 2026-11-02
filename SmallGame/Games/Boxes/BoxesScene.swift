@@ -41,14 +41,20 @@ final class BoxesScene: MiniGameScene {
     private var series = Rules.Series()
     private var board = Rules.Board()
     private var phase = Phase.picking
-    private var rng = SeededRandom(seed: UInt64.random(in: 1...UInt64.max))
+    // Debug/automation hook: `simctl launch ... -boxes.seed 1` replays the
+    // same demo game every launch, so a screenshot can be compared byte for
+    // byte across builds.
+    private var rng: SeededRandom = {
+        let pinned = UserDefaults.standard.integer(forKey: "boxes.seed")
+        return SeededRandom(seed: pinned > 0 ? UInt64(pinned) : UInt64.random(in: 1...UInt64.max))
+    }()
     private var touch: UITouch?
     private var preview: Int?
 
     private lazy var page = makePage()
     private lazy var hud = BoxesHUD(width: size.width, centerY: size.height - 150)
-    private var picker: BoxesPicker?
-    private var result: BoxesResult?
+    private var picker: OpponentPicker?
+    private var result: ResultBar?
 
     // Debug/automation hook: `simctl launch ... -boxes.demo YES` hands ○ to
     // the class leader — without touch input, the only way to watch a game
@@ -100,7 +106,8 @@ final class BoxesScene: MiniGameScene {
         result = nil
         page.clear(showingDots: false)
         hud.isHidden = true
-        let picker = BoxesPicker(sheet: page.sheet, buttonY: buttonY, selected: opponent)
+        let picker = OpponentPicker(sheet: page.sheet, buttonY: buttonY, cards: BoxesStyle.pickerCards(),
+                                    selected: opponent.rawValue, style: BoxesStyle.versus)
         addChild(picker)
         self.picker = picker
         if isDemo {
@@ -146,8 +153,9 @@ final class BoxesScene: MiniGameScene {
         let isCheer = winner == .circle || opponent.level == nil
         AudioManager.shared.play(isCheer ? "sfx_frenzy" : "sfx_gameover")
         Haptics.notify(isCheer ? .success : .warning)
-        let result = BoxesResult(text, color: BoxesStyle.pen(winner),
-                                 at: CGPoint(x: size.width / 2, y: page.sheet.minY - 48), buttonY: buttonY)
+        let result = ResultBar(text, color: BoxesStyle.pen(winner),
+                               at: CGPoint(x: size.width / 2, y: page.sheet.minY - 48),
+                               buttonY: buttonY, style: BoxesStyle.versus)
         addChild(result)
         self.result = result
         if isDemo {
@@ -226,9 +234,9 @@ final class BoxesScene: MiniGameScene {
             guard let picker else { return }
             if picker.isStart(point) {
                 start()
-            } else if let pick = picker.opponent(at: point) {
+            } else if let index = picker.card(at: point), let pick = Rules.Opponent(rawValue: index) {
                 opponent = pick
-                picker.select(pick)
+                picker.select(index)
             }
         case .over:
             switch result?.choice(at: point) {

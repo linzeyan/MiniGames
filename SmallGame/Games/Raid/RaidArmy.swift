@@ -16,6 +16,8 @@ final class RaidArmy: SKNode {
     private var rng: SeededRandom
     private var now: Double = 0
     private var loopTime: Double = 0
+    /// Seconds into the run, which set how hard it is.
+    private var runTime: Double
     private var nextWave: Double = 1.5
     private var nextCarrier = RaidRules.carrierFirst
     private var pending: [(launch: RaidRules.Launch, squad: RaidSquad?, at: Double)] = []
@@ -25,12 +27,20 @@ final class RaidArmy: SKNode {
     init(size: CGSize, seed: UInt64) {
         self.size = size
         rng = SeededRandom(seed: seed)
+        // Debug/automation hook: `simctl launch ... -raid.level 300` starts
+        // the run 300 levels in, to see the late-game fire.
+        let startLevel = max(1, UserDefaults.standard.integer(forKey: "raid.level"))
+        runTime = Double(startLevel - 1) * RaidRules.secondsPerLevel
         super.init()
     }
 
     @available(*, unavailable)
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    private var level: Int {
+        RaidRules.level(at: runTime)
     }
 
     /// Toys in view and still flying: what the guns can hit.
@@ -43,6 +53,7 @@ final class RaidArmy: SKNode {
     func update(dt: Double, now: Double, aim: CGPoint) {
         self.now = now
         loopTime += dt
+        runTime += dt
         sendWaves()
         launchPending()
         fly(dt: dt, aim: aim)
@@ -91,8 +102,8 @@ final class RaidArmy: SKNode {
             return
         }
         guard loopTime >= nextWave else { return }
-        nextWave = loopTime + RaidRules.waveInterval(loopTime: loopTime, loop: loop)
-        let wave = RaidRules.wave(roll: rng.unit(), loopTime: loopTime, loop: loop)
+        nextWave = loopTime + RaidRules.waveInterval(level: level)
+        let wave = RaidRules.wave(roll: rng.unit(), level: level)
         let launches = RaidRules.formation(wave, roll: rng.unit(), width: size.width)
         let squad = launches.count > 1 ? RaidSquad(size: launches.count) : nil
         pending += launches.map { ($0, squad, loopTime + $0.delay) }
@@ -102,7 +113,7 @@ final class RaidArmy: SKNode {
         for entry in pending where loopTime >= entry.at {
             let kind = entry.launch.toy
             let toy = RaidStyle.makeToy(kind)
-            toy.hp = kind.hp * RaidRules.hpScale(loop: loop)
+            toy.hp = kind.hp * RaidRules.hpScale(level: level)
             toy.maxHP = toy.hp
             toy.path = entry.launch.path
             toy.squad = entry.squad
@@ -117,7 +128,7 @@ final class RaidArmy: SKNode {
     /// Path time of a toy's first shot.
     private func firstShot(for kind: RaidRules.Toy) -> Double {
         switch kind {
-        case .copter: rng.unit() < RaidRules.copterFireChance(loop: loop) ? 0.8 + rng.unit() : .infinity
+        case .copter: rng.unit() < RaidRules.copterFireChance(level: level) ? 0.8 + rng.unit() : .infinity
         case .crane: RaidRules.swoopTime / 2
         case .kite: RaidRules.perchArrival(in: size)
         case .balloon: .infinity
@@ -127,7 +138,7 @@ final class RaidArmy: SKNode {
 
     private func summonBoss() {
         let blimp = RaidStyle.makeToy(.blimp)
-        blimp.hp = RaidRules.Toy.blimp.hp * RaidRules.hpScale(loop: loop)
+        blimp.hp = RaidRules.Toy.blimp.hp * RaidRules.hpScale(level: level)
         blimp.maxHP = blimp.hp
         blimp.position = CGPoint(x: size.width / 2, y: size.height + 120)
         blimp.nextShot = firstShot(for: .blimp)
@@ -192,11 +203,11 @@ final class RaidArmy: SKNode {
             return
         case .crane:
             toy.nextShot = .infinity
-            fire(from: toy.position, angles: RaidRules.fan(toward: toward, count: RaidRules.craneShots(loop: loop)))
+            fire(from: toy.position, angles: RaidRules.fan(toward: toward, count: RaidRules.craneShots(level: level)))
         case .kite:
             guard RaidRules.isPerched(toy.path, at: toy.age, in: size) else { return }
-            toy.nextShot = toy.age + RaidRules.kiteInterval(loop: loop)
-            fire(from: toy.position, angles: RaidRules.fan(toward: toward, count: RaidRules.kiteShots(loop: loop)))
+            toy.nextShot = toy.age + RaidRules.kiteInterval(level: level)
+            fire(from: toy.position, angles: RaidRules.fan(toward: toward, count: RaidRules.kiteShots(level: level)))
         }
     }
 
@@ -226,7 +237,7 @@ final class RaidArmy: SKNode {
             blimp.nextShot = blimp.age + RaidRules.spiralGap
         } else {
             let angles = blimp.volleys % 2 == 0
-                ? RaidRules.ring(count: RaidRules.ringCount(loop: loop), offset: CGFloat(rng.unit()) * .pi)
+                ? RaidRules.ring(count: RaidRules.ringCount(level: level), offset: CGFloat(rng.unit()) * .pi)
                 : RaidRules.fan(toward: toward, count: 5)
             fire(from: muzzle, angles: angles)
             blimp.nextShot = blimp.age + RaidRules.bossVolleyGap
@@ -234,7 +245,7 @@ final class RaidArmy: SKNode {
     }
 
     private func fire(from origin: CGPoint, angles: [CGFloat]) {
-        let speed = RaidRules.bulletSpeed(loop: loop)
+        let speed = RaidRules.bulletSpeed(level: level)
         for angle in angles {
             let bullet = RaidStyle.makeBullet(at: origin,
                                               velocity: CGVector(dx: cos(angle) * speed, dy: sin(angle) * speed))

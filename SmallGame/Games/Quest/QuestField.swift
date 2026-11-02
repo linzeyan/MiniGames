@@ -1,0 +1,219 @@
+import SpriteKit
+
+/// The fight drawn across the corridor: a sprite per unit, eased between the
+/// 10 Hz ticks, plus the chalk, blows, heals and coins the tick's events
+/// call for. Never decides anything; it only mirrors `QuestRules.Game`.
+final class QuestFieldNode: SKNode {
+    private enum T {
+        static let hero: CGFloat = 84
+        static let foe: CGFloat = 60
+        static let boss: CGFloat = 150
+        /// How far a lane reaches up or down from the corridor's middle.
+        static let laneSpread: CGFloat = 44
+        static let shot: TimeInterval = 0.18
+        static let fadeBand: CGFloat = 30
+    }
+
+    private let rect: CGRect
+    private var sprites: [Int: SKSpriteNode] = [:]
+    /// Where each unit was before the last tick, to ease from.
+    private var from: [Int: CGFloat] = [:]
+    private var to: [Int: CGFloat] = [:]
+    private var lastBlow: TimeInterval = 0
+    private var bossID: Int?
+
+    init(rect: CGRect) {
+        self.rect = rect
+        super.init()
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    private func screenX(_ fieldX: Double) -> CGFloat {
+        rect.minX + CGFloat(fieldX / QuestRules.fieldEnd) * rect.width
+    }
+
+    /// Feet on the corridor floor: lanes further up are further back.
+    private func screenY(_ unit: QuestRules.Unit) -> CGFloat {
+        rect.midY + CGFloat(unit.lane) * T.laneSpread
+    }
+
+    /// After a tick: adds sprites for new units, drops the gone, and sets
+    /// where each one eases toward.
+    func sync(_ game: QuestRules.Game) {
+        var present = Set<Int>()
+        for unit in game.heroes + game.foes {
+            present.insert(unit.id)
+            let target = screenX(unit.x)
+            if let sprite = sprites[unit.id] {
+                from[unit.id] = sprite.position.x
+            } else {
+                let sprite = makeSprite(unit)
+                sprite.position = CGPoint(x: target, y: screenY(unit))
+                addChild(sprite)
+                sprites[unit.id] = sprite
+                from[unit.id] = target
+            }
+            to[unit.id] = target
+            if unit.hero != nil, let sprite = sprites[unit.id] {
+                lie(sprite, down: !unit.isAlive)
+            }
+        }
+        for (id, sprite) in sprites where !present.contains(id) {
+            sprites[id] = nil
+            from[id] = nil
+            to[id] = nil
+            sprite.removeAllActions()
+            sprite.run(.sequence([.group([.fadeOut(withDuration: 0.25), .scale(by: 0.4, duration: 0.25)]),
+                                  .removeFromParent()]))
+        }
+    }
+
+    /// A fallen hero lies on the floor, faded, until the next wave.
+    private func lie(_ sprite: SKSpriteNode, down: Bool) {
+        let angle: CGFloat = down ? .pi / 2 : 0
+        guard sprite.zRotation != angle else { return }
+        sprite.zRotation = angle
+        sprite.alpha = down ? 0.45 : 1
+    }
+
+    /// Between ticks: `progress` 0...1 of the way to the next one.
+    func ease(_ progress: CGFloat) {
+        for (id, sprite) in sprites {
+            guard let start = from[id], let end = to[id] else { continue }
+            sprite.position.x = start + (end - start) * min(1, progress)
+            if id >= 100 {
+                // Spirits still out of sight on the right fade in as they come.
+                sprite.alpha = max(0, min(1, (rect.maxX + T.fadeBand - sprite.position.x) / T.fadeBand))
+            }
+        }
+    }
+
+    private func makeSprite(_ unit: QuestRules.Unit) -> SKSpriteNode {
+        let sprite: SKSpriteNode
+        switch unit.kind {
+        case let .hero(hero):
+            sprite = SKSpriteNode(texture: QuestStyle.texture(hero), size: CGSize(width: T.hero, height: T.hero))
+            sprite.anchorPoint = CGPoint(x: 0.5, y: 0.1)
+            sprite.zPosition = 10 - CGFloat(unit.lane)
+            sprite.color = .white
+        case let .foe(foe):
+            let side = foe.isBoss ? T.boss : T.foe
+            sprite = SKSpriteNode(texture: QuestStyle.texture(foe), size: CGSize(width: side, height: side))
+            sprite.anchorPoint = CGPoint(x: 0.5, y: 0.1)
+            sprite.zPosition = 10 - CGFloat(unit.lane) + (foe.isBoss ? 0.5 : 0)
+            if foe.isBoss {
+                bossID = unit.id
+                sprite.run(.repeatForever(.sequence([.scaleX(to: 1.04, y: 0.97, duration: 0.5),
+                                                     .scaleX(to: 1, y: 1, duration: 0.5)])))
+            } else {
+                // A little bob, so a crowd of spirits doesn't slide like cards.
+                let bob = SKAction.sequence([.moveBy(x: 0, y: 4, duration: 0.25), .moveBy(x: 0, y: -4, duration: 0.25)])
+                sprite.run(.repeatForever(bob))
+            }
+        }
+        return sprite
+    }
+
+    // MARK: - Events
+
+    /// Before `sync`, while the sprites of the units that fell are still here.
+    func play(_ events: [QuestRules.Event], now: TimeInterval) {
+        for event in events {
+            switch event {
+            case let .hit(attacker, target, ranged):
+                hit(attacker: attacker, target: target, ranged: ranged, now: now)
+            case let .healed(id):
+                if let sprite = sprites[id] { sparkle(at: sprite.position, color: QuestStyle.mint) }
+            case let .stunned(id):
+                if let sprite = sprites[id] { sparkle(at: sprite.position, color: QuestStyle.gold) }
+            case let .defeated(id, coins):
+                if let sprite = sprites[id] { payout(coins, at: sprite.position) }
+            case let .ultimate(hero):
+                ultimate(hero)
+            case .pushedBack(boss: true):
+                if let bossID { bossLeaves(bossID) }
+            default:
+                break
+            }
+        }
+    }
+
+    private func hit(attacker: Int, target: Int, ranged: Bool, now: TimeInterval) {
+        guard let source = sprites[attacker], let victim = sprites[target] else { return }
+        let isHero = attacker < 100
+        if ranged {
+            let shot = SKSpriteNode(texture: QuestStyle.dot, size: CGSize(width: 10, height: 10))
+            shot.color = isHero ? QuestStyle.chalk : QuestStyle.danger
+            shot.colorBlendFactor = 1
+            shot.position = CGPoint(x: source.position.x, y: source.position.y + 40)
+            shot.zPosition = 20
+            addChild(shot)
+            shot.run(.sequence([.move(to: CGPoint(x: victim.position.x, y: victim.position.y + 30), duration: T.shot),
+                                .removeFromParent()]))
+        } else {
+            // A blow swells the striker; `ease` owns the position, so it can't lunge.
+            source.run(.sequence([.scale(to: 1.12, duration: 0.05), .scale(to: 1, duration: 0.08)]), withKey: "blow")
+        }
+        if isHero, now - lastBlow > 0.2 {
+            lastBlow = now
+            AudioManager.shared.play("sfx_chalk", volume: 0.3)
+        }
+        victim.run(.sequence([.colorize(with: isHero ? QuestStyle.danger : .white, colorBlendFactor: 0.7,
+                                        duration: 0.04),
+                              .colorize(withColorBlendFactor: 0, duration: 0.12)]), withKey: "flash")
+    }
+
+    private func sparkle(at point: CGPoint, color: UIColor) {
+        let dot = SKSpriteNode(texture: QuestStyle.dot, size: CGSize(width: 14, height: 14))
+        dot.color = color
+        dot.colorBlendFactor = 1
+        dot.position = CGPoint(x: point.x, y: point.y + 50)
+        dot.zPosition = 21
+        addChild(dot)
+        dot.run(.sequence([.group([.moveBy(x: 0, y: 20, duration: 0.4), .fadeOut(withDuration: 0.4)]),
+                           .removeFromParent()]))
+    }
+
+    private func payout(_ coins: Double, at point: CGPoint) {
+        let label = QuestStyle.label(14, color: QuestStyle.gold, font: QuestStyle.numberFont)
+        label.text = "+" + IdleNumber.format(coins)
+        label.position = CGPoint(x: point.x, y: point.y + 40)
+        label.zPosition = 21
+        addChild(label)
+        label.run(.sequence([.group([.moveBy(x: 0, y: 28, duration: 0.6), .fadeOut(withDuration: 0.6)]),
+                             .removeFromParent()]))
+    }
+
+    /// The hero hops; the blackboard and the whistle flash across the whole corridor.
+    private func ultimate(_ hero: QuestRules.Hero) {
+        if let sprite = sprites[(QuestRules.Hero.allCases.firstIndex(of: hero) ?? 0) + 1] {
+            sprite.run(.sequence([.moveBy(x: 0, y: 24, duration: 0.12), .moveBy(x: 0, y: -24, duration: 0.18)]))
+        }
+        let colors: [QuestRules.Hero: UIColor] = [.arts: QuestStyle.chalk, .discipline: QuestStyle.gold,
+                                                  .hygiene: QuestStyle.mint]
+        guard let color = colors[hero] else { return }
+        // Wider than the screen, so the flash reads as the whole room lighting
+        // up rather than a box laid over the fight.
+        let flash = SKSpriteNode(color: color, size: CGSize(width: rect.width + 200, height: rect.height + 80))
+        flash.position = CGPoint(x: rect.midX, y: rect.midY + 20)
+        flash.alpha = 0.35
+        flash.zPosition = 19
+        addChild(flash)
+        flash.run(.sequence([.fadeOut(withDuration: 0.35), .removeFromParent()]))
+    }
+
+    /// A boss that got away runs off to the right instead of vanishing.
+    private func bossLeaves(_ id: Int) {
+        guard let sprite = sprites[id] else { return }
+        sprites[id] = nil
+        from[id] = nil
+        to[id] = nil
+        sprite.removeAllActions()
+        sprite.run(.sequence([.group([.moveBy(x: rect.width * 0.7, y: 0, duration: 0.6), .fadeOut(withDuration: 0.6)]),
+                              .removeFromParent()]))
+    }
+}

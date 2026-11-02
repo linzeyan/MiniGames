@@ -5,52 +5,38 @@ import Testing
 struct DashRulesTests {
     private typealias Rules = DashRules
     private typealias Runner = DashRules.Runner
-    private static let seeds: [UInt64] = [1, 7, 42, 2024, 987_654_321]
+    static let seeds: [UInt64] = [1, 7, 42, 2024, 987_654_321]
 
     // MARK: - Row generator
 
-    /// Spec acceptance: on any seed, over 3000 m, every row leaves a way
-    /// through, and from wherever the player got through one row there's
-    /// time to react and make every lane switch the next one needs, at the
-    /// speed he'll be running by then. Recomputed here from the spec's
-    /// formula rather than trusting the generator's own check.
+    /// Spec acceptance: on any seed, over 3000 m of the opening and 3000 m
+    /// at top speed with the tightest rows, every row leaves a way through,
+    /// and from wherever the player got through one row there's time to
+    /// react and make every lane switch the next one needs, at the speed
+    /// he'll be running by then. Recomputed here from the spec's formula
+    /// rather than trusting the generator's own check.
     @Test func everyRowIsPassableAndReachableInTime() {
+        let topSpeedFrom = Rules.distance(at: 399 * Rules.secondsPerLevel)
         for seed in Self.seeds {
-            let rows = Self.rows(seed: seed, upTo: 3000)
-            var previous: Rules.Row?
-            for row in rows {
-                let open = Rules.lanes.filter { row.obstacle(in: $0) != .scooter }
-                #expect(!open.isEmpty, "seed \(seed): row at \(row.mark) m is a wall")
-                if let previous {
-                    let gap = row.mark - previous.mark
-                    #expect(gap >= Rules.minRowGap, "seed \(seed): rows at \(row.mark) m too close")
-                    let openBefore = Rules.lanes.filter { previous.obstacle(in: $0) != .scooter }
-                    let worst = openBefore.map { from in open.map { abs($0 - from) }.min() ?? 9 }.max() ?? 0
-                    let needed = Double(worst) * Rules.laneChangeTime + Rules.reactionTime
-                    let seconds = gap / Rules.speed(atDistance: row.mark)
-                    #expect(needed <= seconds, "seed \(seed): no time to reach row at \(row.mark) m")
-                }
-                previous = row
-            }
-            #expect(rows.count > 150)
-        }
-    }
-
-    /// The first half minute eases the player in: one obstacle per row.
-    /// After that, rows blocking two lanes do turn up.
-    @Test func twoObstacleRowsOnlyAfterHalfAMinute() {
-        let halfMinute = Rules.distance(at: Rules.doubleRowsAfter)
-        for seed in Self.seeds {
-            var doubles = 0
-            for row in Self.rows(seed: seed, upTo: 3000) {
-                let count = row.obstacles.compactMap { $0 }.count
-                if row.mark < halfMinute {
-                    #expect(count == 1, "seed \(seed): two obstacles at \(row.mark) m")
-                } else if count == 2 {
-                    doubles += 1
+            #expect(Self.rows(seed: seed, upTo: 3000).count > 150)
+            for start in [0, topSpeedFrom] {
+                let rows = Self.rows(seed: seed, from: start, upTo: start + 3000)
+                var previous: Rules.Row?
+                for row in rows {
+                    let open = Rules.lanes.filter { row.obstacle(in: $0) != .scooter }
+                    #expect(!open.isEmpty, "seed \(seed): row at \(row.mark) m is a wall")
+                    if let previous {
+                        let gap = row.mark - previous.mark
+                        #expect(gap >= Rules.minRowGap, "seed \(seed): rows at \(row.mark) m too close")
+                        let openBefore = Rules.lanes.filter { previous.obstacle(in: $0) != .scooter }
+                        let worst = openBefore.map { from in open.map { abs($0 - from) }.min() ?? 9 }.max() ?? 0
+                        let needed = Double(worst) * Rules.laneChangeTime + Rules.reactionTime
+                        let seconds = gap / Rules.speed(atDistance: row.mark)
+                        #expect(needed <= seconds, "seed \(seed): no time to reach row at \(row.mark) m")
+                    }
+                    previous = row
                 }
             }
-            #expect(doubles > 20)
         }
     }
 
@@ -239,28 +225,30 @@ struct DashRulesTests {
     /// follows can't be tripped into again.
     @Test func tripPullsTheTruckAwayOncePerStumble() {
         var gap = Rules.Gap()
-        let first = gap.trip()
+        let penalty = Rules.Gap.penalty(level: 1)
+        let first = gap.trip(at: 1)
         #expect(first)
-        #expect(gap.value == Rules.Gap.start + Rules.Gap.perTrip)
-        let stumbling = gap.trip()
+        #expect(gap.value == Rules.Gap.start + penalty)
+        let stumbling = gap.trip(at: 1)
         #expect(!stumbling)
-        #expect(gap.value == Rules.Gap.start + Rules.Gap.perTrip)
+        #expect(gap.value == Rules.Gap.start + penalty)
         let caught = gap.advance(by: Rules.Gap.stumbleTime)
         #expect(!caught)
-        let second = gap.trip()
+        let second = gap.trip(at: 1)
         #expect(second)
-        #expect(abs(gap.value - (Rules.Gap.start + 2 * Rules.Gap.perTrip)) < 1e-9)
+        #expect(abs(gap.value - (Rules.Gap.start + 2 * penalty)) < 1e-9)
     }
 
     /// No closing in while stumbling; after that, 0.025 a second.
     @Test func cleanRunningClosesTheGap() {
         var gap = Rules.Gap()
-        _ = gap.trip()
+        let penalty = Rules.Gap.penalty(level: 1)
+        _ = gap.trip(at: 1)
         _ = gap.advance(by: 0.5)
-        #expect(gap.value == Rules.Gap.start + Rules.Gap.perTrip)
+        #expect(gap.value == Rules.Gap.start + penalty)
         _ = gap.advance(by: 0.5)
         _ = gap.advance(by: 2)
-        #expect(abs(gap.value - (Rules.Gap.start + Rules.Gap.perTrip - 2 * Rules.Gap.recovery)) < 1e-9)
+        #expect(abs(gap.value - (Rules.Gap.start + penalty - 2 * Rules.Gap.recovery)) < 1e-9)
     }
 
     /// Catch the truck at 0: the bag goes in, and it drives off to 0.5.
@@ -283,14 +271,15 @@ struct DashRulesTests {
         var gap = Rules.Gap()
         while !gap.advance(by: 0.1) {}
         #expect(gap.value == 0.5)
-        _ = gap.trip()
+        // At the top a trip costs a quarter: two from 0.5 land exactly on 1.
+        _ = gap.trip(at: 400)
         _ = gap.advance(by: Rules.Gap.stumbleTime)
         #expect(!gap.isLost)
-        _ = gap.trip()
+        _ = gap.trip(at: 400)
         #expect(gap.value == 1)
         #expect(gap.isLost)
         let caughtAfter = gap.advance(by: 100)
-        let trippedAfter = gap.trip()
+        let trippedAfter = gap.trip(at: 400)
         #expect(!caughtAfter)
         #expect(!trippedAfter)
     }
@@ -345,22 +334,17 @@ struct DashRulesTests {
 
     // MARK: - Pace and score
 
-    @Test func speedRampsAndCaps() {
-        #expect(Rules.speed(at: 0) == Rules.startSpeed)
-        #expect(Rules.speed(at: 60) > Rules.speed(at: 30))
-        #expect(Rules.speed(at: 150) == Rules.topSpeed)
-        #expect(Rules.speed(at: 10_000) == Rules.topSpeed)
-    }
-
     /// The generator budgets time from meters; that only holds if its
-    /// meters-to-speed curve is the clock's speed curve, integrated.
+    /// meters-to-speed curve is the clock's speed curve, integrated — through
+    /// the ramp, the steps and the top. Checked mid-level, where the speed
+    /// doesn't depend on which side of a level's first meter rounding lands.
     @Test func speedByDistanceMatchesTheClock() {
         var meters = 0.0
-        let dt = 0.001
-        for tick in 1...200_000 {
+        let dt = 0.01
+        for tick in 1...250_000 {
             let t = Double(tick) * dt
             meters += Rules.speed(at: t - dt / 2) * dt
-            if tick % 10_000 == 0 {
+            if tick % 1_000 == 250 {
                 #expect(abs(Rules.distance(at: t) - meters) < 0.01)
                 #expect(abs(Rules.speed(atDistance: meters) - Rules.speed(at: t)) < 0.01)
             }
@@ -371,8 +355,9 @@ struct DashRulesTests {
         #expect(Rules.score(meters: 123.9, items: 3, catches: 2) == 123 + 30 + 1000)
     }
 
-    private static func rows(seed: UInt64, upTo meters: Double) -> [Rules.Row] {
-        var generator = Rules.RowGenerator(seed: seed)
+    /// Every row of `seed` dealt from `start` up to `meters`.
+    static func rows(seed: UInt64, from start: Double = 0, upTo meters: Double) -> [DashRules.Row] {
+        var generator = Rules.RowGenerator(seed: seed, from: start)
         var rows: [Rules.Row] = []
         var row = generator.next()
         while row.mark <= meters {

@@ -39,7 +39,7 @@ struct FruitRulesTests {
     }
 
     /// Only the five small fruit are ever dealt — the big ones are earned —
-    /// and all five do turn up.
+    /// and all five do turn up in a long run.
     @Test func dealerOnlyDealsTheFirstFive() {
         var dealer = Rules.Dealer(seed: 42)
         var seen = Set<Int>()
@@ -51,6 +51,29 @@ struct FruitRulesTests {
             seen.insert(fruit)
         }
         #expect(seen == Set(Rules.dealtTiers))
+    }
+
+    /// Drops are levels on the shared curve. The first forty — and well
+    /// past — deal only longan, kumquat and lychee, so a beginner's box is
+    /// full of pairs; the fifth kind, the old game's every drop, waits for a
+    /// step past drop 200.
+    @Test func dealtKindsFollowTheSharedCurve() {
+        #expect((1...114).allSatisfy { Rules.dealtTiers(level: $0) == 1...3 })
+        #expect((115...249).allSatisfy { Rules.dealtTiers(level: $0) == 1...4 })
+        #expect([250, 400, 10_000].allSatisfy { Rules.dealtTiers(level: $0) == Rules.dealtTiers })
+        for seed in UInt64(1)...20 {
+            var dealer = Rules.Dealer(seed: seed)
+            let opening = (0..<40).map { _ in dealer.deal() }
+            #expect(opening.allSatisfy { (1...3).contains($0) }, "seed \(seed)")
+        }
+        // Opening later on (the debug hook) deals that far along the curve.
+        var dealer = Rules.Dealer(seed: 9, level: 249)
+        var later: Set<Int> = []
+        for _ in 0..<200 {
+            later.insert(dealer.deal())
+        }
+        #expect(later.contains(5))
+        #expect(dealer.dealt == 248 + 200)
     }
 
     /// Same seed, same fruit in the same order: runs can be replayed.

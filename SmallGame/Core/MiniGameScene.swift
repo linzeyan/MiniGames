@@ -39,8 +39,10 @@ class MiniGameScene: SKScene {
     /// Adds a painted backdrop behind gameplay, aspect-filling `rect`
     /// (default: the whole scene). Crops through the texture rect instead of
     /// overscaling the node, so a backdrop never bleeds past its rect —
-    /// fishing stacks a sky image directly on top of a water image.
-    func addBackdrop(_ imageName: String, in rect: CGRect? = nil) {
+    /// fishing stacks a sky image directly on top of a water image. Returns
+    /// the node, for a scene that swaps its backdrop (flood's floors).
+    @discardableResult
+    func addBackdrop(_ imageName: String, in rect: CGRect? = nil) -> SKSpriteNode {
         let rect = rect ?? CGRect(origin: .zero, size: size)
         let full = SKTexture(imageNamed: imageName)
         let imageAspect = full.size().width / full.size().height
@@ -52,6 +54,7 @@ class MiniGameScene: SKScene {
         node.position = CGPoint(x: rect.midX, y: rect.midY)
         node.zPosition = -10
         addChild(node)
+        return node
     }
 }
 

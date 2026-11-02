@@ -45,13 +45,19 @@ enum SnowballRules {
         return (vx, vy)
     }
 
-    /// Levels per big stage. The per-level ramp bottoms out within the first
-    /// dozen levels; crossing a stage lowers the floor again, so the squad
-    /// keeps getting faster and more accurate instead of plateauing.
-    static let levelsPerStage = 25
+    /// Clearing a level gives back a heart. Five hearts for the whole run
+    /// could never carry a beginner through 40 levels, however wild the
+    /// enemies' aim; with this, a level that costs less than a heart is free.
+    static let heartsPerClear = 1
 
-    /// Difficulty per level: more enemies (capped), more of them on the move,
-    /// faster throws, tighter aim.
+    static func hpAfterClearing(_ hp: Int) -> Int {
+        min(playerMaxHP, hp + heartsPerClear)
+    }
+
+    /// Difficulty per level on the shared `DifficultyCurve`: more enemies,
+    /// more of them on the move, faster throws, tighter aim. The old curve
+    /// reached its first plateau by level 8; this one barely moves for 40
+    /// levels and steps up past 200.
     struct LevelConfig {
         let enemyCount: Int
         /// How many of the squad patrol instead of standing still.
@@ -59,28 +65,19 @@ enum SnowballRules {
         let moveSpeed: Double
         let throwInterval: Double
         let errorRadius: Double
-        let stage: Int
 
         init(level: Int) {
-            let level = max(1, level)
-            let stage = (level - 1) / SnowballRules.levelsPerStage
-            self.stage = stage
-            enemyCount = min(2 + (level - 1), 5)
-            // One enemy starts moving at level 3, one more every second level,
-            // until the whole squad is dodging.
-            movingCount = min(enemyCount, (level - 1) / 2)
-            moveSpeed = min(120, 45 + 6 * Double(level - 1) + 15 * Double(stage))
-            throwInterval = max(Self.intervalFloor(stage: stage), 3.0 - 0.25 * Double(level - 1))
-            errorRadius = max(Self.errorFloor(stage: stage), 90 - 12 * Double(level - 1))
-        }
-
-        /// Floors stay above zero: harder must never become unplayable.
-        private static func intervalFloor(stage: Int) -> Double {
-            max(0.5, 1.2 - 0.2 * Double(stage))
-        }
-
-        private static func errorFloor(stage: Int) -> Double {
-            max(4, 12 - 3 * Double(stage))
+            func value(_ easiest: Double, _ hardest: Double) -> Double {
+                DifficultyCurve.value(at: level, from: easiest, to: hardest)
+            }
+            enemyCount = Int(value(2, 5).rounded())
+            // A patroller joins at each fifth of the curve, until the whole
+            // squad is dodging at the top.
+            movingCount = min(enemyCount, Int(value(0, 5)))
+            moveSpeed = value(30, 130)
+            // Floors stay above zero: harder must never become unplayable.
+            throwInterval = value(4, 0.5)
+            errorRadius = value(150, 4)
         }
     }
 }

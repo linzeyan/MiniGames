@@ -71,31 +71,47 @@ struct DefenseRulesTests {
         #expect(board.slippers == [1, 3, 4])
     }
 
-    /// The opening must be ants only — the player has barely a slingshot.
-    @Test func openingSendsOnlyAnts() {
-        for roll in stride(from: 0.0, to: 1.0, by: 0.05) {
-            #expect(DefenseRules.bug(roll: roll, elapsed: 44) == .ant)
+    /// Forty levels (five seconds each, 3 min 20 s) are the novice zone:
+    /// slow trickle of soft bugs, a lone bug per wave burst, no beetles and
+    /// only the odd roach — easier than the old opening (a bug every 8 s,
+    /// three at the second wave).
+    @Test func theFirstFortyLevelsStayANovicesGame() {
+        let fortieth = Double(40 - 1) * DefenseRules.secondsPerLevel
+        #expect(DefenseRules.level(elapsed: fortieth) == 40)
+        for second in stride(from: 0.0, through: fortieth, by: 1) {
+            #expect(DefenseRules.spawnInterval(elapsed: second) >= 9)
+            #expect(DefenseRules.hpScale(elapsed: second) <= 1.2)
+            #expect(DefenseRules.burstSize(elapsed: second) == 1)
         }
+        let mix = stride(from: 0.0, to: 1.0, by: 0.01).map { DefenseRules.bug(roll: $0, elapsed: fortieth) }
+        #expect(!mix.contains(.beetle))
+        #expect(mix.filter { $0 == .roach }.count <= 4)
     }
 
-    /// Late runs mix in every kind, capped so ants still make up the rest.
-    @Test func lateRunsMixEveryBug() {
-        #expect(DefenseRules.bug(roll: 0, elapsed: 600) == .beetle)
-        #expect(DefenseRules.bug(roll: 0.3, elapsed: 600) == .roach)
-        #expect(DefenseRules.bug(roll: 0.61, elapsed: 600) == .ant)
+    /// Past level 200 (about 17 minutes) the stream thickens in steps: flat
+    /// for 25 levels, then a jump; at the curve's end every kind shows up.
+    @Test func pastLevelTwoHundredTheStreamThickensInSteps() {
+        func seconds(_ level: Int) -> Double { Double(level - 1) * DefenseRules.secondsPerLevel }
+        #expect(DefenseRules.spawnInterval(elapsed: seconds(201)) == DefenseRules.spawnInterval(elapsed: seconds(224)))
+        #expect(DefenseRules.spawnInterval(elapsed: seconds(225)) < DefenseRules.spawnInterval(elapsed: seconds(224)))
+        #expect(DefenseRules.hpScale(elapsed: seconds(225)) > DefenseRules.hpScale(elapsed: seconds(224)))
+        #expect(DefenseRules.bug(roll: 0, elapsed: seconds(400)) == .beetle)
+        #expect(DefenseRules.bug(roll: 0.3, elapsed: seconds(400)) == .roach)
+        #expect(DefenseRules.bug(roll: 0.61, elapsed: seconds(400)) == .ant)
     }
 
-    /// Pressure only ever rises, down to a floor that stays playable.
+    /// Pressure only ever rises, down to a floor that stays playable, and
+    /// past the curve's end the bugs keep toughening so a run always ends.
     @Test func pressureRampsToAFloor() {
-        for second in stride(from: 1.0, through: 600, by: 1) {
+        for second in stride(from: 1.0, through: 3000, by: 1) {
             #expect(DefenseRules.spawnInterval(elapsed: second) <= DefenseRules.spawnInterval(elapsed: second - 1))
-            #expect(DefenseRules.spawnInterval(elapsed: second) >= 1.2)
+            #expect(DefenseRules.spawnInterval(elapsed: second) >= 1.2 - 1e-9)
+            #expect(DefenseRules.hpScale(elapsed: second) >= DefenseRules.hpScale(elapsed: second - 1))
+            #expect(DefenseRules.burstSize(elapsed: second) >= DefenseRules.burstSize(elapsed: second - 1))
         }
-        #expect(DefenseRules.burstSize(wave: 1) == 0)
-        #expect(DefenseRules.burstSize(wave: 2) > 0)
-        #expect(DefenseRules.burstSize(wave: 100) == 10)
-        #expect(DefenseRules.hpScale(wave: 1) == 1)
-        #expect(DefenseRules.hpScale(wave: 6) > DefenseRules.hpScale(wave: 5))
+        #expect(DefenseRules.burstSize(elapsed: 3000) == 10)
+        #expect(DefenseRules.hpScale(elapsed: 0) == 0.8)
+        #expect(DefenseRules.hpScale(elapsed: 3000) > DefenseRules.hpScale(elapsed: 2000))
     }
 
     /// The firecracker clears the 3x3 block around it and nothing further.

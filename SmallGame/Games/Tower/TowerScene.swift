@@ -64,6 +64,10 @@ final class TowerScene: MiniGameScene {
     private var moveDirection: CGFloat = 0
     private var steering: RelativeSteering?
 
+    // Debug/automation hook: `simctl launch ... -tower.floor 300` starts the
+    // climb on floor 300, to see the late-game gaps and scroll.
+    private let startFloor = max(0, UserDefaults.standard.integer(forKey: "tower.floor"))
+
     override func didMove(to view: SKView) {
         backgroundColor = UIColor(red: 0.07, green: 0.1, blue: 0.18, alpha: 1)
         setUp()
@@ -98,11 +102,13 @@ final class TowerScene: MiniGameScene {
         addChild(floorLabel)
 
         // Wide safe ground, then generated floors upward.
-        let ground = TowerPlatform(kind: .normal, index: 0, size: CGSize(width: size.width * 0.9, height: 16))
+        let ground = TowerPlatform(kind: .normal, index: startFloor,
+                                   size: CGSize(width: size.width * 0.9, height: 16))
         ground.position = CGPoint(x: size.width / 2, y: 60)
         addChild(ground)
         platforms.append(ground)
-        spawnedCount = 1
+        floor = startFloor
+        spawnedCount = startFloor + 1
         highestY = ground.position.y
         lastX = ground.position.x
         fillPlatforms()

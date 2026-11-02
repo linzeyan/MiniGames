@@ -1,7 +1,8 @@
 import Foundation
 
 /// Pure gameplay rules for "Up We Go": charge-jump physics, difficulty
-/// ramp, and a platform generator that guarantees reachability.
+/// ramp, and a platform generator that guarantees reachability. A floor is
+/// a level on the shared `DifficultyCurve`.
 enum TowerRules {
     static let gravity: Double = 1500
     static let minJumpVelocity: Double = 520
@@ -27,9 +28,10 @@ enum TowerRules {
         return moveSpeed * time
     }
 
-    /// Downward auto-scroll pressure, ramping with height but capped.
+    /// Downward auto-scroll pressure: gentler than the old 28 at first, a
+    /// little past the old cap of 90 at the top.
     static func autoScrollSpeed(floor: Int) -> Double {
-        min(90, 28 + Double(floor) * 0.8)
+        DifficultyCurve.value(at: floor, from: 20, to: 95)
     }
 
     struct PlatformGenerator {
@@ -49,26 +51,29 @@ enum TowerRules {
         mutating func next(floor: Int, previousX: Double, width: Double,
                            platformWidth: Double) -> (x: Double, dy: Double, kind: PlatformKind) {
             let maxHeight = TowerRules.maxJumpHeight(velocity: Self.designVelocity)
-            // Gaps widen with height, but never beyond a safe jump.
+            // Gaps widen with height up to the tallest safe jump, from a
+            // short hop (the old opening already reached 110).
             let dyMin = 70.0
-            let dyMax = min(maxHeight * Self.safetyFactor, 110 + Double(floor) * 0.9)
-            let dy = dyMin + rng.unit() * (max(dyMax, dyMin + 1) - dyMin)
+            let dyMax = DifficultyCurve.value(at: floor, from: 95, to: maxHeight * Self.safetyFactor)
+            let dy = dyMin + rng.unit() * (dyMax - dyMin)
 
+            // Early platforms sit within half the reach, so a jump needs
+            // little steering; the full reach only at the top.
+            let spread = DifficultyCurve.value(at: floor, from: 0.5, to: 1)
             let reach = TowerRules.horizontalReach(vy: Self.designVelocity, dy: dy) * Self.safetyFactor
                 + platformWidth / 2
             let margin = platformWidth / 2 + 8
-            let dx = (rng.unit() * 2 - 1) * reach
+            let dx = (rng.unit() * 2 - 1) * reach * spread
             let x = min(max(previousX + dx, margin), width - margin)
 
-            let kind: PlatformKind
+            // Moving and crumbling platforms phase in instead of switching
+            // on at floors 25 and 15; a quarter each at the top.
+            let moving = DifficultyCurve.value(at: floor, from: 0, to: 0.25)
+            let fragile = DifficultyCurve.value(at: floor, from: 0, to: 0.25)
             let roll = rng.unit()
-            if floor >= 25, roll < 0.2 {
-                kind = .conveyor // repurposed as "moving" in the tower scene
-            } else if floor >= 15, roll >= 0.2, roll < 0.4 {
-                kind = .fragile
-            } else {
-                kind = .normal
-            }
+            let kind: PlatformKind = roll < moving
+                ? .conveyor // repurposed as "moving" in the tower scene
+                : roll < moving + fragile ? .fragile : .normal
             return (x, dy, kind)
         }
     }

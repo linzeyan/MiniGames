@@ -61,9 +61,11 @@ final class AudioManager {
 
     /// Plays a bundled effect, caching the player per file. Missing files are
     /// logged instead of crashing so placeholder builds stay runnable.
-    func play(_ name: String, ext: String = "wav") {
+    /// `volume` lets a game reuse an effect as a quieter cue.
+    func play(_ name: String, ext: String = "wav", volume: Float = 1) {
         guard isSoundEffectsEnabled else { return }
         if let cached = players[name] {
+            cached.volume = volume
             cached.currentTime = 0
             cached.play()
             return
@@ -74,6 +76,7 @@ final class AudioManager {
             return
         }
         players[name] = player
+        player.volume = volume
         player.play()
     }
 }

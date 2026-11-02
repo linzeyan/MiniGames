@@ -36,7 +36,10 @@ final class SnowballScene: MiniGameScene {
     private var enemies: [Enemy] = []
     private var balls: [Ball] = []
     private var hp = SnowballRules.playerMaxHP
-    private var level = 1
+    // Debug/automation hook: `simctl launch ... -snowball.level 300` starts
+    // the fight at level 300, to see the late-game squad.
+    private let startLevel = max(1, UserDefaults.standard.integer(forKey: "snowball.level"))
+    private lazy var level = startLevel
     private var defeated = 0
     private var lastThrow: TimeInterval = -1
     private var lastUpdate: TimeInterval = 0
@@ -66,7 +69,7 @@ final class SnowballScene: MiniGameScene {
         balls = []
         aimDots = []
         hp = SnowballRules.playerMaxHP
-        level = 1
+        level = startLevel
         defeated = 0
         lastThrow = -1
         lastUpdate = 0
@@ -263,6 +266,7 @@ final class SnowballScene: MiniGameScene {
         enemy.run(.sequence([.fadeOut(withDuration: 0.25), .removeFromParent()]))
         if enemies.isEmpty {
             level += 1
+            hp = SnowballRules.hpAfterClearing(hp)
             showBanner(String(localized: "snowball.level \(level)"))
             spawnLevel()
         }

@@ -497,6 +497,457 @@ def idioms():
     return buf
 
 
+def dizi(t, freq):
+    """A bamboo flute: a near-pure tone, a breathy edge, and vibrato that
+    grows in as the note is held."""
+    wobble = 0.006 * min(1.0, t * 3)
+    phase = 2 * math.pi * freq * t + freq * wobble * (1 - math.cos(2 * math.pi * 5.5 * t)) / 5.5
+    return (math.sin(phase) + 0.25 * math.sin(2 * phase) + 0.08 * math.sin(3 * phase)
+            + 0.06 * noise(t, freq))
+
+
+def drum(t, freq):
+    """The big festival drum: a low boom whose pitch drops as it dies."""
+    return math.sin(2 * math.pi * (freq * t + 40 * (1 - math.exp(-t * 30)) / 30)) * math.exp(-t * 9)
+
+
+def gong(t, freq):
+    """A small opera gong: its pitch bends up as it rings, the sound of the
+    lion dance."""
+    bend = 1 + 0.05 * min(t, 0.25)
+    return (math.sin(2 * math.pi * freq * bend * t) * math.exp(-t * 3)
+            + 0.3 * math.sin(2 * math.pi * freq * 1.48 * t) * math.exp(-t * 6))
+
+
+# --- Envelopes: New Year on the pentatonic scale, a dizi tune over plucked
+# bass, festival drum, cymbals and a small gong opening each four-bar phrase. ---
+def envelopes():
+    bpm, bars = 120, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [48, 48, 45, 43, 48, 50, 45, 48]  # C C Am G C Dm Am C, roots on the scale
+    tune = [72, None, 74, 76, 79, None, 76, 74, 72, 74, 69, None, 67, None, None, None,
+            69, None, 72, 74, 76, 79, 81, 79, 76, None, 74, None, 76, None, None, None,
+            79, None, 81, 79, 76, None, 74, 76, 79, 81, 84, None, 81, 79, 76, None,
+            74, None, 76, 79, 76, 74, 72, 69, 72, None, None, None, 67, 69, 72, None]
+    for bar, root in enumerate(roots):
+        for beat_index, offset in enumerate([0, 7, 12, 7]):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 0.9, root + offset - 12, vol=0.12,
+                 wave_fn=pluck, attack=0.003, release=0.12)
+        for step in range(8):
+            note = tune[bar * 8 + step]
+            if note is not None:
+                tone(buf, (bar * 4 + step * 0.5) * beat, beat * 0.48, note, vol=0.11,
+                     wave_fn=dizi, attack=0.03, release=0.08)
+        # Boom on one, boom-boom on two-and and three, cymbals on two and four.
+        for at, vol in ((0, 0.3), (1.5, 0.18), (2, 0.24), (3.5, 0.14)):
+            tone(buf, (bar * 4 + at) * beat, beat * 0.5, 45, vol=vol, wave_fn=drum, attack=0.002, release=0.1)
+        for beat_index in (1, 3):
+            hit(buf, (bar * 4 + beat_index) * beat, 0.12, vol=0.07)
+        if bar % 4 == 0:
+            tone(buf, bar * 4 * beat, beat * 3.5, 67, vol=0.07, wave_fn=gong, attack=0.003, release=0.4)
+    return buf
+
+
+# --- Sudoku: homework after dinner. A slow upright piano in A minor, the left
+# hand rolling each chord, a sparse tune over it, and the kitchen clock
+# ticking on every beat. ---
+def sudoku():
+    bpm, bars = 84, 8
+    buf, beat = make_buffer(bpm, bars)
+    chords = [(45, [0, 7, 12, 15]), (41, [0, 7, 12, 16]), (48, [0, 7, 12, 16]), (43, [0, 7, 12, 16]),
+              (50, [0, 7, 12, 15]), (45, [0, 7, 12, 15]), (41, [0, 7, 12, 16]), (40, [0, 7, 12, 16])]
+    tune = [76, None, 72, None, 74, None, 76, None, 77, None, None, None, 76, None, 72, None,
+            79, None, 76, None, 74, None, 72, None, 74, None, None, None, None, None, None, None,
+            77, None, 76, None, 74, None, 72, None, 72, None, 71, None, 69, None, None, None,
+            72, None, 74, None, 76, None, 77, None, 76, None, None, None, 74, None, 71, None]
+    for bar, (root, shape) in enumerate(chords):
+        for beat_index in range(4):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 1.6, root + shape[beat_index], vol=0.07,
+                 wave_fn=piano, attack=0.004, release=0.3)
+        for step in range(8):
+            note = tune[bar * 8 + step]
+            if note is not None:
+                tone(buf, (bar * 4 + step * 0.5) * beat, beat * 1.8, note, vol=0.11,
+                     wave_fn=piano, attack=0.004, release=0.4)
+        for beat_index in range(4):
+            # Tick, tock: a dry click a touch higher on the strong beats.
+            start = (bar * 4 + beat_index) * beat
+            hit(buf, start, 0.012, vol=0.03)
+            tone(buf, start, 0.03, 96 if beat_index % 2 == 0 else 91, vol=0.025,
+                 wave_fn=triangle, attack=0.001, release=0.025)
+    return buf
+
+
+def erhu(t, freq):
+    """A bowed erhu: a reedy stack of harmonics and the wide, slow vibrato
+    that blooms once a note has sounded a moment."""
+    depth = 0.006 * min(1.0, t * 1.5)
+    phase = 2 * math.pi * freq * t + freq * depth * (1 - math.cos(2 * math.pi * 5.5 * t)) / 5.5
+    return (math.sin(phase) + 0.5 * math.sin(2 * phase) + 0.3 * math.sin(3 * phase)
+            + 0.15 * math.sin(4 * phase)) / 1.6
+
+
+def muyu(t, freq):
+    """A wooden fish: a hollow knock, gone almost at once."""
+    return math.exp(-t * 45) * (math.sin(2 * math.pi * freq * t) + 0.4 * math.sin(2 * math.pi * freq * 2.7 * t))
+
+
+# --- Gomoku: a slow temple-square air, an erhu over plucked strings, the
+# wooden fish keeping the beat. Original tune on the pentatonic scale. ---
+def gomoku():
+    bpm, bars = 72, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [45, 43, 50, 43, 48, 45, 50, 45]  # A G D G C A D A, all on the scale
+    tune = [69, None, 72, 74, 76, None, 74, 72, 69, None, None, None, 67, 69, 72, None,
+            74, None, 76, 79, 76, None, 74, 72, 74, None, None, None, None, None, None, None,
+            76, None, 79, None, 81, 79, 76, 74, 72, None, 74, 72, 69, None, 67, None,
+            69, None, 72, None, 74, 72, 69, 67, 69, None, None, None, None, None, None, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        # Bowed legato: each note holds until the next one, or its bar's end.
+        length = 1
+        while index + length < len(tune) and tune[index + length] is None and (index + length) % 8 != 0:
+            length += 1
+        tone(buf, index * step, length * step, note, vol=0.14, wave_fn=erhu, attack=0.06, release=0.12)
+    for bar, root in enumerate(roots):
+        for beat_index, offset in enumerate([0, 7, 12, 7]):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 1.6, root + offset, vol=0.06,
+                 wave_fn=zheng, attack=0.004, release=0.3)
+        for beat_index in range(4):
+            tone(buf, (bar * 4 + beat_index) * beat, 0.12, 79, vol=0.1 if beat_index == 0 else 0.05,
+                 wave_fn=muyu, attack=0.001, release=0.05)
+    return buf
+
+
+def accordion(t, freq):
+    """A musette accordion: two reeds a few cents apart beating against each
+    other, each a bright stack of harmonics."""
+    reeds = 0.0
+    for detune in (1.0, 1.0035):
+        phase = 2 * math.pi * freq * detune * t
+        reeds += (math.sin(phase) + 0.5 * math.sin(2 * phase) + 0.33 * math.sin(3 * phase)
+                  + 0.2 * math.sin(4 * phase) + 0.12 * math.sin(5 * phase))
+    return reeds / 4.3
+
+
+def guitar(t, freq):
+    """A steel-string guitar: a quick fade, the brighter harmonics first."""
+    return math.exp(-t * 4) * (math.sin(2 * math.pi * freq * t)
+                               + 0.5 * math.sin(4 * math.pi * freq * t) * math.exp(-t * 3)
+                               + 0.25 * math.sin(6 * math.pi * freq * t) * math.exp(-t * 6)
+                               + 0.12 * math.sin(8 * math.pi * freq * t) * math.exp(-t * 9))
+
+
+# --- Island: a road trip round the island, a jaunty accordion tune in D
+# over a boom-chuck guitar. Original tune. ---
+def island():
+    bpm, bars = 124, 8
+    buf, beat = make_buffer(bpm, bars)
+    # D G A D, Bm G A D: roots for the boom, a voicing for the chuck.
+    chords = [(50, [62, 66, 69]), (43, [62, 67, 71]), (45, [61, 64, 69]), (50, [62, 66, 69]),
+              (47, [62, 66, 71]), (43, [62, 67, 71]), (45, [61, 64, 69]), (50, [62, 66, 69])]
+    tune = [74, None, 78, 81, 78, None, 76, 74, 71, None, 74, 79, 78, 76, 74, None,
+            73, None, 76, 81, 79, None, 78, 76, 78, None, 74, None, 69, None, None, None,
+            71, 74, 78, None, 78, 79, 81, None, 83, None, 81, 79, 78, None, 76, None,
+            76, 78, 79, None, 81, None, 73, None, 74, None, None, None, 69, None, 73, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        # Held until the next note or its bar's end, as the bellows would.
+        length = 1
+        while index + length < len(tune) and tune[index + length] is None and (index + length) % 8 != 0:
+            length += 1
+        tone(buf, index * step, length * step * 0.92, note, vol=0.17, wave_fn=accordion, attack=0.015,
+             release=0.06)
+    for bar, (root, chord) in enumerate(chords):
+        for beat_index in range(4):
+            start = (bar * 4 + beat_index) * beat
+            if beat_index % 2 == 0:
+                # Boom: the root on one, the fifth on three.
+                bass = root + (0 if beat_index == 0 else 7)
+                tone(buf, start, beat * 0.9, bass, vol=0.15, wave_fn=guitar, attack=0.003, release=0.12)
+            else:
+                # Chuck: a quick down-strum of the chord.
+                for offset, note in enumerate(chord):
+                    tone(buf, start + offset * 0.01, beat * 0.45, note, vol=0.07, wave_fn=guitar,
+                         attack=0.002, release=0.08)
+        for eighth in range(8):
+            hit(buf, (bar * 4 + eighth * 0.5) * beat, 0.02, vol=0.045 if eighth % 2 else 0.027)
+    return buf
+
+
+def camp_guitar(t, freq):
+    """A steel-string guitar picked with the thumb and fingers: the
+    fundamental rings, the brighter partials die first."""
+    return math.exp(-t * 3.5) * (math.sin(2 * math.pi * freq * t)
+                                 + 0.5 * math.exp(-t * 4) * math.sin(4 * math.pi * freq * t)
+                                 + 0.25 * math.exp(-t * 8) * math.sin(6 * math.pi * freq * t))
+
+
+def camp_harmonica(t, freq):
+    """A harmonica: a reedy stack of harmonics, a slow vibrato blooming in,
+    and the player's hand tremolo."""
+    depth = 0.005 * min(1.0, t * 2)
+    phase = 2 * math.pi * freq * t + freq * depth * (1 - math.cos(2 * math.pi * 5 * t)) / 5
+    reed = (math.sin(phase) + 0.6 * math.sin(2 * phase) + 0.4 * math.sin(3 * phase)
+            + 0.2 * math.sin(4 * phase)) / 2.2
+    return reed * (1 + 0.12 * math.sin(2 * math.pi * 6.5 * t))
+
+
+def camp_soften(buf, k):
+    """One-pole low-pass: the night version heard from inside the tent."""
+    out, y = [], 0.0
+    for s in buf:
+        y += k * (s - y)
+        out.append(y)
+    return out
+
+
+CAMP_CHORDS = [43, 48, 43, 50, 40, 48, 50, 43]  # G C G D Em C D G
+CAMP_SHAPES = {43: [55, 59, 62], 48: [55, 60, 64], 50: [57, 62, 66], 40: [55, 59, 64]}
+CAMP_TUNE = [67, None, 71, 74, 74, None, 72, 71, 72, None, 76, None, 74, 72, 71, None,
+             71, None, 74, None, 79, None, 78, 76, 74, None, None, None, 69, 71, 72, None,
+             71, None, 67, None, 71, 74, 76, None, 76, None, 74, 72, 72, None, 71, 69,
+             69, None, 71, 72, 74, None, 66, None, 67, None, None, None, None, None, None, None]
+
+
+# --- Camp: a campfire song, guitar picked under a harmonica, 96 BPM in G.
+# Its night version is the same song slowed down and muffled. ---
+def camp_song(bpm, harmonica_vol):
+    buf, beat = make_buffer(bpm, 8)
+    step = beat / 2
+    for bar, root in enumerate(CAMP_CHORDS):
+        shape = CAMP_SHAPES[root]
+        # Thumb on the root and the fifth, fingers rolling the chord between.
+        for at, note in ((0, root), (2, root + 7)):
+            tone(buf, (bar * 4 + at) * beat, beat * 1.9, note, vol=0.12, wave_fn=camp_guitar,
+                 attack=0.003, release=0.2)
+        for at, note in zip((0.5, 1, 1.5, 2.5, 3, 3.5), shape * 2):
+            tone(buf, (bar * 4 + at) * beat, beat * 1.2, note, vol=0.06, wave_fn=camp_guitar,
+                 attack=0.003, release=0.2)
+    for index, note in enumerate(CAMP_TUNE):
+        if note is None:
+            continue
+        length = 1
+        while index + length < len(CAMP_TUNE) and CAMP_TUNE[index + length] is None and (index + length) % 8 != 0:
+            length += 1
+        tone(buf, index * step, length * step * 0.95, note, vol=harmonica_vol, wave_fn=camp_harmonica,
+             attack=0.03, release=0.1)
+    return buf
+
+
+def camp():
+    return camp_song(96, 0.1)
+
+
+def camp_night():
+    return [s * 1.3 for s in camp_soften(camp_song(72, 0.07), 0.12)]
+
+
+def strings(t, freq):
+    """A bowed string section: a bright stack of harmonics, falling off like
+    a sawtooth's, with a quick shallow vibrato."""
+    phase = 2 * math.pi * freq * t + 0.004 * freq * (1 - math.cos(2 * math.pi * 6 * t)) / 6
+    return sum(math.sin(k * phase) / k for k in range(1, 7)) / 1.6
+
+
+# --- Flood: a typhoon night. Low strings driving eighths in D minor under a
+# violin line that keeps climbing by half steps, a drum like distant thunder,
+# and the rain on the window the whole way through. Original tune. ---
+def flood():
+    bpm, bars = 132, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [38, 38, 34, 33, 38, 43, 34, 33]  # Dm Dm Bb A Dm Gm Bb A
+    figure = [0, 0, 12, 0, 7, 0, 12, 10]
+    tune = [69, None, 70, None, 69, None, 67, 65, 64, None, None, None, 65, None, 67, None,
+            69, None, 70, None, 72, None, 70, 69, 69, None, None, None, None, None, 68, None,
+            74, None, 72, None, 70, None, 69, 67, 67, None, 70, None, 69, None, 67, 65,
+            65, None, 67, None, 69, None, 70, None, 69, None, None, None, 68, None, 69, None]
+    for bar, root in enumerate(roots):
+        for step, offset in enumerate(figure):
+            tone(buf, (bar * 4 + step * 0.5) * beat, beat * 0.32, root + offset, vol=0.08,
+                 wave_fn=strings, attack=0.008, release=0.06)
+        for at, vol in ((0, 0.22), (2.5, 0.12)):
+            tone(buf, (bar * 4 + at) * beat, beat * 0.9, 38, vol=vol, wave_fn=drum, attack=0.002, release=0.2)
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        length = 1
+        while index + length < len(tune) and tune[index + length] is None and (index + length) % 8 != 0:
+            length += 1
+        tone(buf, index * step, length * step, note, vol=0.09, wave_fn=strings, attack=0.05, release=0.1)
+    # Rain: white noise through a one-pole low-pass, swelling with a slow gust.
+    y = 0.0
+    for i in range(len(buf)):
+        y += 0.16 * (noise(0, 0) - y)
+        gust = 0.75 + 0.25 * math.sin(2 * math.pi * i / len(buf) * 2)
+        buf[i] += y * 0.11 * gust
+    return buf
+
+
+def cicada(t, freq):
+    """A summer cicada: a high whine pulsing fast, with its own rasp in it."""
+    pulse = 0.5 + 0.5 * math.sin(2 * math.pi * 38 * t)
+    return pulse * (0.6 * math.sin(2 * math.pi * freq * t) + 0.4 * noise(t, freq))
+
+
+# --- Beetles: a summer morning up the mountain. A bouncing xylophone tune over
+# plucked bass and a shaker, cicadas swelling in and out behind it. ---
+def beetles():
+    bpm, bars = 112, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [48, 53, 48, 43, 48, 53, 43, 48]  # C F C G C F G C
+    tune = [72, None, 76, 79, 76, None, 72, 74, 77, None, 76, 74, 72, None, None, None,
+            76, 79, 81, 79, 76, None, 74, 72, 74, None, 71, 74, 79, None, None, None,
+            72, None, 76, 79, 84, None, 81, 79, 77, 76, 74, None, 77, None, 81, None,
+            79, None, 77, 74, 71, None, 74, 77, 76, None, 74, None, 72, None, None, None]
+    for bar, root in enumerate(roots):
+        for beat_index, offset in enumerate([0, 7, 12, 7]):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 0.8, root + offset - 12, vol=0.11,
+                 wave_fn=pluck, attack=0.003, release=0.1)
+        for step in range(8):
+            start = (bar * 4 + step * 0.5) * beat
+            note = tune[bar * 8 + step]
+            if note is not None:
+                tone(buf, start, beat * 0.7, note, vol=0.16, wave_fn=xylophone, attack=0.002, release=0.1)
+            hit(buf, start + 0.005, 0.03, vol=0.03 if step % 2 == 0 else 0.018)  # after the loop point: no click
+    # Two cicadas, one per four-bar phrase, each fading out before its phrase ends.
+    for phrase in range(2):
+        tone(buf, phrase * 16 * beat, 15 * beat, 103 - phrase * 2, vol=0.025, wave_fn=cicada,
+             attack=1.6, release=2.2)
+    return buf
+
+
+def suona(t, freq):
+    """A suona: a bright, nasal reed that scoops up into each note, with a
+    quick vibrato and its loud upper harmonics squared off a little."""
+    scoop = 1 - 0.03 * math.exp(-t * 40)
+    depth = 0.004 * min(1.0, t * 4)
+    phase = 2 * math.pi * freq * scoop * t + freq * depth * (1 - math.cos(2 * math.pi * 6.5 * t)) / 6.5
+    raw = (math.sin(phase) + 0.8 * math.sin(2 * phase) + 0.65 * math.sin(3 * phase)
+           + 0.45 * math.sin(4 * phase) + 0.3 * math.sin(5 * phase))
+    return math.tanh(raw * 0.9) * 0.9
+
+
+# --- Puppets: a beiguan gongs-and-drums tune for the temple-square glove
+# puppet stage. A suona over plucked strings, the clapper drum knocking out the
+# rhythm, the small gong on the off beats and the big gong opening each phrase.
+# Original tune on the pentatonic scale. ---
+def puppets():
+    bpm, bars = 100, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [43, 43, 48, 50, 43, 45, 50, 43]  # G G C D G A D G, all on the scale
+    tune = [67, None, 69, 71, 74, None, 71, 69, 67, 69, 71, None, 74, None, None, None,
+            76, None, 74, 76, 79, None, 76, 74, 74, 71, 69, None, 67, None, None, None,
+            79, None, 81, 79, 76, 74, 76, None, 74, None, 76, 74, 71, 69, 71, None,
+            69, 71, 74, 76, 74, None, 71, 69, 67, None, None, None, 62, 64, 67, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        length = 1
+        while index + length < len(tune) and tune[index + length] is None and (index + length) % 8 != 0:
+            length += 1
+        tone(buf, index * step, length * step * 0.95, note, vol=0.1, wave_fn=suona, attack=0.02, release=0.06)
+    for bar, root in enumerate(roots):
+        for beat_index, offset in enumerate([0, 12, 7, 12]):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 0.8, root + offset - 12, vol=0.09,
+                 wave_fn=pluck, attack=0.003, release=0.12)
+        # The clapper drum: a dry high knock, busiest at the end of the bar.
+        for at in (0, 1, 1.5, 2, 3, 3.25, 3.5, 3.75):
+            tone(buf, (bar * 4 + at) * beat, 0.08, 86, vol=0.09 if at == 0 else 0.05,
+                 wave_fn=muyu, attack=0.001, release=0.04)
+        # Small gong on two and four, cymbals with the downbeats.
+        for beat_index in (1, 3):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 0.9, 76, vol=0.05, wave_fn=gong,
+                 attack=0.002, release=0.15)
+        for beat_index in (0, 2):
+            hit(buf, (bar * 4 + beat_index) * beat, 0.16, vol=0.05)
+        tone(buf, bar * 4 * beat, beat * 0.5, 40, vol=0.2, wave_fn=drum, attack=0.002, release=0.1)
+        if bar % 4 == 0:
+            tone(buf, bar * 4 * beat, beat * 3.5, 50, vol=0.1, wave_fn=gong, attack=0.003, release=0.5)
+    return buf
+
+
+# --- Capsule Pals: a little handheld-toy tune for the pet's room. A thin
+# quarter-duty square lead, a triangle bass walking on the beats and a soft tick
+# on the off beats; bright, small and patient, so it loops all day. ---
+def pet():
+    bpm, bars = 108, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [53, 50, 46, 48, 53, 50, 46, 48]  # F Dm Bb C, twice
+    tune = [77, None, 81, 79, 77, None, 72, None, 74, 77, None, 74, 72, None, None, None,
+            70, None, 74, 77, 79, None, 77, 74, 72, 74, 76, None, 79, None, None, None,
+            77, None, 81, 84, 81, None, 79, 77, 74, None, 77, 81, 79, None, 77, None,
+            74, 72, 70, None, 72, 74, 76, 79, 77, None, None, None, 72, None, None, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        length = 1
+        while index + length < len(tune) and tune[index + length] is None and (index + length) % 8 != 0:
+            length += 1
+        tone(buf, index * step, length * step * 0.9, note, vol=0.1,
+             wave_fn=lambda t, f: square(t, f, 0.25), attack=0.005, release=0.05)
+    for bar, root in enumerate(roots):
+        for beat_index, offset in enumerate([0, 7, 12, 7]):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 0.7, root + offset - 12, vol=0.12,
+                 wave_fn=triangle, attack=0.005, release=0.08)
+            hit(buf, (bar * 4 + beat_index + 0.5) * beat, 0.03, vol=0.025)
+    return buf
+
+
+def brass(t, freq):
+    """A small brass band horn: harmonics that open up as the breath swells
+    in, rounded off so the band stays cheerful rather than blaring."""
+    swell = min(1.0, t * 20)
+    phase = 2 * math.pi * freq * t
+    raw = sum(math.sin(k * phase) * (0.55 + 0.25 * swell) ** k for k in range(1, 7))
+    return math.tanh(raw * 0.8) * 0.85
+
+
+# --- Quest: an after-school adventure march through the night-time school.
+# Horns carry an original tune in C over an oom-pah bass, a glockenspiel
+# rings the downbeats an octave up, and a snare keeps the march. ---
+def quest():
+    bpm, bars = 120, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [48, 53, 43, 48, 45, 53, 43, 48]  # C F G C Am F G C
+    thirds = [4, 4, 4, 4, 3, 4, 4, 4]
+    tune = [67, None, 72, None, 74, 76, None, 72, 77, None, 76, 74, 72, None, 69, None,
+            71, None, 74, None, 79, None, 77, 76, 74, None, 72, None, None, None, 67, None,
+            69, None, 72, 76, 81, None, 79, 76, 77, None, 81, None, 79, 77, 76, 74,
+            76, None, 74, None, 71, None, 74, None, 72, None, None, None, 67, None, 72, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        length = 1
+        while index + length < len(tune) and tune[index + length] is None and (index + length) % 8 != 0:
+            length += 1
+        tone(buf, index * step, length * step * 0.9, note, vol=0.09, wave_fn=brass, attack=0.02, release=0.06)
+        if index % 4 == 0:
+            tone(buf, index * step, step * 1.8, note + 12, vol=0.07, wave_fn=bell, attack=0.002, release=0.2)
+    for bar, root in enumerate(roots):
+        for beat_index in range(4):
+            start = (bar * 4 + beat_index) * beat
+            if beat_index % 2 == 0:
+                tone(buf, start, beat * 0.7, root - 12 + (7 if beat_index == 2 else 0), vol=0.16,
+                     wave_fn=triangle, attack=0.004, release=0.1)
+                tone(buf, start, beat * 0.4, 36, vol=0.16, wave_fn=drum, attack=0.002, release=0.08)
+            else:
+                for offset in (thirds[bar], 7):
+                    tone(buf, start, beat * 0.3, root + offset, vol=0.04, wave_fn=brass, attack=0.01,
+                         release=0.05)
+                hit(buf, start, 0.09, vol=0.07)
+            hit(buf, start + step + 0.005, 0.025, vol=0.02)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
@@ -505,5 +956,12 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_swarm", swarm), ("bgm_raid", raid), ("bgm_lab", lab),
                             ("bgm_train", train), ("bgm_sweets", sweets), ("bgm_fruit", fruit),
                             ("bgm_dash", dash), ("bgm_boxes", boxes), ("bgm_words", words),
-                            ("bgm_idioms", idioms)]:
+                            ("bgm_idioms", idioms), ("bgm_envelopes", envelopes),
+                            ("bgm_sudoku", sudoku), ("bgm_gomoku", gomoku),
+                            ("bgm_island", island), ("bgm_camp", camp), ("bgm_camp_night", camp_night),
+                            ("bgm_flood", flood),
+                            ("bgm_beetles", beetles),
+                            ("bgm_puppets", puppets),
+                            ("bgm_pet", pet),
+                            ("bgm_quest", quest)]:
     write_wav(track_name, builder())

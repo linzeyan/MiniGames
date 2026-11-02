@@ -50,38 +50,45 @@ enum IdiomsRules {
         CrossFillRules.puzzle(Tuning.spec(level: level), lexicon: lexicon)
     }
 
-    /// Difficulty by level number. Paper estimates, to tune on a device.
+    /// Difficulty by level number, every knob on `DifficultyCurve`: the first
+    /// forty levels are three four-character idioms with most characters
+    /// printed, the full board of eight arrives at 325. Discrete knobs are
+    /// whole stages of the curve; their ranges are picked so no stage edge
+    /// falls on the exact 0.05 marks the curve steps to past 200.
     enum Tuning {
-        /// From here on a board may hold one long entry.
-        static let longFrom = 30
+        /// From here on a board may hold one long entry: a third of the way
+        /// up the curve, where boards grow to five idioms.
+        static let longFrom = 115
         /// The main idioms and the sayings, at every level: the sayings are
         /// all long, so `lengths` keeps them back until `longFrom`.
         static let dealtTier = 2
 
-        /// Three idioms to learn the taps, one more every ten levels, up to eight.
+        /// Three idioms to learn the taps; four from level 62, then one more
+        /// every sixth of the curve, eight from 325.
         static func entries(level: Int) -> Int {
-            min(8, 3 + level / 10)
+            min(8, Int(DifficultyCurve.value(at: level, from: 3, to: 9)))
         }
 
         static func lengths(level: Int) -> ClosedRange<Int> {
             level < longFrom ? usualLength...usualLength : 3...9
         }
 
-        /// Half the characters at first, 30% from level 50.
+        /// 60% of the characters at first, 30% at the top.
         static func givenFraction(level: Int) -> Double {
-            max(0.3, 0.5 - 0.004 * Double(level))
+            DifficultyCurve.value(at: level, from: 0.6, to: 0.3)
         }
 
-        /// One from level 15, one more every fifteen levels, up to four.
+        /// None in the first seventy-odd levels, four from 350.
         static func decoys(level: Int) -> Int {
-            min(4, level / 15)
+            min(4, Int(DifficultyCurve.value(at: level, from: 0, to: 4.6)))
         }
 
         static func spec(level: Int) -> CrossFillRules.Spec {
             var spec = CrossFillRules.Spec(seed: UInt64(max(level, 1)), entries: entries(level: level),
                                            lengths: lengths(level: level), maxTier: dealtTier,
                                            givenFraction: givenFraction(level: level),
-                                           givesCrossingsFirst: level <= 10, decoys: decoys(level: level))
+                                           givesCrossingsFirst: level <= DifficultyCurve.easyUntil,
+                                           decoys: decoys(level: level))
             spec.usualLength = usualLength
             // Two different idioms crossing share one character, rarely two;
             // near twins share three (銳不可當, 勢不可當) and give each other away.

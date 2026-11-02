@@ -1,6 +1,7 @@
 /// Deterministic RNG (xorshift64) so platform/level generators can be
-/// unit-tested with fixed seeds and replayed exactly.
-struct SeededRandom: RandomNumberGenerator {
+/// unit-tested with fixed seeds and replayed exactly. Nonisolated: the
+/// computer opponents that draw from it think off the main thread.
+nonisolated struct SeededRandom: RandomNumberGenerator {
     private var state: UInt64
 
     init(seed: UInt64) {

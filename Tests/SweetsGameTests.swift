@@ -146,8 +146,8 @@ struct SweetsGameTests {
 
     // MARK: - Moves and goals
 
-    /// Goals at 2500 × k(k+1)/2, each worth ten more moves.
-    @Test func goalsGrowAndEachBuysTenMoves() throws {
+    /// Goals at 2500 × k(k+1)/2, each worth the moves its level buys.
+    @Test func goalsGrowAndEachBuysMoves() throws {
         #expect((1...4).map(Rules.goal) == [2500, 7500, 15000, 25000])
         #expect(Rules.goalsReached(score: 2499) == 0)
         #expect(Rules.goalsReached(score: 2500) == 1)
@@ -158,7 +158,7 @@ struct SweetsGameTests {
         let steps = try #require(result)
         #expect(game.score == 2450 + steps.points)
         try #require(game.score < Rules.goal(2))
-        #expect(game.moves == Rules.startMoves - 1 + Rules.bonusMoves)
+        #expect(game.moves == Rules.startMoves - 1 + Rules.bonusMoves(level: 1))
     }
 
     /// A move short of a goal costs one; at zero the run is over and no
@@ -174,5 +174,62 @@ struct SweetsGameTests {
         let afterTheEnd = game.play(next)
         #expect(afterTheEnd == nil)
         #expect(game.moves == 0)
+    }
+
+    // MARK: - Difficulty
+
+    /// Moves are levels on the shared curve. A run opens on four kinds and
+    /// keeps them for the first forty moves and well past; the fifth comes
+    /// in during the slow ramp, the sixth only in a step past move 200.
+    /// Goals pay half again the old ten moves early on.
+    @Test func kindsAndBonusMovesFollowTheSharedCurve() {
+        #expect((1...114).allSatisfy { Rules.kinds(level: $0) == 4 })
+        #expect((115...249).allSatisfy { Rules.kinds(level: $0) == 5 })
+        #expect([250, 400, 10_000].allSatisfy { Rules.kinds(level: $0) == Rules.kinds })
+        #expect(Rules.bonusMoves(level: 1) == 15)
+        #expect(Rules.bonusMoves(level: 40) >= 14)
+        #expect(Rules.bonusMoves(level: 400) == 10)
+        #expect(Rules.startMoves > 20)
+    }
+
+    /// The board draws only the kinds its level allows: a fresh deal holds
+    /// four, and refills bring in the fifth from the move that reaches it.
+    @Test func dealsAndRefillsFollowTheLevel() throws {
+        for seed in UInt64(1)...20 {
+            let fresh = Rules.Board(seed: seed)
+            #expect(fresh.cells.allSatisfy { (fresh[$0]?.kind ?? 0) < 4 }, "seed \(seed)")
+        }
+        // Move 114 is the last on four kinds.
+        var game = Rules.Game(seed: 5, level: 114)
+        var refills: [Set<Int>] = []
+        for _ in 0..<12 where !game.isOver {
+            let swap = try #require(game.board.hint())
+            let result = game.play(swap)
+            let steps = try #require(result)
+            refills.append(Set(steps.flatMap { step -> [Int] in
+                guard case .settle(let drops) = step else { return [] }
+                return drops.filter { $0.from.row >= Rules.rows }.compactMap(\.sweet.kind)
+            }))
+        }
+        #expect(refills[0].allSatisfy { $0 < 4 })
+        #expect(refills.dropFirst().reduce(into: Set<Int>()) { $0.formUnion($1) }.contains(4))
+    }
+
+    /// The user's rule: someone who doesn't know how to play gets through
+    /// forty moves. A player swapping at random among the valid swaps
+    /// never runs out of moves before move 41 — on the old 20 moves and
+    /// six kinds that player averaged 28.
+    @Test func aRandomPlayerGetsPastMoveForty() throws {
+        for seed in UInt64(1)...20 {
+            var game = Rules.Game(seed: seed)
+            var rng = SeededRandom(seed: seed &* 7919)
+            while !game.isOver, game.played < 40 {
+                let swaps = game.board.validSwaps()
+                let result = game.play(swaps[Int(rng.next() % UInt64(swaps.count))])
+                _ = try #require(result)
+            }
+            #expect(game.played == 40, "seed \(seed) ran out after \(game.played) moves")
+            #expect(!game.isOver, "seed \(seed)")
+        }
     }
 }

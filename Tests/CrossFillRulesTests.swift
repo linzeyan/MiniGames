@@ -22,19 +22,24 @@ enum CrossFillFixture: CaseIterable {
         }
     }
 
-    /// Crossings a game's boards average per entry, at least. English words
-    /// share letters enough to close loops; four-character idioms almost
-    /// never do, so their boards are trees — one crossing fewer than
-    /// entries — and a bare chain of them is the most there is.
-    var crossingsPerEntry: Double {
+    /// Loops a game's boards of six entries or more close, on average, at
+    /// least: crossings beyond the one-fewer-than-entries any connected
+    /// board has. English words share letters enough to close about one;
+    /// four-character idioms almost never do, so their boards are trees.
+    /// Smaller boards — the first hundred-odd levels — are too few words to
+    /// close loops, so they would only dilute the average.
+    var loopsPerBoard: Double {
         switch self {
         case .words: 1
-        case .idioms: 0.85
+        case .idioms: 0
         }
     }
 
-    /// The first 200 levels, then samples further up the curve.
-    var levels: [Int] { Array(1...200) + [250, 333, 500, 750, 1000, 2026] }
+    /// The first 200 levels, every tenth up the steps to 400, then samples
+    /// further up.
+    var levels: [Int] {
+        Array(1...200) + Array(stride(from: 210, through: 400, by: 10)) + [500, 750, 1000, 2026]
+    }
 
     /// Each level's puzzle and how long it took to build, made once per run:
     /// several tests look at the same boards.
@@ -135,11 +140,13 @@ struct CrossFillRulesTests {
         let boards = fixture.generated
         let full = boards.filter { $0.puzzle.slots.count == fixture.spec(level: $0.level).entries }
         #expect(Double(full.count) >= 0.95 * Double(boards.count))
-        let crossings = boards.map { board in
-            board.puzzle.slots.reduce(0) { $0 + $1.answer.count } - board.puzzle.answers.count
+        let big = boards.filter { $0.puzzle.slots.count >= 6 }
+        let loops = big.map { board in
+            let crossings = board.puzzle.slots.reduce(0) { $0 + $1.answer.count } - board.puzzle.answers.count
+            return crossings - (board.puzzle.slots.count - 1)
         }
-        let entries = boards.map(\.puzzle.slots.count)
-        #expect(Double(crossings.reduce(0, +)) >= fixture.crossingsPerEntry * Double(entries.reduce(0, +)))
+        #expect(big.count >= 30)
+        #expect(Double(loops.reduce(0, +)) >= fixture.loopsPerBoard * Double(big.count))
     }
 
     /// A level is built while the scene loads; the slowest must not stall it,

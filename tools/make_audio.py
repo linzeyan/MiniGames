@@ -189,3 +189,251 @@ slide(sfx, 0, 0.2, 170, 80, vol=0.2)
 add_tone(sfx, 0, 0.12, 110, vol=0.18, wave_fn=triangle, attack=0.004, release=0.1)
 add_tone(sfx, 0, 0.08, 0, vol=0.05, wave_fn=noise, attack=0.003, release=0.07)
 write_wav("sfx_wrong", sfx)
+
+
+def lowpass(buf, k):
+    """One-pole low-pass: takes the hiss off white noise, for soft paper sounds."""
+    out, y = [], 0.0
+    for s in buf:
+        y += k * (s - y)
+        out.append(y)
+    return out
+
+
+def ding(t, freq):
+    """A small coin: a bright ring plus an inharmonic partial that dies first."""
+    return (math.exp(-t * 14) * math.sin(2 * math.pi * freq * t)
+            + 0.4 * math.exp(-t * 30) * math.sin(2 * math.pi * freq * 2.76 * t))
+
+
+# Lucky Doubles: envelopes brushing over the tablecloth on every swipe, a
+# coin's ding for a merge, and a string of firecrackers for the gold envelope.
+sfx = [0.0] * int(0.12 * SR)
+add_tone(sfx, 0, 0.1, 0, vol=0.5, wave_fn=noise, attack=0.02, release=0.07)
+write_wav("sfx_rustle", lowpass(sfx, 0.18))
+
+sfx = [0.0] * int(0.32 * SR)
+add_tone(sfx, 0, 0.3, midi(88), vol=0.16, wave_fn=ding, attack=0.002, release=0.1)
+add_tone(sfx, 0.04, 0.26, midi(95), vol=0.1, wave_fn=ding, attack=0.002, release=0.1)
+write_wav("sfx_coin", sfx)
+
+sfx = [0.0] * int(1.4 * SR)
+for i, at in enumerate((0.0, 0.1, 0.19, 0.33, 0.41, 0.54, 0.62, 0.76, 0.85, 0.97, 1.07, 1.19)):
+    add_tone(sfx, at, 0.05, 0, vol=0.42 if i % 3 == 0 else 0.3, wave_fn=noise, attack=0.001, release=0.045)
+    slide(sfx, at, 0.04, 220, 70, vol=0.16)  # the paper tube's thump under the crack
+write_wav("sfx_firecracker", sfx)
+
+# Number Place: a digit pencilled in, a quick scratch of graphite and the
+# tap of the pencil on the clipboard.
+sfx = [0.0] * int(0.1 * SR)
+add_tone(sfx, 0, 0.04, 120, vol=0.12, wave_fn=scratch, attack=0.003, release=0.025)
+add_tone(sfx, 0, 0.03, 260, vol=0.12, wave_fn=triangle, attack=0.002, release=0.025)
+write_wav("sfx_digit", sfx)
+
+# Five in a Row: a stone set down on the wooden board, a short bright clack.
+sfx = [0.0] * int(0.12 * SR)
+add_tone(sfx, 0, 0.012, 0, vol=0.22, wave_fn=noise, attack=0.001, release=0.01)  # contact
+add_tone(sfx, 0, 0.09, 1850, vol=0.14, wave_fn=triangle, attack=0.001, release=0.085)  # stone
+add_tone(sfx, 0, 0.06, 620, vol=0.12, wave_fn=triangle, attack=0.001, release=0.055)  # board
+write_wav("sfx_stone", sfx)
+
+# Island Tycoon: three dice rattled in a cup and tumbling onto the table, a
+# cash drawer's "cha-ching" for money in, and a rubber stamp for a deed.
+sfx = [0.0] * int(0.42 * SR)
+for i, at in enumerate((0.0, 0.035, 0.06, 0.1, 0.13, 0.19, 0.24, 0.3, 0.34)):
+    add_tone(sfx, at, 0.018, 0, vol=0.3 if i < 5 else 0.2, wave_fn=noise, attack=0.001, release=0.015)
+    add_tone(sfx, at, 0.03, 900 + 170 * (i % 4), vol=0.08, wave_fn=triangle, attack=0.001, release=0.028)
+write_wav("sfx_dice", sfx)
+
+sfx = [0.0] * int(0.5 * SR)
+add_tone(sfx, 0, 0.05, 0, vol=0.25, wave_fn=noise, attack=0.002, release=0.04)  # the drawer
+add_tone(sfx, 0.06, 0.42, midi(84), vol=0.14, wave_fn=ding, attack=0.002, release=0.15)
+add_tone(sfx, 0.13, 0.36, midi(91), vol=0.12, wave_fn=ding, attack=0.002, release=0.15)
+write_wav("sfx_cash", sfx)
+
+sfx = [0.0] * int(0.3 * SR)
+slide(sfx, 0, 0.08, 180, 70, vol=0.3)  # the stamp coming down
+add_tone(sfx, 0, 0.03, 0, vol=0.2, wave_fn=noise, attack=0.001, release=0.025)
+add_tone(sfx, 0.1, 0.09, midi(79), vol=0.1, wave_fn=triangle, attack=0.003, release=0.06)
+add_tone(sfx, 0.17, 0.12, midi(84), vol=0.1, wave_fn=triangle, attack=0.003, release=0.08)
+write_wav("sfx_buy", sfx)
+
+
+def camp_grain(t, _freq):
+    """Hash noise from the time alone: Scout Camp's knocks need grit, and
+    noise() would move the shared generator under every sound after these."""
+    return (math.sin(t * 91234.567) * 43758.5453) % 1 * 2 - 1
+
+
+def camp_knock(t, freq):
+    """A hollow knock that dies in a few hundredths of a second."""
+    return math.exp(-t * 60) * math.sin(2 * math.pi * freq * t)
+
+
+# Scout Camp: an axe biting wood (a dull knock and a splinter), a pick on
+# stone (a bright clack), a fruit plucked (a soft upward pop), building (three
+# hammer taps and a chime), and a forest spirit's wobbly, more silly than
+# scary, "woo".
+sfx = [0.0] * int(0.18 * SR)
+add_tone(sfx, 0, 0.12, 150, vol=0.5, wave_fn=camp_knock, attack=0.001, release=0.05)
+add_tone(sfx, 0, 0.04, 0, vol=0.12, wave_fn=camp_grain, attack=0.001, release=0.035)
+add_tone(sfx, 0.02, 0.1, 240, vol=0.25, wave_fn=camp_knock, attack=0.001, release=0.05)
+write_wav("sfx_chop", sfx)
+
+sfx = [0.0] * int(0.16 * SR)
+add_tone(sfx, 0, 0.1, 1250, vol=0.2, wave_fn=camp_knock, attack=0.001, release=0.05)
+add_tone(sfx, 0, 0.12, 820, vol=0.22, wave_fn=camp_knock, attack=0.001, release=0.06)
+add_tone(sfx, 0, 0.025, 0, vol=0.1, wave_fn=camp_grain, attack=0.001, release=0.02)
+write_wav("sfx_rock", sfx)
+
+sfx = [0.0] * int(0.14 * SR)
+slide(sfx, 0, 0.09, 420, 900, vol=0.12)
+add_tone(sfx, 0.05, 0.08, midi(84), vol=0.1, wave_fn=triangle, attack=0.002, release=0.07)
+write_wav("sfx_pick", sfx)
+
+sfx = [0.0] * int(0.9 * SR)
+for i, at in enumerate((0.0, 0.14, 0.28)):
+    add_tone(sfx, at, 0.1, 200 + 30 * i, vol=0.45, wave_fn=camp_knock, attack=0.001, release=0.05)
+    add_tone(sfx, at, 0.02, 0, vol=0.08, wave_fn=camp_grain, attack=0.001, release=0.015)
+for i, note in enumerate((72, 76, 79, 84)):
+    add_tone(sfx, 0.42 + i * 0.07, 0.4 - i * 0.04, midi(note), vol=0.12, wave_fn=triangle,
+             attack=0.003, release=0.25)
+write_wav("sfx_build", sfx)
+
+
+def camp_woo(t, _freq):
+    """A spirit's call: a sliding sine with a quick warble."""
+    freq = 640 - 260 * min(1.0, t / 0.5) + 25 * math.sin(2 * math.pi * 9 * t)
+    return math.sin(2 * math.pi * freq * t)
+
+
+sfx = [0.0] * int(0.6 * SR)
+add_tone(sfx, 0, 0.55, 0, vol=0.22, wave_fn=camp_woo, attack=0.05, release=0.2)
+add_tone(sfx, 0.02, 0.5, midi(81), vol=0.04, wave_fn=triangle, attack=0.05, release=0.3)
+write_wav("sfx_spirit", sfx)
+
+# Typhoon Escape: a soft slosh as the water rises each move, a bubbly bloop
+# for each clear (Sweet Swap keeps its own pop), footsteps up a flight of
+# stairs for a floor climbed, and a bucket of water thrown out the window.
+sfx = [0.0] * int(0.4 * SR)
+add_tone(sfx, 0, 0.36, 0, vol=0.5, wave_fn=noise, attack=0.06, release=0.25)
+slide(sfx, 0, 0.3, 160, 90, vol=0.05)
+write_wav("sfx_splash", lowpass(sfx, 0.08))
+
+sfx = [0.0] * int(0.16 * SR)
+for i in range(int(0.1 * SR)):  # a droplet: a sine sweeping up fast
+    t = i / SR
+    sfx[i] += 0.2 * math.sin(2 * math.pi * (300 * t + 4200 * t * t)) * (1 - t / 0.1)
+add_tone(sfx, 0.05, 0.1, midi(86), vol=0.07, wave_fn=triangle, attack=0.002, release=0.09)
+write_wav("sfx_pop2", sfx)
+
+sfx = [0.0] * int(0.7 * SR)
+for i, n in enumerate((60, 64, 67, 72, 76)):  # five steps up, brighter as they go
+    add_tone(sfx, i * 0.09, 0.04, 0, vol=0.12, wave_fn=noise, attack=0.002, release=0.03)
+    add_tone(sfx, i * 0.09, 0.12, midi(n), vol=0.15, wave_fn=triangle, attack=0.003, release=0.09)
+add_tone(sfx, 0.45, 0.24, midi(84), vol=0.12, wave_fn=triangle, attack=0.003, release=0.2)
+write_wav("sfx_climb", sfx)
+
+sfx = [0.0] * int(0.55 * SR)
+slide(sfx, 0, 0.12, 240, 520, vol=0.08)  # the bucket swung
+add_tone(sfx, 0.08, 0.42, 0, vol=0.45, wave_fn=noise, attack=0.02, release=0.3)  # water thrown out
+write_wav("sfx_bucket", lowpass(sfx, 0.14))
+
+# Beetle Brigade: an eggshell cracking and the new beetle's chirp; a crunchy
+# bite; a rising shimmer for an evolution.
+sfx = [0.0] * int(0.18 * SR)
+add_tone(sfx, 0, 0.018, 0, vol=0.22, wave_fn=noise, attack=0.001, release=0.015)  # crack
+add_tone(sfx, 0.03, 0.012, 0, vol=0.16, wave_fn=noise, attack=0.001, release=0.01)
+slide(sfx, 0.05, 0.08, 600, 1400, vol=0.14)  # chirp
+write_wav("sfx_hatch", sfx)
+
+sfx = [0.0] * int(0.1 * SR)
+add_tone(sfx, 0, 0.04, 0, vol=0.2, wave_fn=noise, attack=0.001, release=0.035)  # crunch
+add_tone(sfx, 0, 0.06, 150, vol=0.2, wave_fn=triangle, attack=0.001, release=0.05)  # snap of the jaws
+write_wav("sfx_bite", sfx)
+
+sfx = [0.0] * int(0.9 * SR)
+for i, n in enumerate((72, 76, 79, 84, 88, 91)):
+    add_tone(sfx, i * 0.07, 0.5, midi(n), vol=0.12, wave_fn=ding, attack=0.002, release=0.3)
+add_tone(sfx, 0.42, 0.45, midi(96), vol=0.06, wave_fn=ding, attack=0.002, release=0.35)  # sparkle
+write_wav("sfx_evolve", sfx)
+
+
+def opera_gong(t, freq):
+    """A small opera gong: struck, its pitch bends up as it rings."""
+    bend = 1 + 0.06 * min(t, 0.3)
+    return (math.sin(2 * math.pi * freq * bend * t) * math.exp(-t * 4)
+            + 0.35 * math.sin(2 * math.pi * freq * 1.48 * t) * math.exp(-t * 8))
+
+
+def wood(t, freq):
+    """A dry wooden knock: the stage's clapper, gone almost at once."""
+    return math.exp(-t * 60) * (math.sin(2 * math.pi * freq * t) + 0.5 * math.sin(2 * math.pi * freq * 2.4 * t))
+
+
+# Puppet Stage: the opera gong that raises the curtain and greets a boss, a
+# card slapped down on the stage boards, and a blow landing — the clapper's
+# crack over a low thud.
+sfx = [0.0] * int(1.2 * SR)
+add_tone(sfx, 0, 1.15, midi(67), vol=0.32, wave_fn=opera_gong, attack=0.002, release=0.5)
+add_tone(sfx, 0, 0.02, 0, vol=0.12, wave_fn=noise, attack=0.001, release=0.015)  # the beater
+write_wav("sfx_gong", sfx)
+
+sfx = [0.0] * int(0.1 * SR)
+add_tone(sfx, 0, 0.05, 0, vol=0.3, wave_fn=noise, attack=0.002, release=0.04)
+add_tone(sfx, 0, 0.05, 330, vol=0.12, wave_fn=triangle, attack=0.001, release=0.045)  # the boards
+write_wav("sfx_card", lowpass(sfx, 0.3))
+
+sfx = [0.0] * int(0.22 * SR)
+add_tone(sfx, 0, 0.08, 1400, vol=0.28, wave_fn=wood, attack=0.001, release=0.07)
+slide(sfx, 0, 0.14, 160, 60, vol=0.18)
+add_tone(sfx, 0, 0.03, 0, vol=0.14, wave_fn=noise, attack=0.001, release=0.025)
+write_wav("sfx_hit", sfx)
+
+# Capsule Pals: two quick chomps; a soft plop; the toilet's swirl draining
+# away; a queasy wobble sliding down when the pet falls ill.
+sfx = [0.0] * int(0.3 * SR)
+for at in (0, 0.14):
+    add_tone(sfx, at, 0.05, 0, vol=0.18, wave_fn=noise, attack=0.001, release=0.04)
+    add_tone(sfx, at, 0.07, 220, vol=0.14, wave_fn=triangle, attack=0.002, release=0.05)
+write_wav("sfx_eat", lowpass(sfx, 0.35))
+
+sfx = [0.0] * int(0.25 * SR)
+slide(sfx, 0, 0.18, 260, 90, vol=0.16)
+add_tone(sfx, 0.02, 0.1, 140, vol=0.18, wave_fn=triangle, attack=0.002, release=0.08)
+write_wav("sfx_poop", lowpass(sfx, 0.25))
+
+sfx = [0.0] * int(0.8 * SR)
+add_tone(sfx, 0, 0.75, 0, vol=0.4, wave_fn=noise, attack=0.05, release=0.45)
+slide(sfx, 0.05, 0.6, 180, 520, vol=0.06)
+write_wav("sfx_flush", lowpass(sfx, 0.12))
+
+
+def queasy(t, freq):
+    """A square whose pitch wobbles, sagging as it goes."""
+    bend = (1 - 0.25 * min(t / 0.6, 1)) * (1 + 0.04 * math.sin(2 * math.pi * 7 * t))
+    return square(t * bend, freq)
+
+
+sfx = [0.0] * int(0.7 * SR)
+add_tone(sfx, 0, 0.32, midi(64), vol=0.14, wave_fn=queasy, attack=0.01, release=0.1)
+add_tone(sfx, 0.3, 0.38, midi(59), vol=0.14, wave_fn=queasy, attack=0.01, release=0.2)
+write_wav("sfx_sick", sfx)
+
+# After-School Quest: chalk tapping the blackboard on a hero's blow, a class
+# leader's ultimate rising into a bright chord, and a two-note chime for loot.
+sfx = [0.0] * int(0.08 * SR)
+add_tone(sfx, 0, 0.025, 0, vol=0.2, wave_fn=noise, attack=0.001, release=0.02)
+add_tone(sfx, 0, 0.03, 1900, vol=0.06, wave_fn=triangle, attack=0.001, release=0.025)  # the board
+write_wav("sfx_chalk", lowpass(sfx, 0.45))
+
+sfx = [0.0] * int(0.8 * SR)
+slide(sfx, 0, 0.28, 380, 1500, vol=0.13)
+for i, n in enumerate((79, 84, 88)):
+    add_tone(sfx, 0.26 + i * 0.03, 0.5, midi(n), vol=0.11, wave_fn=ding, attack=0.002, release=0.3)
+write_wav("sfx_ult", sfx)
+
+sfx = [0.0] * int(0.5 * SR)
+add_tone(sfx, 0, 0.3, midi(84), vol=0.16, wave_fn=ding, attack=0.002, release=0.2)
+add_tone(sfx, 0.09, 0.4, midi(91), vol=0.16, wave_fn=ding, attack=0.002, release=0.3)
+write_wav("sfx_loot", sfx)

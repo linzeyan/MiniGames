@@ -52,10 +52,13 @@ final class DashTrack: SKNode {
     private let darkWindows = SKShapeNode()
     private var clock = 0.0
 
-    init(size: CGSize, seed: UInt64) {
+    /// `start` is the meters already run: past 0 only for a debug run started
+    /// at a later level, which must not deal every row and pillar before it.
+    init(size: CGSize, seed: UInt64, start: Double = 0) {
         projection = DashRules.Projection(size: size)
-        generator = DashRules.RowGenerator(seed: seed)
+        generator = DashRules.RowGenerator(seed: seed, from: start)
         rng = SeededRandom(seed: seed ^ 0x5EED)
+        nextBay = Int(start / T.bay)
         super.init()
         let street = SKSpriteNode(texture: Self.paintStreet(size: size, projection: projection), size: size)
         street.anchorPoint = .zero

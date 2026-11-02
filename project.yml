@@ -76,7 +76,12 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - Tests
+      # Save fixtures are read from the source tree (#filePath), not the
+      # bundle: every game's folder holds a schema-1.json, and same-named
+      # resources would collide in the flat test bundle.
+      - path: Tests
+        excludes:
+          - "SaveFixtures/**"
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

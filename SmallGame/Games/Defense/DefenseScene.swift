@@ -35,7 +35,7 @@ final class DefenseScene: MiniGameScene {
 
     /// Game clock: stops while the scene is held, so recharge and spawn
     /// timers don't run out behind the pause menu.
-    private var elapsed: TimeInterval = 0
+    private var elapsed = DefenseRules.start(level: UserDefaults.standard.integer(forKey: "defense.level"))
     private var lastUpdate: TimeInterval = 0
     private var nextSpawn = DefenseRules.firstBugDelay
     private var nextAllowance = DefenseRules.allowanceInterval
@@ -49,6 +49,7 @@ final class DefenseScene: MiniGameScene {
 
     override func didMove(to view: SKView) {
         backgroundColor = UIColor(red: 0.45, green: 0.7, blue: 0.35, alpha: 1)
+        nextAllowance = elapsed + DefenseRules.allowanceInterval
         setUp()
     }
 
@@ -181,7 +182,7 @@ final class DefenseScene: MiniGameScene {
             wave = current
             showBanner(String(localized: "defense.wave \(wave)"), duration: 2.0)
             AudioManager.shared.play("sfx_frenzy")
-            for queue in 0..<DefenseRules.burstSize(wave: wave) {
+            for queue in 0..<DefenseRules.burstSize(elapsed: elapsed) {
                 spawnBug(queue: queue)
             }
         }
@@ -196,7 +197,7 @@ final class DefenseScene: MiniGameScene {
         let kind = DefenseRules.bug(roll: rng.unit(), elapsed: elapsed)
         let bug = DefenseStyle.makeBug(kind, cell: cellSize)
         bug.lane = Int(rng.next() % UInt64(DefenseRules.lanes))
-        bug.hp = kind.hp * DefenseRules.hpScale(wave: wave)
+        bug.hp = kind.hp * DefenseRules.hpScale(elapsed: elapsed)
         bug.position = CGPoint(x: laneX(bug.lane), y: size.height + cellSize * (0.5 + 0.7 * CGFloat(queue)))
         addChild(bug)
         bugs.append(bug)

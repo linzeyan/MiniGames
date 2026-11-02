@@ -52,15 +52,16 @@ struct LabRulesTests {
     }
 
     /// Every dealt level has each of its colors exactly once per layer slot,
-    /// the two spare tubes empty, nothing finished for free, and a solution
-    /// that replays pour by pour. Twelve colors arrive at level 41; the
-    /// later samples guard the top of the curve.
+    /// its spare tubes empty, nothing finished for free, and a solution that
+    /// replays pour by pour. One level per stage of the curve, the first
+    /// sixty in full; twelve colors arrive at level 375.
     @Test func everyLevelIsAFairSolvableRack() {
-        for level in Array(1...60) + [100, 150, 200] {
+        for level in Array(1...60) + Array(stride(from: 64, through: 400, by: 8)) + [500] {
             let rack = Rules.rack(level: level)
             let colors = Rules.colors(level: level)
-            #expect(rack.count == colors + Rules.spareTubes)
-            let spares = rack.suffix(Rules.spareTubes).flatMap { $0 }
+            let spareTubes = Rules.spareTubes(level: level)
+            #expect(rack.count == colors + spareTubes)
+            let spares = rack.suffix(spareTubes).flatMap { $0 }
             #expect(spares.isEmpty)
             let counts = Dictionary(rack.flatMap { $0 }.map { ($0, 1) }, uniquingKeysWith: +)
             #expect(counts.count == colors)
@@ -82,15 +83,61 @@ struct LabRulesTests {
         #expect(Rules.rack(level: 7) != Rules.rack(level: 8))
     }
 
-    /// Two colors to learn the pour, then harder racks, topping out at what
-    /// two rows of seven tubes can show.
-    @Test func colorsRiseToTheRackLimit() {
+    /// Two colors to learn the pour, then never an easier rack: more colors,
+    /// or the same colors with a spare tube fewer. It tops out at the full
+    /// palette, and never deals more tubes than two rows of seven show.
+    @Test func racksOnlyGetHarderUpToTheRackLimit() {
         #expect(Rules.colors(level: 1) == 2)
-        for level in 2...300 {
-            #expect(Rules.colors(level: level) >= Rules.colors(level: level - 1))
+        for level in 2...500 {
+            let colors = Rules.colors(level: level)
+            let before = Rules.colors(level: level - 1)
+            #expect(colors > before || colors == before
+                && Rules.spareTubes(level: level) <= Rules.spareTubes(level: level - 1), "level \(level)")
+            #expect(colors + Rules.spareTubes(level: level) <= Rules.maxTubes, "level \(level)")
         }
-        #expect(Rules.colors(level: 300) == Rules.maxColors)
-        #expect(Rules.maxColors + Rules.spareTubes <= 14)
+        #expect(Rules.colors(level: 400) == Rules.maxColors && Rules.spareTubes(level: 400) == 2)
+    }
+
+    /// Levels 1–40 are for anyone, even someone who doesn't get the idea:
+    /// pouring at random — any pour that changes something, restarting when
+    /// stuck — still clears every one of them within thirty pours (the worst
+    /// takes about seventeen). Most of 161–200 don't fall to that, or the
+    /// first forty would prove nothing.
+    @Test func aRandomPourerClearsTheFirstFortyLevels() {
+        var rng = SeededRandom(seed: 40)
+        func randomPlay(_ level: Int, budget: Int) -> Bool {
+            var session = Rules.Session(level: level)
+            for _ in 0..<budget {
+                if Rules.isSolved(session.rack) { return true }
+                let options = Rules.moves(session.rack)
+                if options.isEmpty {
+                    session.restart()
+                } else {
+                    _ = session.pour(options[Int(rng.next() % UInt64(options.count))])
+                }
+            }
+            return Rules.isSolved(session.rack)
+        }
+        for level in 1...DifficultyCurve.easyUntil {
+            #expect(Rules.colors(level: level) <= 3, "level \(level)")
+            #expect(randomPlay(level, budget: 30), "level \(level)")
+        }
+        let luckyLate = (161...200).filter { randomPlay($0, budget: 30) }
+        #expect(luckyLate.count < 20, "\(luckyLate)")
+    }
+
+    /// The user's pacing: through the ramp a new stage — a color, or a spare
+    /// tube taken away — every 10 to 20 levels; past 200 the rack changes
+    /// only on the curve's 25-level steps, and on each of them until the
+    /// palette is full.
+    @Test func stagesComeEveryTenToTwentyLevelsThenInSteps() {
+        func shape(_ level: Int) -> [Int] { [Rules.colors(level: level), Rules.spareTubes(level: level)] }
+        let changes = (2...500).filter { shape($0) != shape($0 - 1) }
+        let ramp = [1] + changes.filter { $0 <= DifficultyCurve.rampUntil }
+        for (start, next) in zip(ramp, ramp.dropFirst()) {
+            #expect((10...20).contains(next - start), "stage \(start)–\(next - 1)")
+        }
+        #expect(changes.filter { $0 > DifficultyCurve.rampUntil } == Array(stride(from: 225, through: 375, by: 25)))
     }
 
     /// Undo walks back pour by pour to the deal; a refused pour leaves

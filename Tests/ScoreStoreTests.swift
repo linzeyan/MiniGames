@@ -3,19 +3,6 @@ import Testing
 @testable import SmallGame
 
 struct ScoreStoreTests {
-    /// In-memory stand-in for iCloud so tests never touch a real container.
-    private final class FakeCloud: KeyValueSyncStore {
-        var values: [String: Int64] = [:]
-        private(set) var synchronizeCount = 0
-
-        func longLong(forKey key: String) -> Int64 { values[key] ?? 0 }
-        func set(_ value: Int64, forKey key: String) { values[key] = value }
-        @discardableResult func synchronize() -> Bool {
-            synchronizeCount += 1
-            return true
-        }
-    }
-
     /// Each test gets an isolated UserDefaults suite so runs never leak
     /// state into each other or into the developer's simulator defaults.
     private func makeStore(_ suite: String, cloud: KeyValueSyncStore? = nil) -> ScoreStore {

@@ -10,7 +10,7 @@ struct SwarmRulesTests {
         var rng = SeededRandom(seed: 7)
         let levels: [Rules.Weapon: Int] = [.marbles: Rules.maxLevel, .tops: 2]
         for _ in 0..<50 {
-            let offers = Rules.offers(levels: levels, sneakers: 0, using: &rng)
+            let offers = Rules.offers(levels: levels, sneakers: 0, elapsed: 600, using: &rng)
             #expect(offers.count == 3)
             #expect(Set(offers).count == 3)
             #expect(!offers.contains(.weapon(.marbles)))
@@ -21,7 +21,7 @@ struct SwarmRulesTests {
     @Test func aFullyMaxedBuildIsStillOfferedTheBun() {
         var rng = SeededRandom(seed: 1)
         let maxed = Dictionary(uniqueKeysWithValues: Rules.Weapon.allCases.map { ($0, Rules.maxLevel) })
-        let offers = Rules.offers(levels: maxed, sneakers: Rules.maxSneakers, using: &rng)
+        let offers = Rules.offers(levels: maxed, sneakers: Rules.maxSneakers, elapsed: 600, using: &rng)
         #expect(offers == [.bun])
     }
 
@@ -68,14 +68,50 @@ struct SwarmRulesTests {
         #expect(Rules.speed(sneakers: 1) > Rules.speed(sneakers: 0))
     }
 
-    /// The first half minute is ants only; later every kind shows up.
-    @Test func bugMixOpensWithAnts() {
-        for roll in stride(from: 0.0, to: 1.0, by: 0.05) {
-            #expect(Rules.bug(roll: roll, elapsed: 29) == .ant)
+    /// The opening picks are marbles, sneakers and the bun only (the user:
+    /// "not too many kinds of upgrades at first"); tops and the swatter
+    /// join later, and once open they stay on offer.
+    @Test func upgradeKindsUnlockOverTime() {
+        var rng = SeededRandom(seed: 3)
+        var early = Set<Rules.Upgrade>()
+        for _ in 0..<50 {
+            early.formUnion(Rules.offers(levels: [.marbles: 1], sneakers: 0, elapsed: 30, using: &rng))
         }
-        #expect(Rules.bug(roll: 0, elapsed: 600) == .beetle)
-        #expect(Rules.bug(roll: 0.3, elapsed: 600) == .mosquito)
-        #expect(Rules.bug(roll: 0.99, elapsed: 600) == .ant)
+        #expect(early == [.weapon(.marbles), .sneakers, .bun])
+        #expect(Rules.weapons(elapsed: Rules.topsFrom) == [.marbles, .tops])
+        #expect(Rules.weapons(elapsed: Rules.swatterFrom) == Rules.Weapon.allCases)
+        #expect(Rules.weapons(elapsed: 3600) == Rules.Weapon.allCases)
+    }
+
+    /// Forty levels (five seconds each, 3 min 20 s) are the novice zone:
+    /// slow bugs, a calm spawn rate, every ant and mosquito still a one-marble
+    /// kill, no beetles yet and only the odd mosquito.
+    @Test func theFirstFortyLevelsStayANovicesGame() {
+        let fortieth = Double(40 - 1) * Rules.secondsPerLevel
+        #expect(Rules.level(elapsed: fortieth) == 40)
+        for second in stride(from: 0.0, through: fortieth, by: 1) {
+            #expect(Rules.paceScale(elapsed: second) <= 0.66)
+            #expect(Rules.spawnInterval(elapsed: second) >= 1.6)
+            #expect(Rules.hpScale(elapsed: second) == 1)
+        }
+        let mix = stride(from: 0.0, to: 1.0, by: 0.01).map { Rules.bug(roll: $0, elapsed: fortieth) }
+        #expect(!mix.contains(.beetle))
+        #expect(mix.filter { $0 == .mosquito }.count <= 5)
+        // And easier than the old opening: ants at 55 pt/s, a bug every 1.5 s.
+        #expect(Rules.Bug.ant.speed * Rules.paceScale(elapsed: 0) < 55)
+        #expect(Rules.spawnInterval(elapsed: 0) > 1.5)
+    }
+
+    /// Past level 200 (about 17 minutes) the swarm thickens in steps: flat
+    /// for 25 levels, then a jump.
+    @Test func pastLevelTwoHundredTheSwarmThickensInSteps() {
+        func seconds(_ level: Int) -> Double { Double(level - 1) * Rules.secondsPerLevel }
+        #expect(Rules.spawnInterval(elapsed: seconds(201)) == Rules.spawnInterval(elapsed: seconds(224)))
+        #expect(Rules.spawnInterval(elapsed: seconds(225)) < Rules.spawnInterval(elapsed: seconds(224)))
+        #expect(Rules.paceScale(elapsed: seconds(225)) > Rules.paceScale(elapsed: seconds(224)))
+        #expect(Rules.bug(roll: 0, elapsed: seconds(400)) == .beetle)
+        #expect(Rules.bug(roll: 0.3, elapsed: seconds(400)) == .mosquito)
+        #expect(Rules.bug(roll: 0.99, elapsed: seconds(400)) == .ant)
     }
 
     /// Bugs must enter from off screen on every side: one popping in next
@@ -95,12 +131,16 @@ struct SwarmRulesTests {
         #expect(sides == ["left", "right", "bottom", "top"])
     }
 
-    /// Pressure and the level curve only rise; spawning keeps a floor.
+    /// Pressure and the level curve only rise; spawning keeps a floor, and
+    /// past the curve's end the bugs keep hardening so a run always ends.
     @Test func pressureAndLevelCurveRise() {
-        for second in stride(from: 1.0, through: 600, by: 1) {
+        for second in stride(from: 1.0, through: 3000, by: 1) {
             #expect(Rules.spawnInterval(elapsed: second) <= Rules.spawnInterval(elapsed: second - 1))
-            #expect(Rules.spawnInterval(elapsed: second) >= 0.2)
+            #expect(Rules.spawnInterval(elapsed: second) >= 0.2 - 1e-9)
+            #expect(Rules.hpScale(elapsed: second) >= Rules.hpScale(elapsed: second - 1))
+            #expect(Rules.paceScale(elapsed: second) >= Rules.paceScale(elapsed: second - 1))
         }
+        #expect(Rules.hpScale(elapsed: 3000) > Rules.hpScale(elapsed: 2000))
         for level in 2...30 {
             #expect(Rules.xpToNext(level: level) > Rules.xpToNext(level: level - 1))
         }

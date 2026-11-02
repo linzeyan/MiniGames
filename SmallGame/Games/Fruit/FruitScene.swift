@@ -61,7 +61,7 @@ final class FruitScene: MiniGameScene {
 
     private var fruits: [FruitNode] = []
     private var held: FruitNode?
-    private var dealer = FruitRules.Dealer(seed: UInt64.random(in: 1...UInt64.max))
+    private var dealer = FruitScene.newDealer()
     private var watch = FruitRules.LineWatch()
     private var score = 0
     private var elapsed: TimeInterval = 0
@@ -81,6 +81,13 @@ final class FruitScene: MiniGameScene {
     private let isDemo = UserDefaults.standard.bool(forKey: "fruit.demo")
     private var nextDemoDrop: TimeInterval = 0
 
+    // `-fruit.level 250` deals as if that many drops in: all five dealt
+    // kinds, without dropping 250 fruit first.
+    private static func newDealer() -> FruitRules.Dealer {
+        FruitRules.Dealer(seed: UInt64.random(in: 1...UInt64.max),
+                          level: max(1, UserDefaults.standard.integer(forKey: "fruit.level")))
+    }
+
     override func didMove(to view: SKView) {
         backgroundColor = UIColor(red: 0.42, green: 0.28, blue: 0.16, alpha: 1)
         physicsWorld.gravity = T.gravity
@@ -92,7 +99,7 @@ final class FruitScene: MiniGameScene {
         removeAllChildren()
         fruits = []
         held = nil
-        dealer = FruitRules.Dealer(seed: UInt64.random(in: 1...UInt64.max))
+        dealer = FruitScene.newDealer()
         watch = FruitRules.LineWatch()
         score = 0
         elapsed = 0

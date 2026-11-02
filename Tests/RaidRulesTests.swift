@@ -127,32 +127,61 @@ struct RaidRulesTests {
         #expect(perched > 0)
     }
 
-    /// The first ten seconds are copters only; kites and cranes join later,
-    /// and later loops open with the full mix.
+    /// The first ten seconds of a run are copters only; cranes and then
+    /// kites join after, and from then on every wave can be any of them.
     @Test func waveMixOpensWithCopters() {
         for roll in stride(from: 0.0, to: 1.0, by: 0.05) {
-            let wave = Rules.wave(roll: roll, loopTime: 9, loop: 1)
+            let wave = Rules.wave(roll: roll, level: Rules.level(at: 9))
             #expect(wave == .copterLine || wave == .copterVee)
         }
-        #expect(Rules.wave(roll: 0, loopTime: 50, loop: 1) == .kite)
-        #expect(Rules.wave(roll: 0.5, loopTime: 0, loop: 3) == .cranes)
+        #expect(Rules.wave(roll: 0, level: Rules.level(at: 25)) == .kite)
+        #expect(Rules.wave(roll: 0.2, level: Rules.level(at: 70)) == .cranes)
     }
 
-    /// Each loop must be harder than the last, but bullets stay dodgeable and
-    /// waves keep a floor.
-    @Test func loopsGetHarderWithinLimits() {
-        for loop in 2...10 {
-            #expect(Rules.hpScale(loop: loop) > Rules.hpScale(loop: loop - 1))
-            #expect(Rules.bulletSpeed(loop: loop) >= Rules.bulletSpeed(loop: loop - 1))
-            #expect(Rules.bulletSpeed(loop: loop) <= 270)
-            #expect(Rules.ringCount(loop: loop) >= Rules.ringCount(loop: loop - 1))
-            #expect(Rules.kiteShots(loop: loop) >= Rules.kiteShots(loop: loop - 1))
-            for second in stride(from: 0.0, through: Rules.loopLength, by: 5) {
-                let interval = Rules.waveInterval(loopTime: second, loop: loop)
-                #expect(interval <= Rules.waveInterval(loopTime: second, loop: loop - 1))
-                #expect(interval >= 1)
-            }
+    /// No level is easier than the one before it, but bullets stay
+    /// dodgeable, waves keep a floor, and every fan keeps a bullet aimed
+    /// straight at the plane.
+    @Test func levelsGetHarderWithinLimits() {
+        for level in 2...600 {
+            #expect(Rules.hpScale(level: level) >= Rules.hpScale(level: level - 1))
+            #expect(Rules.bulletSpeed(level: level) >= Rules.bulletSpeed(level: level - 1))
+            #expect(Rules.bulletSpeed(level: level) <= 270)
+            #expect(Rules.ringCount(level: level) >= Rules.ringCount(level: level - 1))
+            #expect(Rules.kiteShots(level: level) >= Rules.kiteShots(level: level - 1))
+            #expect(Rules.craneShots(level: level) >= Rules.craneShots(level: level - 1))
+            #expect(Rules.kiteShots(level: level) % 2 == 1 && Rules.craneShots(level: level) % 2 == 1)
+            #expect(Rules.copterFireChance(level: level) >= Rules.copterFireChance(level: level - 1))
+            #expect(Rules.waveInterval(level: level) <= Rules.waveInterval(level: level - 1))
+            #expect(Rules.waveInterval(level: level) >= 1)
+            #expect(Rules.kiteInterval(level: level) <= Rules.kiteInterval(level: level - 1))
         }
+        #expect(Rules.hpScale(level: 400) > 4 * Rules.hpScale(level: 1))
+    }
+
+    /// The user's rule: anyone gets through the first 40 levels (200 s, the
+    /// first couple of blimps). At level 40 the fire is still gentler than
+    /// the old opening — slower bullets and waves, single shots from kites
+    /// and cranes, a thinner ring, copters all but silent — and toys are
+    /// softer than the old second loop, which began a minute in.
+    @Test func levelFortyIsGentlerThanTheOldOpening() {
+        #expect(Rules.bulletSpeed(level: 40) < 160)
+        #expect(Rules.waveInterval(level: 40) > 3.2)
+        #expect(Rules.hpScale(level: 1) < 1)
+        #expect(Rules.hpScale(level: 40) < 1.5)
+        #expect(Rules.kiteShots(level: 40) == 1)
+        #expect(Rules.craneShots(level: 40) == 1)
+        #expect(Rules.ringCount(level: 40) < 14)
+        #expect(Rules.copterFireChance(level: 40) <= 0.1)
+    }
+
+    /// Past level 200 the fire thickens in steps: unchanged for 25 levels,
+    /// then everything at once.
+    @Test func pastTwoHundredItClimbsInSteps() {
+        #expect(Rules.bulletSpeed(level: 201) == Rules.bulletSpeed(level: 224))
+        #expect(Rules.hpScale(level: 201) == Rules.hpScale(level: 224))
+        #expect(Rules.bulletSpeed(level: 225) > Rules.bulletSpeed(level: 224))
+        #expect(Rules.hpScale(level: 225) > Rules.hpScale(level: 224))
+        #expect(Rules.waveInterval(level: 225) < Rules.waveInterval(level: 224))
     }
 
     /// A bullet from point-blank can't be dodged, so toys near or below the

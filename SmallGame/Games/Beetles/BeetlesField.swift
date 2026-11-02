@@ -1,0 +1,190 @@
+import SpriteKit
+
+/// The fight drawn on the trunk: a sprite per unit, eased between the 10 Hz
+/// ticks, plus the bites, acid, heals and honey the tick's events call for.
+/// Never decides anything; it only mirrors `BeetlesRules.Game`.
+final class BeetlesFieldNode: SKNode {
+    private enum T {
+        static let beetleBase: CGFloat = 30
+        static let beetleGrowth: CGFloat = 5
+        static let foe: CGFloat = 40
+        static let ant: CGFloat = 28
+        static let boss: CGFloat = 128
+        /// Sprites fade in over this much of the field's top edge.
+        static let fadeBand: CGFloat = 36
+        static let shot: TimeInterval = 0.16
+    }
+
+    private let rect: CGRect
+    private var sprites: [Int: SKSpriteNode] = [:]
+    /// Where each unit was before the last tick, to ease from.
+    private var from: [Int: CGFloat] = [:]
+    private var to: [Int: CGFloat] = [:]
+    private var lastBite: TimeInterval = 0
+    private var bossID: Int?
+
+    init(rect: CGRect) {
+        self.rect = rect
+        super.init()
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    private func screenY(_ fieldY: Double) -> CGFloat {
+        rect.minY + CGFloat(fieldY / BeetlesRules.fieldTop) * rect.height
+    }
+
+    private func screenX(_ unit: BeetlesRules.Unit) -> CGFloat {
+        rect.midX + CGFloat(unit.lane) * (unit.isBoss ? 0 : rect.width * 0.3)
+    }
+
+    /// After a tick: adds sprites for new units, drops the gone, and sets
+    /// where each one eases toward.
+    func sync(_ game: BeetlesRules.Game) {
+        var alive = Set<Int>()
+        for unit in game.beetles + game.foes {
+            alive.insert(unit.id)
+            let target = screenY(unit.y)
+            if let sprite = sprites[unit.id] {
+                from[unit.id] = sprite.position.y
+            } else {
+                let sprite = makeSprite(unit)
+                sprite.position = CGPoint(x: screenX(unit), y: target)
+                addChild(sprite)
+                sprites[unit.id] = sprite
+                from[unit.id] = target
+            }
+            to[unit.id] = target
+        }
+        for (id, sprite) in sprites where !alive.contains(id) {
+            sprites[id] = nil
+            from[id] = nil
+            to[id] = nil
+            sprite.removeAllActions()
+            sprite.run(.sequence([.group([.fadeOut(withDuration: 0.2), .scale(by: 0.5, duration: 0.2)]),
+                                  .removeFromParent()]))
+        }
+        let cheer = game.isCheering
+        for unit in game.beetles {
+            sprites[unit.id]?.colorBlendFactor = cheer ? 0.3 : 0
+        }
+    }
+
+    /// Between ticks: `progress` 0...1 of the way to the next one.
+    func ease(_ progress: CGFloat) {
+        for (id, sprite) in sprites {
+            guard let start = from[id], let end = to[id] else { continue }
+            sprite.position.y = start + (end - start) * min(1, progress)
+            sprite.alpha = max(0, min(1, (rect.maxY + T.fadeBand - sprite.position.y) / T.fadeBand))
+        }
+    }
+
+    private func makeSprite(_ unit: BeetlesRules.Unit) -> SKSpriteNode {
+        let sprite: SKSpriteNode
+        switch unit.kind {
+        case let .beetle(line, tier):
+            let side = T.beetleBase + T.beetleGrowth * CGFloat(tier)
+            sprite = SKSpriteNode(texture: BeetlesStyle.texture(species: BeetlesRules.species(line, tier: tier)),
+                                  size: CGSize(width: side, height: side))
+            // Drawn in profile facing right: turned, it climbs head first.
+            sprite.zRotation = .pi / 2
+            sprite.zPosition = 5 + CGFloat(tier) * 0.1
+            sprite.color = BeetlesStyle.gold
+            sprite.setScale(0.2)
+            sprite.run(.scale(to: 1, duration: 0.15))
+        case let .foe(foe):
+            let side = foe.isBoss ? T.boss : foe == .ant ? T.ant : T.foe
+            sprite = SKSpriteNode(texture: BeetlesStyle.texture(foe), size: CGSize(width: side, height: side))
+            sprite.zPosition = foe.isBoss ? 7 : 6
+            if foe.isBoss {
+                bossID = unit.id
+                sprite.run(.repeatForever(.sequence([.scaleX(to: 1.04, y: 0.97, duration: 0.5),
+                                                     .scaleX(to: 1, y: 1, duration: 0.5)])))
+            }
+        }
+        return sprite
+    }
+
+    // MARK: - Events
+
+    /// Before `sync`, while the sprites of the units that died are still here.
+    func play(_ events: [BeetlesRules.Event], now: TimeInterval) {
+        for event in events {
+            switch event {
+            case let .hit(attacker, target, ranged):
+                hit(attacker: attacker, target: target, ranged: ranged, now: now)
+            case let .healed(id):
+                if let sprite = sprites[id] { sparkle(at: sprite.position, color: BeetlesStyle.leaf) }
+            case let .died(id, honey) where honey > 0:
+                if let sprite = sprites[id] { payout(honey, at: sprite.position) }
+            case .bossEscaped:
+                if let bossID { bossLeaves(bossID) }
+            default:
+                break
+            }
+        }
+    }
+
+    private func hit(attacker: Int, target: Int, ranged: Bool, now: TimeInterval) {
+        guard let source = sprites[attacker], let victim = sprites[target] else { return }
+        let isBeetle = source.zPosition < 6
+        if ranged {
+            let shot = SKSpriteNode(texture: BeetlesStyle.dot, size: CGSize(width: 10, height: 10))
+            shot.color = isBeetle ? UIColor(red: 0.75, green: 1, blue: 0.3, alpha: 1) : BeetlesStyle.danger
+            shot.colorBlendFactor = 1
+            shot.position = source.position
+            shot.zPosition = 8
+            addChild(shot)
+            shot.run(.sequence([.move(to: victim.position, duration: T.shot), .removeFromParent()]))
+        } else {
+            // A bite swells the biter; `ease` owns the position, so it can't lunge.
+            if source.zPosition < 7 {
+                source.run(.sequence([.scale(to: 1.15, duration: 0.05), .scale(to: 1, duration: 0.08)]),
+                           withKey: "bite")
+            }
+            if now - lastBite > 0.18 {
+                lastBite = now
+                AudioManager.shared.play("sfx_bite", volume: 0.35)
+            }
+        }
+        victim.run(.sequence([.colorize(with: isBeetle ? .white : BeetlesStyle.danger, colorBlendFactor: 0.7,
+                                        duration: 0.04),
+                              .colorize(withColorBlendFactor: 0, duration: 0.12)]), withKey: "flash")
+    }
+
+    private func sparkle(at point: CGPoint, color: UIColor) {
+        let dot = SKSpriteNode(texture: BeetlesStyle.dot, size: CGSize(width: 14, height: 14))
+        dot.color = color
+        dot.colorBlendFactor = 1
+        dot.position = point
+        dot.zPosition = 9
+        dot.alpha = 0.9
+        addChild(dot)
+        dot.run(.sequence([.group([.moveBy(x: 0, y: 18, duration: 0.4), .fadeOut(withDuration: 0.4)]),
+                           .removeFromParent()]))
+    }
+
+    private func payout(_ honey: Double, at point: CGPoint) {
+        let label = BeetlesStyle.label(14, color: BeetlesStyle.gold, font: BeetlesStyle.numberFont)
+        label.text = "+" + IdleNumber.format(honey)
+        label.position = point
+        label.zPosition = 9
+        addChild(label)
+        label.run(.sequence([.group([.moveBy(x: 0, y: 28, duration: 0.6), .fadeOut(withDuration: 0.6)]),
+                             .removeFromParent()]))
+    }
+
+    /// A boss that got away flies off the top instead of vanishing.
+    private func bossLeaves(_ id: Int) {
+        guard let sprite = sprites[id] else { return }
+        sprites[id] = nil
+        from[id] = nil
+        to[id] = nil
+        sprite.removeAllActions()
+        sprite.run(.sequence([.group([.moveBy(x: 0, y: rect.height * 0.6, duration: 0.6), .fadeOut(withDuration: 0.6)]),
+                              .removeFromParent()]))
+    }
+}

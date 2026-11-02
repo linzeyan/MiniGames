@@ -2,8 +2,8 @@ import CoreGraphics
 
 /// Pure rules for "Toy Dogfight", a Raiden III-style vertical shooter: the
 /// three guns and their power levels, the color-cycling power-up, flash-kill
-/// scoring, the toy roster with its waves and flight paths, the per-loop
-/// difficulty, and the blimp boss's bullet geometry. Positions are points in
+/// scoring, the toy roster with its waves and flight paths, the difficulty
+/// by level, and the blimp boss's bullet geometry. Positions are points in
 /// a portrait scene; toys come down the screen at the plane.
 enum RaidRules {
     static let lives = 3
@@ -201,18 +201,29 @@ enum RaidRules {
         let delay: Double
     }
 
-    /// Seconds between waves, tightening through a loop and from loop to loop.
-    static func waveInterval(loopTime: Double, loop: Int) -> Double {
-        max(1, 3.2 - 0.025 * loopTime - 0.3 * Double(max(1, loop) - 1))
+    /// The run has no levels, so five seconds of it, boss fights included,
+    /// count as one on the shared `DifficultyCurve`: the first 40 cover the
+    /// first two blimps or so, the stepped climb starts about 17 minutes in.
+    /// Loops still pace the run (a blimp every minute); they no longer set
+    /// how hard it is, which used to jump at every new loop.
+    static let secondsPerLevel: Double = 5
+
+    static func level(at seconds: Double) -> Int {
+        1 + Int(max(0, seconds) / secondsPerLevel)
+    }
+
+    /// Seconds between waves: slower than the old 3.2 s opening, the old
+    /// floor of 1 s at the top.
+    static func waveInterval(level: Int) -> Double {
+        DifficultyCurve.value(at: level, from: 3.6, to: 1)
     }
 
     /// Which wave to send for a uniform roll in [0, 1): copters only for the
-    /// first 10 s, cranes from then, kites from 25 s. Later loops start
-    /// further along the curve.
-    static func wave(roll: Double, loopTime: Double, loop: Int) -> Wave {
-        let t = loopTime + 30 * Double(max(1, loop) - 1)
-        let kite = t < 25 ? 0 : min(0.25, 0.15 + (t - 25) / 300)
-        let cranes = t < 10 ? 0 : min(0.4, 0.3 + (t - 10) / 300)
+    /// first 10 s of a run, cranes from then, kites from 25 s, both a growing
+    /// share as the levels go by.
+    static func wave(roll: Double, level: Int) -> Wave {
+        let kite = level <= 5 ? 0 : DifficultyCurve.value(at: level, from: 0.1, to: 0.3)
+        let cranes = level <= 2 ? 0 : DifficultyCurve.value(at: level, from: 0.25, to: 0.4)
         if roll < kite { return .kite }
         if roll < kite + cranes { return .cranes }
         return roll < (1 + kite + cranes) / 2 ? .copterLine : .copterVee
@@ -323,31 +334,37 @@ enum RaidRules {
         toy.y - plane.y > 140
     }
 
-    /// Copters only start shooting from the second loop, and only some of them.
-    static func copterFireChance(loop: Int) -> Double {
-        min(0.6, 0.2 * Double(max(1, loop) - 1))
+    /// Hardly a copter shoots at first, up to the old 60%.
+    static func copterFireChance(level: Int) -> Double {
+        DifficultyCurve.value(at: level, from: 0, to: 0.6)
     }
 
-    static func craneShots(loop: Int) -> Int {
-        [1, 3, 3, 5][min(max(loop, 1), 4) - 1]
+    /// Fans stay odd, so one bullet always flies straight at the plane:
+    /// 1, then 3, then 5 for cranes; 1 up to 9 for kites (the old first loop
+    /// already fired 3).
+    static func craneShots(level: Int) -> Int {
+        1 + 2 * Int(DifficultyCurve.value(at: level, from: 0, to: 2).rounded())
     }
 
-    static func kiteShots(loop: Int) -> Int {
-        min(9, 1 + 2 * max(1, loop))
+    static func kiteShots(level: Int) -> Int {
+        1 + 2 * Int(DifficultyCurve.value(at: level, from: 0, to: 4).rounded())
     }
 
-    static func kiteInterval(loop: Int) -> Double {
-        max(0.9, 1.8 - 0.3 * Double(max(1, loop) - 1))
+    static func kiteInterval(level: Int) -> Double {
+        DifficultyCurve.value(at: level, from: 2, to: 0.9)
     }
 
-    /// Toys harden each loop, so a maxed gun still meets resistance.
-    static func hpScale(loop: Int) -> Double {
-        1 + 0.5 * Double(max(1, loop) - 1)
+    /// Toys harden with the levels, so a maxed gun still meets resistance:
+    /// softer than before at first, five times as tough at the top (the old
+    /// curve kept climbing a half every loop).
+    static func hpScale(level: Int) -> Double {
+        DifficultyCurve.value(at: level, from: 0.8, to: 5)
     }
 
-    /// Bullets speed up each loop, capped where they stay dodgeable on glass.
-    static func bulletSpeed(loop: Int) -> CGFloat {
-        min(270, 160 + 25 * CGFloat(max(1, loop) - 1))
+    /// Slower than the old 160 at first; capped where bullets stay
+    /// dodgeable on glass.
+    static func bulletSpeed(level: Int) -> CGFloat {
+        CGFloat(DifficultyCurve.value(at: level, from: 130, to: 270))
     }
 
     // MARK: - Blimp
@@ -363,8 +380,8 @@ enum RaidRules {
         hpFraction <= 0.5
     }
 
-    static func ringCount(loop: Int) -> Int {
-        min(28, 14 + 4 * (max(1, loop) - 1))
+    static func ringCount(level: Int) -> Int {
+        Int(DifficultyCurve.value(at: level, from: 10, to: 28).rounded())
     }
 
     static let fanStep: CGFloat = 0.22

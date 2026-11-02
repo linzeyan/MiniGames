@@ -171,16 +171,37 @@ struct TrainRulesTests {
         #expect(appearedAt.allSatisfy { $0 % Rules.popsicleEvery == 0 })
     }
 
-    /// Each bundle quickens the beat, down to a floor a thumb can still
-    /// steer at; it never stalls or runs backward.
-    @Test func beatQuickensToAFloor() {
-        #expect(Rules.stepInterval(canes: 0) == 0.18)
-        for canes in 1...200 {
+    /// Bundles are levels on the shared curve. Through the first forty the
+    /// train runs slower than the old opening beat (0.18 s), so a first-time
+    /// player has time to steer; it quickens gently to bundle 200, then in
+    /// steps every 25, and never stalls or runs backward.
+    @Test func beatFollowsTheSharedCurve() {
+        #expect(abs(Rules.stepInterval(canes: 0) - 0.22) < 1e-9)
+        #expect((0..<40).allSatisfy { Rules.stepInterval(canes: $0) > 0.2 })
+        for canes in 1...1000 {
             #expect(Rules.stepInterval(canes: canes) <= Rules.stepInterval(canes: canes - 1))
         }
-        #expect(Rules.stepInterval(canes: 37) > Rules.stepInterval(canes: 38))
-        #expect(Rules.stepInterval(canes: 38) == 0.085)
-        #expect(Rules.stepInterval(canes: 1000) == 0.085)
+        #expect(Rules.stepInterval(canes: 199) < Rules.stepInterval(canes: 160))
+        // Bundle 201 is level 202: flat through the step, a jump into the next.
+        #expect(Rules.stepInterval(canes: 200) == Rules.stepInterval(canes: 223))
+        #expect(Rules.stepInterval(canes: 224) < Rules.stepInterval(canes: 223))
+        // Where a field fills, about the old ceiling.
+        #expect(abs(Rules.stepInterval(canes: 299) - 0.084) < 0.002)
+        #expect(Rules.stepInterval(canes: 10_000) >= 0.05)
+    }
+
+    /// The debug opening a few hundred bundles in: that beat and score at
+    /// once, and the cars hitch on one a beat from the start.
+    @Test func aRunCanOpenBundlesIn() {
+        var board = Board(rows: 24, seed: 3, canes: 4)
+        #expect(board.interval == Rules.stepInterval(canes: 4))
+        #expect(board.score == 4 * Rules.caneScore)
+        for _ in 0..<4 {
+            board.turn(Rules.autopilot(board) ?? board.heading)
+            _ = board.step()
+        }
+        #expect(!board.isOver)
+        #expect(board.train.count >= Rules.startLength + 4)
     }
 
     /// When the train covers the field there's nowhere left for cane: the

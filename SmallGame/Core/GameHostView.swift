@@ -9,7 +9,7 @@ struct GameHostView: View {
     let makeScene: (CGSize) -> MiniGameScene
 
     @Environment(\.dismiss) private var dismiss
-    @State private var scene: MiniGameScene?
+    @State private var host = SceneHolder()
     @State private var isPaused = false
     @State private var finalScore: Int?
     @State private var isNewRecord = false
@@ -61,11 +61,11 @@ struct GameHostView: View {
     }
 
     private func hostedScene(size: CGSize) -> MiniGameScene {
-        if let scene { return scene }
+        if let scene = host.scene { return scene }
         let newScene = makeScene(size)
         newScene.scaleMode = .resizeFill
-        // The scene keeps these closures and `scene` (@State) keeps the scene:
-        // capturing `self` would close that loop and leak every scene on exit.
+        // The scene keeps these closures and `host` keeps the scene: capturing
+        // `self` would close that loop and leak every scene on exit.
         let scores = scores, game = game
         let finalScore = $finalScore, isNewRecord = $isNewRecord, textCard = $textCard
         newScene.onGameOver = { score in
@@ -75,13 +75,15 @@ struct GameHostView: View {
         newScene.onRecord = { score in scores.submit(score, for: game) }
         newScene.onShowText = { card in textCard.wrappedValue = card }
         newScene.isHeld = showInstructions
-        // Deferred: mutating @State during view update is invalid.
-        Task { @MainActor in scene = newScene }
+        // Stored at once, not deferred: a scene that shows a text card from
+        // didMove makes SwiftUI re-run body before a deferred store lands, and
+        // that pass built a second scene the hold flags never reached.
+        host.scene = newScene
         return newScene
     }
 
     private func syncHold() {
-        scene?.isHeld = showInstructions || isPaused || textCard != nil
+        host.scene?.isHeld = showInstructions || isPaused || textCard != nil
     }
 
     /// A scene's text card. Short text sits as is; long text scrolls inside
@@ -179,7 +181,7 @@ struct GameHostView: View {
             Button("game.restart") {
                 finalScore = nil
                 isNewRecord = false
-                scene?.restart()
+                host.scene?.restart()
             }
             .buttonStyle(.borderedProminent)
             .foregroundStyle(game.accentColors[1]) // dark label on the white pill
@@ -214,4 +216,10 @@ struct GameHostView: View {
             )
         }
     }
+}
+
+/// Keeps the hosted scene in a reference SwiftUI doesn't observe, so storing
+/// it while body is being computed is legal and triggers no extra update.
+private final class SceneHolder {
+    var scene: MiniGameScene?
 }

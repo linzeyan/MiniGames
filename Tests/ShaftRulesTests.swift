@@ -19,10 +19,38 @@ struct ShaftRulesTests {
     /// Speed must ramp with depth but stay capped, or the game becomes
     /// physically unplayable instead of hard.
     @Test func scrollSpeedRampsAndCaps() {
-        #expect(ShaftRules.scrollMultiplier(depth: 0) == 1.0)
-        #expect(ShaftRules.scrollMultiplier(depth: 20) == 1.05)
-        #expect(ShaftRules.scrollMultiplier(depth: 40) > ShaftRules.scrollMultiplier(depth: 20))
-        #expect(ShaftRules.scrollMultiplier(depth: 100_000) == 2.5)
+        #expect(ShaftRules.scrollMultiplier(depth: 0) == 0.8)
+        #expect(ShaftRules.scrollMultiplier(depth: 100) > ShaftRules.scrollMultiplier(depth: 50))
+        #expect(ShaftRules.scrollMultiplier(depth: 400) == 2.2)
+        #expect(ShaftRules.scrollMultiplier(depth: 100_000) == 2.2)
+    }
+
+    /// The user's rule: anyone gets through the first 40 floors. The shaft
+    /// still scrolls slower than the old opening at floor 40, and a player who
+    /// steers at nothing — landing on whatever comes next, spikes included —
+    /// never runs out of hearts on the way, on any seed.
+    @Test func aCarelessFallerSurvivesTheFirstFortyFloors() {
+        #expect(ShaftRules.scrollMultiplier(depth: 40) < 1.0)
+        let weights = ShaftRules.weights(depth: 40)
+        let spikeShare = Double(weights[.spike] ?? 0) / Double(weights.values.reduce(0, +))
+        #expect(spikeShare <= 0.1)
+        for seed in [UInt64(1), 7, 42, 2024, 987_654_321] {
+            var generator = ShaftRules.PlatformGenerator(seed: seed)
+            var hp = ShaftRules.maxHP
+            for depth in 0..<40 {
+                hp = ShaftRules.hpAfterLanding(hp, on: generator.next(depth: depth).kind)
+                #expect(hp > 0, "seed \(seed): out of hearts at floor \(depth)")
+            }
+        }
+    }
+
+    /// Past floor 200 it hardens in steps: the scroll holds for 25 floors,
+    /// then jumps, and the spikes thicken with it.
+    @Test func pastTwoHundredItClimbsInSteps() {
+        #expect(ShaftRules.scrollMultiplier(depth: 201) == ShaftRules.scrollMultiplier(depth: 224))
+        #expect(ShaftRules.scrollMultiplier(depth: 225) > ShaftRules.scrollMultiplier(depth: 224))
+        #expect(ShaftRules.weights(depth: 201) == ShaftRules.weights(depth: 224))
+        #expect((ShaftRules.weights(depth: 400)[.spike] ?? 0) > (ShaftRules.weights(depth: 200)[.spike] ?? 0))
     }
 
     /// Same seed must replay the same platform sequence (determinism is what

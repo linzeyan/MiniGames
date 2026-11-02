@@ -11,7 +11,8 @@ enum PlatformKind: CaseIterable {
 }
 
 /// Pure gameplay rules for "Down We Go" — no SpriteKit types so the whole
-/// difficulty/health model is unit-testable.
+/// difficulty/health model is unit-testable. A floor is a level on the
+/// shared `DifficultyCurve`.
 enum ShaftRules {
     // Synced with the original NS-SHAFT 1.2 life model: 12 max, spikes -4.
     static let maxHP = 12
@@ -29,27 +30,22 @@ enum ShaftRules {
         }
     }
 
-    /// +5% every 20 floors, capped at 2.5x — keeps the late game hard while
-    /// staying humanly playable.
+    /// Slower than the old 1.0x start; 2.2x at the top, between the old
+    /// curve's 2.0x at floor 400 and its 2.5x cap — still humanly playable.
     static func scrollMultiplier(depth: Int) -> Double {
-        min(2.5, 1.0 + Double(depth / 20) * 0.05)
+        DifficultyCurve.value(at: depth, from: 0.8, to: 2.2)
     }
 
-    /// Platform mix per depth. Early floors are forgiving; hazards ramp in.
+    /// Platform mix per depth. Early floors are forgiving, with fewer spikes
+    /// than the old opening; belts and crumbling platforms phase in from
+    /// nothing (rounding keeps them out of the first dozen floors), to the
+    /// old late-game mix with a few more spikes.
     static func weights(depth: Int) -> [PlatformKind: Int] {
-        var weights: [PlatformKind: Int] = [.normal: 55, .spike: 10, .spring: 10, .conveyor: 0, .fragile: 0]
-        if depth >= 10 {
-            weights[.conveyor] = 10
-            weights[.fragile] = 10
+        func weight(_ easiest: Double, _ hardest: Double) -> Int {
+            Int(DifficultyCurve.value(at: depth, from: easiest, to: hardest).rounded())
         }
-        if depth >= 30 {
-            weights[.spike] = 18
-        }
-        if depth >= 60 {
-            weights[.fragile] = 15
-            weights[.normal] = 45
-        }
-        return weights
+        return [.normal: weight(59, 45), .spike: weight(6, 20), .spring: 10,
+                .conveyor: weight(0, 10), .fragile: weight(0, 15)]
     }
 
     struct PlatformGenerator {

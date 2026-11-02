@@ -80,27 +80,51 @@ enum DefenseRules {
         Int(max(0, elapsed) / waveLength) + 1
     }
 
-    /// Later waves' bugs are tougher, so a board that holds at one strength
-    /// forever still falls eventually.
-    static func hpScale(wave: Int) -> Double {
-        1 + 0.2 * Double(max(1, wave) - 1)
+    // MARK: - Difficulty
+
+    /// An endless defense has no levels, so every five seconds held counts
+    /// as one on the shared curve (waves stay 45 s; they only mark bursts).
+    /// The first 3 min 20 s stay gentle; the steps start after 17 minutes.
+    static let secondsPerLevel: Double = 5
+
+    static func level(elapsed: Double) -> Int {
+        Int(max(0, elapsed) / secondsPerLevel) + 1
+    }
+
+    /// Seconds held when `level` begins. The scene's debug/automation hook
+    /// `-defense.level N` starts the first run here, to see the late stream
+    /// without holding out to it.
+    static func start(level: Int) -> Double {
+        Double(max(0, level - 1)) * secondsPerLevel
+    }
+
+    /// Bugs toughen with the curve, and past its end keep toughening at
+    /// the old +0.2 a wave, so a board that holds at one strength forever
+    /// still falls eventually.
+    static func hpScale(elapsed: Double) -> Double {
+        let level = level(elapsed: elapsed)
+        let beyond = 0.2 * Double(max(0, level - 400)) * secondsPerLevel / waveLength
+        return DifficultyCurve.value(at: level, from: 0.8, to: 4) + beyond
     }
 
     /// Seconds between single bugs, tightening to a floor.
     static func spawnInterval(elapsed: Double) -> Double {
-        max(1.2, 8 - 0.05 * elapsed)
+        DifficultyCurve.value(at: level(elapsed: elapsed), from: 10, to: 1.2)
     }
 
-    /// The pack that storms in as each wave after the first begins.
-    static func burstSize(wave: Int) -> Int {
-        wave <= 1 ? 0 : min(1 + wave, 10)
+    /// The pack that storms in as each wave after the first begins: a lone
+    /// bug through the gentle opening, ten at the curve's end.
+    static func burstSize(elapsed: Double) -> Int {
+        Int(DifficultyCurve.value(at: level(elapsed: elapsed), from: 1, to: 10))
     }
 
-    /// Which bug to send for a uniform roll in [0, 1): ants at first, then
-    /// fast roaches, then tanky beetles as the run goes on.
+    /// Which bug to send for a uniform roll in [0, 1): ants with the odd
+    /// fast roach at first, tanky beetles only once the ramp is well under
+    /// way (about level 100, eight minutes in).
     static func bug(roll: Double, elapsed: Double) -> Bug {
-        let beetle = min(0.25, max(0, (elapsed - 90) / 400))
-        let roach = min(0.35, max(0, (elapsed - 45) / 200))
+        let level = level(elapsed: elapsed)
+        let beetle = max(0, DifficultyCurve.value(at: level, from: -0.1, to: 0.25))
+        let roach = DifficultyCurve.value(at: level, from: 0, to: 0.35)
         if roll < beetle { return .beetle }
         if roll < beetle + roach { return .roach }
         return .ant

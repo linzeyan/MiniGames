@@ -59,49 +59,62 @@ struct SnowballRulesTests {
     }
 
     /// Difficulty must ramp monotonically, so no level is ever easier than
-    /// the one before it.
+    /// the one before it. The squad starts still and patrollers join one at
+    /// a time until every one of them is dodging — a standing target forever
+    /// would go stale.
     @Test func levelConfigRampsMonotonically() {
         let first = SnowballRules.LevelConfig(level: 1)
         #expect(first.enemyCount == 2)
-        for level in 2...80 {
+        #expect(first.movingCount == 0)
+        for level in 2...500 {
             let previous = SnowballRules.LevelConfig(level: level - 1)
             let current = SnowballRules.LevelConfig(level: level)
             #expect(current.enemyCount >= previous.enemyCount)
             #expect(current.movingCount >= previous.movingCount)
+            #expect(current.movingCount - previous.movingCount <= 1)
             #expect(current.moveSpeed >= previous.moveSpeed)
             #expect(current.throwInterval <= previous.throwInterval)
             #expect(current.errorRadius <= previous.errorRadius)
         }
-        #expect(SnowballRules.LevelConfig(level: 99).enemyCount == 5)
+        let top = SnowballRules.LevelConfig(level: 400)
+        #expect(top.enemyCount == 5)
+        #expect(top.movingCount == top.enemyCount)
     }
 
-    /// The squad starts still, then one enemy patrols, then more, until every
-    /// one of them is dodging — a standing target forever would go stale.
-    @Test func enemiesStartMovingOneAtATime() {
-        #expect(SnowballRules.LevelConfig(level: 1).movingCount == 0)
-        #expect(SnowballRules.LevelConfig(level: 3).movingCount == 1)
-        #expect(SnowballRules.LevelConfig(level: 5).movingCount == 2)
-        let late = SnowballRules.LevelConfig(level: 12)
-        #expect(late.movingCount == late.enemyCount)
+    /// The user's rule: anyone clears the first 40 levels. At level 40 the
+    /// squad is still the old level 1 or gentler — two enemies standing
+    /// still, throwing slower and wider — and every clear gives a heart back,
+    /// so a level that costs less than one is free.
+    @Test func levelFortyIsStillTheBeginnersSquad() {
+        let config = SnowballRules.LevelConfig(level: 40)
+        #expect(config.enemyCount == 2)
+        #expect(config.movingCount == 0)
+        #expect(config.throwInterval > 3)
+        #expect(config.errorRadius > 90)
+        #expect(SnowballRules.hpAfterClearing(SnowballRules.playerMaxHP - 1) == SnowballRules.playerMaxHP)
+        #expect(SnowballRules.hpAfterClearing(SnowballRules.playerMaxHP) == SnowballRules.playerMaxHP)
     }
 
-    /// Crossing a big stage has to tighten the AI further: the per-level ramp
-    /// bottoms out around level 8, and without this the game plateaus.
-    @Test func crossingAStageTightensTheFloor() {
-        let lastOfFirstStage = SnowballRules.LevelConfig(level: SnowballRules.levelsPerStage)
-        let firstOfSecondStage = SnowballRules.LevelConfig(level: SnowballRules.levelsPerStage + 1)
-        #expect(lastOfFirstStage.stage == 0)
-        #expect(firstOfSecondStage.stage == 1)
-        #expect(firstOfSecondStage.throwInterval < lastOfFirstStage.throwInterval)
-        #expect(firstOfSecondStage.errorRadius < lastOfFirstStage.errorRadius)
+    /// Past level 200 the squad hardens in steps: the same for 25 levels,
+    /// then faster and more accurate at once.
+    @Test func pastTwoHundredItClimbsInSteps() {
+        let early = SnowballRules.LevelConfig(level: 201)
+        let late = SnowballRules.LevelConfig(level: 224)
+        let next = SnowballRules.LevelConfig(level: 225)
+        #expect(early.throwInterval == late.throwInterval)
+        #expect(early.errorRadius == late.errorRadius)
+        #expect(next.throwInterval < late.throwInterval)
+        #expect(next.errorRadius < late.errorRadius)
+        #expect(next.moveSpeed > late.moveSpeed)
     }
 
     /// Harder must never become unplayable: the floors bottom out well above
     /// zero however far the player gets.
     @Test func difficultyFloorsStayPlayable() {
-        let absurd = SnowballRules.LevelConfig(level: 500)
+        let absurd = SnowballRules.LevelConfig(level: 5000)
         #expect(absurd.throwInterval >= 0.5)
         #expect(absurd.errorRadius >= 4)
-        #expect(absurd.moveSpeed <= 120)
+        #expect(absurd.moveSpeed <= 130)
+        #expect(absurd.enemyCount <= 5)
     }
 }

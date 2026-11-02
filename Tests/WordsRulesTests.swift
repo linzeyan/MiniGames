@@ -47,17 +47,19 @@ struct WordsRulesTests {
         }
     }
 
-    /// The first twenty levels use the curriculum's words only, the next
-    /// forty add SCOWL's most common; from level 61 the whole list is open.
+    /// Levels 1–114 use the curriculum's words only, the next stretch adds
+    /// SCOWL's most common; from level 250 the whole list is open.
     @Test func earlyLevelsStayWithinTheirTiers() {
         var later: Set<Int> = []
-        for level in Array(1...80) + [100, 150, 200] {
-            for slot in WordsRules.puzzle(level: level).slots {
+        for (level, puzzle, _) in CrossFillFixture.words.generated {
+            for slot in puzzle.slots {
                 let tier = WordsRules.lexicon.entry(slot.answer)?.tier ?? .max
                 #expect(tier <= Tuning.maxTier(level: level), "level \(level): \(String(slot.answer))")
-                if level > 60 { later.insert(tier) }
+                if level >= 250 { later.insert(tier) }
             }
         }
+        #expect(Tuning.maxTier(level: 114) == 1 && Tuning.maxTier(level: 115) == 2)
+        #expect(Tuning.maxTier(level: 249) == 2 && Tuning.maxTier(level: 250) == 3)
         #expect(later.contains(3))
     }
 
@@ -66,28 +68,47 @@ struct WordsRulesTests {
     /// the pins — and expect saved progress to land on different boards.
     @Test func firstLevelsArePinned() {
         let pins = [
-            "BALL-0,0 AGE|1,0 HEAD-0,2 / 1,0 2,0 1,2 2,2 / BHLGD",
-            "FINAL|1,0 WISH-0,1 CALM-0,3 / 0,1 1,1 2,1 1,3 2,3 / FLCMHN",
-            "FISH|0,0 SEEM|2,0 IDEA-0,1 / 0,1 2,1 3,1 0,2 2,2 / DSFMH"
+            "SPOT|0,0 FEEL|3,0 PAGE-0,1 / 0,1 1,1 3,1 0,2 3,2 0,3 / GFSL",
+            "ALSO|2,0 THAT|0,1 HIS-0,2 / 2,0 0,2 2,2 2,3 0,4 / IATL",
+            "DESK|3,0 TYPE-0,1 BACK-0,3 / 0,1 2,1 3,1 3,2 1,3 3,3 / CBDY"
         ]
         for (index, pin) in pins.enumerated() {
             #expect(fingerprint(WordsRules.puzzle(level: index + 1)) == pin, "level \(index + 1)")
         }
     }
 
-    /// Three short words to learn the taps; more and longer words, fewer
-    /// givens and some decoys as the levels climb, each leveling off.
-    @Test func difficultyRisesThenLevelsOff() {
-        #expect(Tuning.entries(level: 1) == 3)
-        #expect(Tuning.entries(level: 40) == 8 && Tuning.entries(level: 500) == 8)
-        #expect(Tuning.lengths(level: 10) == 3...5 && Tuning.lengths(level: 11) == 3...7)
-        #expect(Tuning.decoys(level: 19) == 0 && Tuning.decoys(level: 20) == 1)
-        #expect(Tuning.decoys(level: 40) == 2 && Tuning.decoys(level: 60) == 3 && Tuning.decoys(level: 900) == 3)
-        #expect(Tuning.givenFraction(level: 1) < 0.5 && Tuning.givenFraction(level: 50) == 0.25)
-        for level in 2...300 {
-            #expect(Tuning.entries(level: level) >= Tuning.entries(level: level - 1))
-            #expect(Tuning.givenFraction(level: level) <= Tuning.givenFraction(level: level - 1))
-            #expect(Tuning.maxTier(level: level) >= Tuning.maxTier(level: level - 1))
+    /// Levels 1–40 are for anyone: three short curriculum words, most of
+    /// their letters printed, crossings given first, no decoys in the bank —
+    /// every knob easier than the old first levels'. The full board of eight
+    /// seven-letter words, three decoys and a quarter given waits for 325.
+    @Test func firstFortyLevelsAreThreeShortWordsMostlyGiven() {
+        for level in 1...DifficultyCurve.easyUntil {
+            let spec = Tuning.spec(level: level)
+            #expect(spec.entries == 3 && spec.lengths == 3...4 && spec.maxTier == 1, "level \(level)")
+            #expect(spec.decoys == 0 && spec.givenFraction > 0.55 && spec.givesCrossingsFirst, "level \(level)")
+        }
+        for (level, puzzle, _) in CrossFillFixture.words.generated where level <= DifficultyCurve.easyUntil {
+            #expect(puzzle.bank.count <= 6, "level \(level): \(String(puzzle.bank))")
+        }
+        let top = Tuning.spec(level: 325)
+        #expect(top.entries == 8 && top.lengths == WordsRules.lengths && top.maxTier == 3 && top.decoys == 3)
+        #expect(abs(Tuning.givenFraction(level: 400) - 0.25) < 1e-9)
+    }
+
+    /// Every knob only ever gets harder, and past 200 only on the curve's
+    /// 25-level steps: a level inside a step deals like the one before it.
+    @Test func difficultyRisesThenClimbsInSteps() {
+        for level in 2...600 {
+            let spec = Tuning.spec(level: level)
+            let before = Tuning.spec(level: level - 1)
+            #expect(spec.entries >= before.entries && spec.lengths.upperBound >= before.lengths.upperBound
+                && spec.maxTier >= before.maxTier && spec.decoys >= before.decoys
+                && spec.givenFraction <= before.givenFraction, "level \(level)")
+            if level > DifficultyCurve.rampUntil, (level - DifficultyCurve.rampUntil) % 25 != 0 {
+                #expect(spec.entries == before.entries && spec.lengths == before.lengths
+                    && spec.maxTier == before.maxTier && spec.decoys == before.decoys
+                    && spec.givenFraction == before.givenFraction, "level \(level)")
+            }
         }
     }
 

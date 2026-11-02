@@ -19,6 +19,16 @@ enum GameID: String, CaseIterable, Identifiable {
     case boxes
     case words
     case idioms
+    case sudoku
+    case envelopes
+    case gomoku
+    case camp
+    case flood
+    case beetles
+    case puppets
+    case island
+    case pet
+    case quest
 
     var id: String { rawValue }
 
@@ -40,6 +50,16 @@ enum GameID: String, CaseIterable, Identifiable {
         case .boxes: LocalizedStringResource("game.boxes.name")
         case .words: LocalizedStringResource("game.words.name")
         case .idioms: LocalizedStringResource("game.idioms.name")
+        case .sudoku: LocalizedStringResource("game.sudoku.name")
+        case .envelopes: LocalizedStringResource("game.envelopes.name")
+        case .gomoku: LocalizedStringResource("game.gomoku.name")
+        case .camp: LocalizedStringResource("game.camp.name")
+        case .flood: LocalizedStringResource("game.flood.name")
+        case .beetles: LocalizedStringResource("game.beetles.name")
+        case .puppets: LocalizedStringResource("game.puppets.name")
+        case .island: LocalizedStringResource("game.island.name")
+        case .pet: LocalizedStringResource("game.pet.name")
+        case .quest: LocalizedStringResource("game.quest.name")
         }
     }
 
@@ -62,6 +82,42 @@ enum GameID: String, CaseIterable, Identifiable {
         case .boxes: "bgm_boxes"
         case .words: "bgm_words"
         case .idioms: "bgm_idioms"
+        case .sudoku: "bgm_sudoku"
+        case .envelopes: "bgm_envelopes"
+        case .gomoku: "bgm_gomoku"
+        case .camp: "bgm_camp"
+        case .flood: "bgm_flood"
+        case .beetles: "bgm_beetles"
+        case .puppets: "bgm_puppets"
+        case .island: "bgm_island"
+        case .pet: "bgm_pet"
+        case .quest: "bgm_quest"
+        }
+    }
+
+    /// The menu section the card sits in.
+    var category: GameCategory {
+        switch self {
+        case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash: .action
+        case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood: .puzzle
+        case .boxes, .gomoku, .island: .versus
+        case .camp, .beetles, .puppets, .pet, .quest: .adventure
+        }
+    }
+
+    /// The game's `SaveStore` type, if it keeps more than its record. The
+    /// save fixture tests walk this to find every type that has shipped.
+    var saveType: (any GameSave.Type)? {
+        switch self {
+        case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash,
+             .lab, .sweets, .fruit, .words, .idioms, .boxes, .envelopes, .gomoku, .flood: nil
+        case .sudoku: SudokuSave.self
+        case .camp: CampSave.self
+        case .beetles: BeetlesSave.self
+        case .puppets: PuppetsSave.self
+        case .island: IslandSave.self
+        case .pet: PetSave.self
+        case .quest: QuestSave.self
         }
     }
 
@@ -83,6 +139,33 @@ enum GameID: String, CaseIterable, Identifiable {
         case .boxes: LocalizedStringResource("instructions.boxes")
         case .words: LocalizedStringResource("instructions.words")
         case .idioms: LocalizedStringResource("instructions.idioms")
+        case .sudoku: LocalizedStringResource("instructions.sudoku")
+        case .envelopes: LocalizedStringResource("instructions.envelopes")
+        case .gomoku: LocalizedStringResource("instructions.gomoku")
+        case .camp: LocalizedStringResource("instructions.camp")
+        case .flood: LocalizedStringResource("instructions.flood")
+        case .beetles: LocalizedStringResource("instructions.beetles")
+        case .puppets: LocalizedStringResource("instructions.puppets")
+        case .island: LocalizedStringResource("instructions.island")
+        case .pet: LocalizedStringResource("instructions.pet")
+        case .quest: LocalizedStringResource("instructions.quest")
+        }
+    }
+}
+
+/// Menu sections. Declaration order is the menu's order.
+enum GameCategory: CaseIterable {
+    case action
+    case puzzle
+    case versus
+    case adventure
+
+    var titleKey: LocalizedStringResource {
+        switch self {
+        case .action: LocalizedStringResource("menu.section.action")
+        case .puzzle: LocalizedStringResource("menu.section.puzzle")
+        case .versus: LocalizedStringResource("menu.section.versus")
+        case .adventure: LocalizedStringResource("menu.section.adventure")
         }
     }
 }

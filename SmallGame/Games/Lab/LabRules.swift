@@ -7,15 +7,10 @@ import Foundation
 enum LabRules {
     /// Layers a tube holds.
     static let capacity = 4
-    /// Empty tubes dealt with every rack. Two is the classic count: one
-    /// leaves most shuffles unsolvable, three makes them trivial.
-    static let spareTubes = 2
     /// Palette size. Twelve colors is fourteen tubes, two rows of seven.
     static let maxColors = 12
-    /// The level each color count arrives at: two colors at level 1, twelve
-    /// at 41. The first steps come quickly to teach the pour; later ones
-    /// wait longer as each new color makes the rack much harder.
-    private static let colorSteps = [1, 2, 3, 4, 6, 9, 13, 18, 24, 31, 41]
+    /// The most tubes two rows of seven show.
+    static let maxTubes = 14
     /// Positions the solver may visit before giving up on a shuffle.
     static let searchLimit = 20000
 
@@ -27,8 +22,27 @@ enum LabRules {
         let to: Int
     }
 
+    /// The rack's stage on `DifficultyCurve`, 0 at level 1 to 20 at level
+    /// 400: about sixteen levels a stage through the ramp, one per step past
+    /// 200. The half-stage offset keeps a stage edge off the exact 0.05 marks
+    /// the curve steps to, where rounding could land either side.
+    private static func stage(level: Int) -> Int {
+        Int(DifficultyCurve.value(at: level, from: 0.5, to: 20.5))
+    }
+
+    /// Two colors to learn the pour; then each new color arrives with a third
+    /// spare tube, which a later stage takes away — so a stage never adds
+    /// both a color and a tighter rack at once.
     static func colors(level: Int) -> Int {
-        1 + colorSteps.filter { $0 <= level }.count
+        min(maxColors, 2 + (stage(level: level) + 1) / 2)
+    }
+
+    /// Empty tubes dealt: two is the classic count (one leaves most shuffles
+    /// unsolvable), three is the easier half of each color's stages — until
+    /// the rack runs out of room for it.
+    static func spareTubes(level: Int) -> Int {
+        let colors = colors(level: level)
+        return stage(level: level).isMultiple(of: 2) || colors + 3 > maxTubes ? 2 : 3
     }
 
     // MARK: - Pouring
@@ -147,7 +161,7 @@ enum LabRules {
         while true {
             let dealt = shuffled(layers, using: &rng)
             let rack = stride(from: 0, to: dealt.count, by: capacity).map { Array(dealt[$0..<$0 + capacity]) }
-                + Array(repeating: [], count: spareTubes)
+                + Array(repeating: [], count: spareTubes(level: level))
             if !rack.contains(where: isComplete), solve(rack) != nil {
                 return rack
             }

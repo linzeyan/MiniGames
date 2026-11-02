@@ -21,15 +21,15 @@ final class DashScene: MiniGameScene {
         static let demoLead = 0.22
     }
 
-    private lazy var track = DashTrack(size: size, seed: UInt64.random(in: 1...UInt64.max))
+    private lazy var track = DashTrack(size: size, seed: UInt64.random(in: 1...UInt64.max), start: distance)
     private lazy var hud = DashHUD(size: size)
     private lazy var runnerNode = DashRunnerNode(height: T.runnerMeters * track.projection.pointsPerMeter)
 
     private var runner = DashRules.Runner()
     private var gap = DashRules.Gap()
-    private var elapsed = 0.0
-    private var distance = 0.0
-    private var runSpeed = DashRules.startSpeed
+    private lazy var elapsed = DashScene.startTime
+    private lazy var distance = DashRules.distance(at: elapsed)
+    private lazy var runSpeed = DashRules.speed(at: elapsed)
     private var stride = 0.0
     private var itemsTaken = 0
     private var catches = 0
@@ -46,6 +46,11 @@ final class DashScene: MiniGameScene {
     // Debug/automation hook: `simctl launch ... -dash.demo YES` lets a bot
     // run — without touch input, the only way to watch a run on a simulator.
     private let isDemo = UserDefaults.standard.bool(forKey: "dash.demo")
+    // Debug/automation hook: `-dash.level 300` starts the run 300 levels in,
+    // to see the late game.
+    private static var startTime: Double {
+        Double(max(1, UserDefaults.standard.integer(forKey: "dash.level")) - 1) * DashRules.secondsPerLevel
+    }
 
     private var score: Int {
         DashRules.score(meters: distance, items: itemsTaken, catches: catches)
@@ -59,12 +64,12 @@ final class DashScene: MiniGameScene {
     override func restart() {
         removeAllChildren()
         removeAllActions()
-        track = DashTrack(size: size, seed: UInt64.random(in: 1...UInt64.max))
         runner = DashRules.Runner()
         gap = DashRules.Gap()
-        elapsed = 0
-        distance = 0
-        runSpeed = DashRules.startSpeed
+        elapsed = Self.startTime
+        distance = DashRules.distance(at: elapsed)
+        runSpeed = DashRules.speed(at: elapsed)
+        track = DashTrack(size: size, seed: UInt64.random(in: 1...UInt64.max), start: distance)
         stride = 0
         itemsTaken = 0
         catches = 0
@@ -85,7 +90,7 @@ final class DashScene: MiniGameScene {
         runnerNode.zPosition = 100 // the runner's own depth among the track's things
         track.addChild(runnerNode)
         addChild(hud)
-        track.update(distance: 0, dt: 0, gap: gap.value)
+        track.update(distance: distance, dt: 0, gap: gap.value)
         showRunner()
         hud.show(score: 0, gap: gap.value)
     }
@@ -133,7 +138,7 @@ final class DashScene: MiniGameScene {
     private func checkTrips() {
         for node in track.obstacles where !node.isKnocked {
             guard DashRules.trips(node.kind, lane: node.lane, ahead: node.mark - distance, runner: runner),
-                  gap.trip() else { continue }
+                  gap.trip(at: DashRules.level(at: elapsed)) else { continue }
             track.knock(node)
             shake()
             Haptics.impact(.heavy)
@@ -149,6 +154,7 @@ final class DashScene: MiniGameScene {
         for node in track.items where !node.isTaken {
             guard DashRules.picksUp(node.item, ahead: node.mark - distance, runner: runner) else { continue }
             itemsTaken += 1
+            gap.pickUp()
             // No haptic: pickups come five at a time, too often to buzz for.
             AudioManager.shared.play("sfx_clink")
             track.take(node, to: hud.scorePoint)

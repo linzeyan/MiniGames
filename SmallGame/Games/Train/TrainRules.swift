@@ -28,10 +28,13 @@ enum TrainRules {
 
     static let directions: [Direction] = [.up, .down, .left, .right]
 
-    /// Seconds per cell: 0.18 to start, 0.0025 quicker per bundle, floored
-    /// at 0.085 from the 38th — 5.6 cells a second up to 11.8.
+    /// Seconds per cell. Bundles are this game's levels on the shared curve
+    /// (the one being chased is level `canes + 1`): 0.22 to start, slower
+    /// than the old 0.18 opening, and barely quicker by the fortieth. The
+    /// 13-column field holds about 300 cars before it fills, so 400 is set
+    /// past reach at 0.05 to bring 300 to the old ceiling, 0.085.
     static func stepInterval(canes: Int) -> Double {
-        max(0.085, 0.18 - 0.0025 * Double(canes))
+        DifficultyCurve.value(at: canes + 1, from: 0.22, to: 0.05)
     }
 
     static func opposite(_ direction: Direction) -> Direction {
@@ -89,12 +92,18 @@ enum TrainRules {
         private var growth = 0
         private var rng: SeededRandom
 
-        /// A fresh run: the engine and its cars at the bottom middle, heading up.
-        init(columns: Int = TrainRules.columns, rows: Int, seed: UInt64) {
+        /// A fresh run: the engine and its cars at the bottom middle, heading
+        /// up. `canes` above 0 opens as if that many bundles in — their beat
+        /// and score, their cars hitching on over the first beats — for the
+        /// `-train.canes` debug hook.
+        init(columns: Int = TrainRules.columns, rows: Int, seed: UInt64, canes: Int = 0) {
             let head = Cell(x: columns / 2, y: TrainRules.startLength)
             self.init(columns: columns, rows: rows,
                       train: (0..<TrainRules.startLength).map { Cell(x: head.x, y: head.y - $0) },
                       heading: .up, seed: seed)
+            self.canes = canes
+            score = canes * TrainRules.caneScore
+            growth = canes
         }
 
         /// A train already under way. The cane goes where given, else on a

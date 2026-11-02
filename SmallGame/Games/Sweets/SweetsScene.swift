@@ -4,7 +4,7 @@ import SpriteKit
 /// Crush Saga. Drag a sweet onto its neighbor (or tap one, then the other)
 /// to line up three of a kind. Four in a line makes a stripe, an L or T a
 /// wrapped sweet, five a color bomb; swap two specials together to combo.
-/// Twenty moves to start, ten more at each score goal; the run ends when
+/// Thirty moves to start, more at each score goal; the run ends when
 /// they're spent and the board has settled.
 ///
 /// The rules hand back a whole move as a step script; the tray plays it
@@ -27,7 +27,7 @@ final class SweetsScene: MiniGameScene {
         static let endDelay: TimeInterval = 1.4
     }
 
-    private var game = Rules.Game(seed: UInt64.random(in: 1...UInt64.max))
+    private var game = SweetsScene.newGame()
     private lazy var tray = makeTray()
     private lazy var hud = SweetsHUD(size: size)
     private let selection = SKShapeNode()
@@ -49,6 +49,13 @@ final class SweetsScene: MiniGameScene {
     // hint move every 1.5 s — without touch input, the only way to watch
     // cascades and specials on a simulator.
     private let isDemo = UserDefaults.standard.bool(forKey: "sweets.demo")
+
+    // `-sweets.level 250` opens a run that many moves in, for the later
+    // kinds of sweet without playing up to them.
+    private static func newGame() -> Rules.Game {
+        Rules.Game(seed: UInt64.random(in: 1...UInt64.max),
+                   level: max(1, UserDefaults.standard.integer(forKey: "sweets.level")))
+    }
 
     private var isReady: Bool { !isHeld && !isPlaying && !gameEnded }
 
@@ -80,7 +87,7 @@ final class SweetsScene: MiniGameScene {
 
     override func restart() {
         removeAction(forKey: "end")
-        game = Rules.Game(seed: UInt64.random(in: 1...UInt64.max))
+        game = Self.newGame()
         gameEnded = false
         isPlaying = false
         deal()
@@ -98,7 +105,7 @@ final class SweetsScene: MiniGameScene {
         let reached = Rules.goalsReached(score: shownScore)
         // Moves a goal later in this move's script buys aren't shown until
         // the score that reaches it is.
-        let unseen = Rules.bonusMoves * (Rules.goalsReached(score: game.score) - reached)
+        let unseen = revealedBonus * (Rules.goalsReached(score: game.score) - reached)
         let last = reached == 0 ? 0 : Rules.goal(reached)
         let next = Rules.goal(reached + 1)
         hud.show(score: shownScore, moves: game.moves - unseen, goal: next,
@@ -166,7 +173,7 @@ final class SweetsScene: MiniGameScene {
         if gained > 0 {
             Haptics.notify(.success)
             AudioManager.shared.play("sfx_frenzy")
-            addChild(SweetsStyle.banner(String(localized: "sweets.bonus \(gained * Rules.bonusMoves)"),
+            addChild(SweetsStyle.banner(String(localized: "sweets.bonus \(gained * revealedBonus)"),
                                         at: CGPoint(x: size.width / 2, y: tray.frameRect.maxY + 70),
                                         duration: 1.2, color: SweetsStyle.goalColor))
         }
@@ -183,6 +190,12 @@ final class SweetsScene: MiniGameScene {
         addChild(SweetsStyle.banner(String(localized: key),
                                     at: CGPoint(x: size.width / 2, y: tray.frameRect.maxY + 26), duration: 0.6,
                                     color: UIColor(red: 1, green: 0.88, blue: 0.45, alpha: 1), fontSize: 24))
+    }
+
+    /// Moves a goal buys in the move playing out: `game.play` has already
+    /// counted that move, so it's the level of the last one played.
+    private var revealedBonus: Int {
+        Rules.bonusMoves(level: game.played)
     }
 
     private var boardMiddle: CGPoint {

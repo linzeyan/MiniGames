@@ -134,11 +134,140 @@ BACKDROPS = {
                    "soft cream palette with muted green accents, wide empty blank grid paper in the middle, the "
                    "pages completely blank with nothing written, no writing, no letters, no numbers, "
                    f"{FLAT}, {TAIL}")),
+    # Lucky Doubles draws its own board of envelopes over the middle; this is
+    # the New Year table around it. Couplets and blessings would bring fake
+    # Han characters, so the props are ones that carry no writing.
+    "bg_envelopes": (768, 1664, 1,
+                     ("portrait, top-down view of a square wooden Eight Immortals table at Lunar New Year, "
+                      "covered with a plain bright red tablecloth, a round red lacquer candy box, a few "
+                      "mandarin oranges with green leaves and small heaps of melon seeds near the left, right, "
+                      "top and bottom edges, warm festive red and gold palette, wide empty plain red "
+                      "tablecloth in the middle, nothing written anywhere, no writing, no characters, no "
+                      f"letters, no numbers, {FLAT}, {TAIL}")),
+    # Number Place draws its own worksheet and grid over the middle; this is
+    # the desk and the clipboard around it. Any digit the model painted would
+    # read as part of the puzzle, so the board is asked for empty.
+    "bg_sudoku": (768, 1664, 1,
+                  ("portrait, top-down view of a wooden school desk during math class, a large plain light brown "
+                   "hardboard clipboard lying flat in the middle with a silver metal clip at its top edge, the "
+                   "clipboard completely empty with no paper on it, a red ballpoint pen and a white rectangular "
+                   "eraser near the bottom edge, a few pencils and a plastic ruler along the left and right edges, "
+                   "warm honey wood and soft beige palette, nothing written anywhere, no writing, no letters, no "
+                   f"numbers, no grid, {FLAT}, {TAIL}")),
+    # Five in a Row draws its own wooden board over the middle (the grid has
+    # to line up with the stones); this is the temple square around it. A
+    # temple invites a name board and couplets, so writing is ruled out by
+    # name.
+    "bg_gomoku": (768, 1664, 4,
+                  ("portrait, top-down view of a big round grey granite stone table in the cool shade of an old banyan "
+                   "tree in a Taiwanese temple square, dappled sunlight and soft leaf shadows on the stone, a small "
+                   "clay teapot, two tiny tea cups and a round palm leaf fan near the top edge of the table, round "
+                   "stone stools at the bottom edge, red lacquered temple pillars and grey roof tiles along the far "
+                   "left and right edges, hanging banyan aerial roots along the very top edge, muted green, warm "
+                   "grey and temple red palette, wide empty plain stone table top in the middle, no plaques, no "
+                   "signs, no couplets, no calligraphy, no writing, no letters, no characters, "
+                   f"{FLAT}, {TAIL}")),
+    # Island Tycoon draws its own 8x8 ring of tiles over the middle; around
+    # it is open coastal water seen from above, so the board reads as the
+    # island. A coast invites harbor signs and boat names: writing is ruled
+    # out by name.
+    "bg_island": (768, 1664, 1,
+                  ("portrait, top-down aerial view of calm clear turquoise sea off a Taiwanese coast, soft white "
+                   "wave foam lines, a strip of pale sandy beach and dark rocks along the far left and right "
+                   "edges, two tiny fishing boats and a small white lighthouse near the top edge, a few small "
+                   "clouds casting soft shadows near the bottom edge, muted teal, sea blue and warm sand palette, "
+                   "wide empty plain calm water in the middle, no signs, no buoys with numbers, no writing, no "
+                   f"letters, no characters, {FLAT}, {TAIL}")),
+
+    # Scout Camp's ground and stream are textures, not backdrops: the scene
+    # repeats them across a 40x40 map under a scrolling camera, so both are
+    # made seamless both ways (TILES_2D) and asked for even, objectless.
+    "bg_camp": (768, 768, 1,
+                ("top-down view straight down onto a soft meadow lawn, short even green grass with gentle "
+                 "lighter and darker patches, a few tiny clover leaves and tiny white flowers scattered evenly, "
+                 "uniform all over like a repeating ground texture, no paths, no stones, no trees, no objects, "
+                 f"{FLAT}, {TAIL}")),
+    "bg_camp_water": (768, 768, 1,
+                      ("top-down view straight down onto the water surface of a shallow clear mountain stream, "
+                       "even teal blue water with soft wavy ripples and small pale light glints, uniform all over "
+                       "like a repeating water texture, no banks, no stones, no plants, no objects, "
+                       f"{FLAT}, {TAIL}")),
+    # Typhoon Escape: the floor the kid is on, behind a board of tiles —
+    # living room, bedroom, rooftop shack, then round again. The storm is at
+    # the window along the top; the wall the board covers is left plain.
+    "bg_flood_1f": (768, 1664, 1,
+                    ("portrait, inside a Taiwanese apartment living room at night during a typhoon, a wide window "
+                     "along the upper part with heavy slanting rain, dark storm clouds and palm trees bending in "
+                     "the wind outside, a wooden sofa and a small tea table along the very bottom edge, a boxy old "
+                     "television on a low cabinet at the far left edge, a standing lamp glowing warm at the far "
+                     "right edge, deep navy blue and warm amber palette, wide empty plain wall in the middle, no "
+                     f"calendar, no posters, no writing, {FLAT}, {TAIL}")),
+    "bg_flood_2f": (768, 1664, 1,
+                    ("portrait, inside a Taiwanese child's bedroom at night during a typhoon, a window along the "
+                     "upper part with heavy slanting rain and flashes of lightning in dark storm clouds, a wooden "
+                     "bunk bed at the far left edge, a wardrobe at the far right edge, a small desk lamp glowing "
+                     "warm, a rug along the very bottom edge, deep indigo and soft warm yellow palette, wide empty "
+                     f"plain wall in the middle, no posters, no writing, {FLAT}, {TAIL}")),
+    "bg_flood_roof": (768, 1664, 1,
+                      ("portrait, inside a Taiwanese rooftop sheet metal shack at night during a typhoon, ribbed "
+                       "corrugated metal walls, a small window along the upper part with heavy slanting rain and a "
+                       "dark stormy sky, a round steel water tank seen through the window, a few potted plants and "
+                       "folded plastic stools along the very bottom edge, a bare light bulb hanging at the top "
+                       "glowing warm, slate grey blue and rusty orange palette, wide empty plain metal wall in the "
+                       f"middle, no signs, no writing, {FLAT}, {TAIL}")),
+    # Beetle Brigade's beetles climb this trunk and the scene scrolls it as
+    # they go, so it's cross-faded into a vertical tile like the paddies.
+    "bg_beetles": (768, 1664, 4,
+                   ("portrait, extreme close-up of rough tree bark filling the entire frame edge to edge, the trunk "
+                    "of a huge old camphor tree seen so close that neither side of the trunk is visible, warm brown "
+                    "bark with long deep vertical grooves and ridges running straight from top to bottom, small "
+                    "patches of soft green moss and pale lichen, warm dappled summer sunlight and soft leaf shadows, "
+                    f"no sky, no ground, no branches, no leaves, no insects, no bugs, {FLAT}, {TAIL}")),
+    # Puppet Stage plays every screen on this stage: the cards and puppets
+    # stand on its empty floor. A temple stage invites a name board and
+    # couplets on its pillars, so writing is ruled out by name.
+    "bg_puppets": (768, 1664, 1,
+                   ("portrait, front view of an ornate Taiwanese temple square glove puppet theater stage at night, "
+                    "tall red lacquered pillars along the left and right edges, a carved gold wooden frame along "
+                    "the top edge, heavy deep red velvet curtains drawn to both sides, a wide empty dark wooden "
+                    "stage in the middle, warm lantern glow, curved temple roof tiles and hanging red lanterns "
+                    "above the stage, deep red, gold and dark brown palette, no puppets, no plaques, no signboard, "
+                    "no couplets, no calligraphy, no writing, no letters, no characters, "
+                    f"{FLAT}, {TAIL}")),
 }
+
+# After-School Quest: one area every ten stages, eight in turn. One skeleton
+# keeps them a set: night, cozy rather than scary, and an empty stretch of
+# floor across the middle where the heroes meet the spirits, seen at a
+# child's eye level. Boards and signs invite writing, so it's ruled out.
+QUEST_AREA = ("portrait, at a Taiwanese elementary school at night, cute and cozy, not scary, {}, soft "
+              "moonlight, a wide empty stretch of floor across the middle of the picture, seen straight on at a "
+              "child's eye level, deep blue and purple night palette with warm accents, nothing written anywhere, "
+              f"no writing on boards or signs, no letters, {FLAT}, {TAIL}")
+BACKDROPS.update({name: (768, 1664, 1, QUEST_AREA.format(text)) for name, text in {
+    "bg_quest_classroom": ("a classroom with small wooden desks and chairs pushed against the back wall, a big "
+                           "empty green chalkboard, tall windows with moonlight"),
+    "bg_quest_corridor": ("a long school corridor with a row of classroom doors and windows along the back wall, "
+                          "a stairway at the far end, potted plants"),
+    "bg_quest_science": ("a science classroom with lab benches, glass beakers and a small globe on shelves along "
+                         "the back wall"),
+    "bg_quest_music": ("a music classroom with an upright piano in a corner, music stands, drums and xylophones "
+                       "along the back wall"),
+    "bg_quest_library": "a school library with tall shelves of colorful books along the back wall, reading tables",
+    "bg_quest_playground": ("outdoors, a school sports field with a red running track across the middle, the "
+                            "school building and a big banyan tree behind, a full moon and stars"),
+    "bg_quest_stage": ("outdoors, a school assembly platform with a flagpole and a small roof at the back, the "
+                       "open schoolyard in front, a full moon"),
+    "bg_quest_rooftop": ("outdoors on a school rooftop, a low railing along the back, a round water tower, city "
+                         "lights and a starry sky beyond"),
+}.items()})
 
 # Scrolling backdrops, and the rows cross-faded to make them repeat.
 TILES = {"bg_raid"}
+TILES.add("bg_beetles")
 BLEND = 256
+# Repeated in both directions: cross-faded down the rows, then down the columns.
+TILES_2D = {"bg_camp", "bg_camp_water"}
 
 
 def tile_vertically(image):
@@ -161,7 +290,31 @@ def generate(name, width, height, seed, prompt):
         image = Image.open(png).convert("RGB")
         if name in TILES:
             image = tile_vertically(image)
+        if name in TILES_2D:
+            flip = Image.Transpose.TRANSPOSE
+            image = tile_vertically(tile_vertically(image).transpose(flip)).transpose(flip)
         image.save(os.path.join(OUT, f"{name}.jpg"), quality=85)
+
+
+# Capsule Pals: the pet lives on the floor of a child's room (status card
+# above, buttons below, so the middle band stays bare floor and wall), and
+# fights on a temple-square stage. Posters, calendars and banners invite
+# writing, so it's ruled out by name.
+BACKDROPS.update({
+    "bg_pet": (768, 1664, 1,
+               ("portrait, a cozy corner of a Taiwanese child's bedroom in the daytime, a light warm wooden floor "
+                "filling the lower half, a pale mint and cream wall, a window with light curtains in the upper "
+                "left showing green mountains far away, a small potted plant and a few toy blocks along the very "
+                "bottom edge, a wide empty floor in the middle, no posters, no calendar, no books, no writing, "
+                f"{FLAT}, {TAIL}")),
+    "bg_pet_arena": (768, 1664, 3,
+                     ("portrait, a festive Taiwanese temple square at dusk, only the curved swallowtail roof "
+                      "ridges of a temple with colorful dragon figurines peeking out behind tall leafy trees in "
+                      "the upper third, rows of red lanterns strung across the sky, a big square wooden fighting "
+                      "stage with red ropes filling the lower half, its wide flat floor empty, warm orange and "
+                      "purple sky, no doors, no gate, no people, no banners, no plaques, no signboard, no "
+                      f"couplets, no writing, no letters, {FLAT}, {TAIL}")),
+})
 
 
 if __name__ == "__main__":

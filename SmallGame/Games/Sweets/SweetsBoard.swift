@@ -9,26 +9,31 @@ extension SweetsRules {
         let rows: Int
         private(set) var grid: [Sweet?]
         var rng: SeededRandom
+        /// Deals and refills draw kinds `0..<kinds`. The game raises it as
+        /// the run goes on; sweets already on the board stay what they are.
+        var kinds: Int
         /// Shuffles tried before giving up and dealing fresh sweets; only a
         /// board lopsided far past anything refills produce gets there.
         static let shuffleAttempts = 500
 
         /// A fresh 8×8 deal: no line made yet, at least one move.
-        init(seed: UInt64) {
+        init(seed: UInt64, kinds: Int = SweetsRules.kinds(level: 1)) {
             columns = SweetsRules.columns
             rows = SweetsRules.rows
             grid = []
             rng = SeededRandom(seed: seed)
+            self.kinds = kinds
             deal()
         }
 
         /// A given layout, `sweets` listed bottom row first (tests).
-        init(columns: Int, rows: Int, sweets: [Sweet], seed: UInt64) {
+        init(columns: Int, rows: Int, sweets: [Sweet], seed: UInt64, kinds: Int = SweetsRules.kinds) {
             precondition(sweets.count == columns * rows, "layout must fill the board")
             self.columns = columns
             self.rows = rows
             grid = sweets
             rng = SeededRandom(seed: seed)
+            self.kinds = kinds
         }
 
         subscript(cell: Cell) -> Sweet? {
@@ -52,7 +57,7 @@ extension SweetsRules {
 
         /// A refill's kind, drawn from the board's own RNG.
         mutating func nextKind() -> Int {
-            Int(rng.next() % UInt64(SweetsRules.kinds))
+            Int(rng.next() % UInt64(kinds))
         }
 
         // MARK: - Matching
@@ -190,7 +195,7 @@ extension SweetsRules {
                 grid = Array(repeating: nil, count: columns * rows)
                 for cell in cells {
                     let banned = bannedKinds(at: cell)
-                    let allowed = (0..<SweetsRules.kinds).filter { !banned.contains($0) }
+                    let allowed = (0..<kinds).filter { !banned.contains($0) }
                     self[cell] = .plain(allowed[Int(rng.next() % UInt64(allowed.count))])
                 }
             } while validSwaps().isEmpty

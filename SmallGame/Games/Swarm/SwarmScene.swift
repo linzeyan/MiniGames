@@ -41,7 +41,7 @@ final class SwarmScene: MiniGameScene {
     private var offerLayer: SKNode?
     private var squashed = 0
 
-    private var elapsed: TimeInterval = 0
+    private var elapsed = SwarmRules.start(level: UserDefaults.standard.integer(forKey: "swarm.level"))
     private var lastUpdate: TimeInterval = 0
     private var nextSpawn: TimeInterval = 1
     private var nextVolley: TimeInterval = 0
@@ -167,7 +167,7 @@ final class SwarmScene: MiniGameScene {
             let dx = player.position.x + bug.aim.dx * pull - bug.position.x
             let dy = player.position.y + bug.aim.dy * pull - bug.position.y
             let distance = max(1, (dx * dx + dy * dy).squareRoot())
-            let step = min(distance, bug.kind.speed * dt)
+            let step = min(distance, bug.kind.speed * SwarmRules.paceScale(elapsed: elapsed) * dt)
             bug.position.x += dx / distance * step
             bug.position.y += dy / distance * step
             bug.xScale = dx < 0 ? -1 : 1
@@ -233,7 +233,7 @@ final class SwarmScene: MiniGameScene {
     private func showOffers() {
         Haptics.notify(.success)
         AudioManager.shared.play("sfx_frenzy")
-        let upgrades = SwarmRules.offers(levels: levels, sneakers: sneakers, using: &rng)
+        let upgrades = SwarmRules.offers(levels: levels, sneakers: sneakers, elapsed: elapsed, using: &rng)
         let (layer, cards) = SwarmStyle.offerLayer(upgrades, levels: levels, size: size)
         addChild(layer)
         offerLayer = layer

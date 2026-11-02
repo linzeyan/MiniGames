@@ -75,7 +75,7 @@ struct IdiomsRulesTests {
         #expect(IdiomsRules.record(Array("病急亂投醫"))?.source == .revised)
     }
 
-    /// Four-character idioms only until level 30; from there a board may
+    /// Four-character idioms only until level 115; from there a board may
     /// hold one long entry — never two — and some boards do.
     @Test func longEntriesWaitThenComeOneAtATime() {
         var longBoards = 0
@@ -88,7 +88,7 @@ struct IdiomsRulesTests {
     }
 
     /// Only main idioms and sayings reach a board — never a variant form —
-    /// and the sayings, all long, only from level 30. Each answer dealt has
+    /// and the sayings, all long, only from level 115. Each answer dealt has
     /// its definition to show.
     @Test func onlyMainIdiomsAndSayingsAreDealt() {
         var tiers: Set<Int> = []
@@ -109,27 +109,45 @@ struct IdiomsRulesTests {
     /// the pins — and expect saved progress to land on different boards.
     @Test func firstLevelsArePinned() {
         let pins = [
-            "順手牽羊-1,0 手舞足蹈|2,0 循規蹈矩-0,3 / 2,0 3,0 4,0 1,3 2,3 / 矩足循舞順",
-            "杳如黃鶴|0,0 如膠似漆-0,1 鶴立雞群-0,3 / 0,1 3,1 0,2 0,3 1,3 / 膠杳似群雞",
-            "守望相助-0,0 望梅止渴|1,0 臨渴掘井-0,3 / 0,0 1,0 1,3 2,3 3,3 / 止梅助臨相"
+            "順手牽羊-1,0 手舞足蹈|2,0 循規蹈矩-0,3 / 2,0 3,0 4,0 2,1 1,3 2,3 / 矩順循足",
+            "杳如黃鶴|0,0 如膠似漆-0,1 鶴立雞群-0,3 / 0,1 1,1 3,1 0,2 0,3 1,3 / 雞似群杳",
+            "守望相助-0,0 望梅止渴|1,0 臨渴掘井-0,3 / 0,0 1,0 2,0 1,3 2,3 3,3 / 臨梅止助"
         ]
         for (index, pin) in pins.enumerated() {
             #expect(fingerprint(IdiomsRules.puzzle(level: index + 1)) == pin, "level \(index + 1)")
         }
     }
 
-    /// Three idioms to learn the taps; more idioms, fewer givens and some
-    /// decoys as the levels climb, each leveling off.
-    @Test func difficultyRisesThenLevelsOff() {
-        #expect(Tuning.entries(level: 1) == 3)
-        #expect(Tuning.entries(level: 50) == 8 && Tuning.entries(level: 500) == 8)
-        #expect(Tuning.lengths(level: 29) == 4...4 && Tuning.lengths(level: 30) == 3...9)
-        #expect(Tuning.decoys(level: 14) == 0 && Tuning.decoys(level: 15) == 1)
-        #expect(Tuning.decoys(level: 60) == 4 && Tuning.decoys(level: 900) == 4)
-        #expect(Tuning.givenFraction(level: 1) < 0.5 && Tuning.givenFraction(level: 60) == 0.3)
-        for level in 2...300 {
-            #expect(Tuning.entries(level: level) >= Tuning.entries(level: level - 1))
-            #expect(Tuning.givenFraction(level: level) <= Tuning.givenFraction(level: level - 1))
+    /// Levels 1–40 are for anyone: three four-character idioms, most of
+    /// their characters printed, crossings given first, no decoys in the
+    /// bank — every knob easier than the old first levels'. Eight idioms
+    /// wait for 325, four decoys and 30% given for 350 and up.
+    @Test func firstFortyLevelsAreThreeIdiomsMostlyGiven() {
+        for level in 1...DifficultyCurve.easyUntil {
+            let spec = Tuning.spec(level: level)
+            #expect(spec.entries == 3 && spec.lengths == 4...4, "level \(level)")
+            #expect(spec.decoys == 0 && spec.givenFraction > 0.55 && spec.givesCrossingsFirst, "level \(level)")
+        }
+        for (level, puzzle, _) in CrossFillFixture.idioms.generated where level <= DifficultyCurve.easyUntil {
+            #expect(puzzle.bank.count <= 6, "level \(level): \(String(puzzle.bank))")
+        }
+        #expect(Tuning.entries(level: 325) == 8 && Tuning.decoys(level: 350) == 4)
+        #expect(Tuning.lengths(level: 114) == 4...4 && Tuning.lengths(level: 115) == 3...9)
+        #expect(abs(Tuning.givenFraction(level: 400) - 0.3) < 1e-9)
+    }
+
+    /// Every knob only ever gets harder, and past 200 only on the curve's
+    /// 25-level steps: a level inside a step deals like the one before it.
+    @Test func difficultyRisesThenClimbsInSteps() {
+        for level in 2...600 {
+            let spec = Tuning.spec(level: level)
+            let before = Tuning.spec(level: level - 1)
+            #expect(spec.entries >= before.entries && spec.lengths.upperBound >= before.lengths.upperBound
+                && spec.decoys >= before.decoys && spec.givenFraction <= before.givenFraction, "level \(level)")
+            if level > DifficultyCurve.rampUntil, (level - DifficultyCurve.rampUntil) % 25 != 0 {
+                #expect(spec.entries == before.entries && spec.lengths == before.lengths
+                    && spec.decoys == before.decoys && spec.givenFraction == before.givenFraction, "level \(level)")
+            }
         }
     }
 

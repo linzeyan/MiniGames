@@ -140,8 +140,8 @@ final class BoxesPage: SKNode {
 /// gets their half circled in their pen.
 final class BoxesHUD: SKNode {
     private let halves = [SKShapeNode(), SKShapeNode()]
-    private let scores = [BoxesStyle.label(size: 24), BoxesStyle.label(size: 24)]
-    private let names = [BoxesStyle.label(size: 14), BoxesStyle.label(size: 14)]
+    private let scores = [BoxesStyle.versus.label(size: 24), BoxesStyle.versus.label(size: 24)]
+    private let names = [BoxesStyle.versus.label(size: 14), BoxesStyle.versus.label(size: 14)]
     private let marks: [SKShapeNode]
     /// Width a name may take between its mark and a two-digit score.
     private let nameRoom: CGFloat
@@ -154,10 +154,10 @@ final class BoxesHUD: SKNode {
         marks = [BoxesStyle.mark(.circle, size: 9, progress: 1), BoxesStyle.mark(.cross, size: 7, progress: 1)]
         nameRoom = pillWidth / 2 - 102
         super.init()
-        let pill = BoxesStyle.card(CGRect(x: left, y: centerY - 26, width: pillWidth, height: 52))
+        let pill = BoxesStyle.versus.card(CGRect(x: left, y: centerY - 26, width: pillWidth, height: 52))
         pill.zPosition = 20
         addChild(pill)
-        let colon = BoxesStyle.label(size: 22)
+        let colon = BoxesStyle.versus.label(size: 22)
         colon.text = ":"
         colon.position = CGPoint(x: middle, y: centerY + 1)
         let half = pillWidth / 2 - 14
@@ -210,7 +210,7 @@ final class BoxesHUD: SKNode {
     }
 }
 
-/// Pens, paper and the paper-label HUD pieces.
+/// Pens and paper; the paper-label pieces are `versus`, in BoxesCards.
 enum BoxesStyle {
     static let lineWidth: CGFloat = 5
     static let ink = UIColor(red: 0.2, green: 0.2, blue: 0.25, alpha: 1)
@@ -294,44 +294,5 @@ enum BoxesStyle {
         return .customAction(withDuration: duration) { node, elapsed in
             (node as? SKShapeNode)?.path = markPath(player, size: size, progress: min(1, elapsed / duration))
         }
-    }
-
-    /// A paper label: cream card with a soft shadow, for the HUD, the
-    /// opponent cards and the result.
-    static func card(_ rect: CGRect, cornerRadius: CGFloat? = nil) -> SKShapeNode {
-        let radius = cornerRadius ?? rect.height / 2
-        let card = SKShapeNode(rect: rect, cornerRadius: radius)
-        card.fillColor = paperColor
-        card.strokeColor = UIColor(white: 0, alpha: 0.12)
-        card.lineWidth = 1
-        let shadow = SKShapeNode(rect: rect.offsetBy(dx: 0, dy: -3), cornerRadius: radius)
-        shadow.fillColor = UIColor(white: 0, alpha: 0.22)
-        shadow.strokeColor = .clear
-        shadow.zPosition = -1
-        card.addChild(shadow)
-        return card
-    }
-
-    static func label(size: CGFloat, color: UIColor = ink) -> SKLabelNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.fontSize = size
-        label.fontColor = color
-        label.verticalAlignmentMode = .center
-        return label
-    }
-
-    /// A pill button: red-pen filled for the main action, paper otherwise.
-    static func button(_ text: String, in rect: CGRect, isPrimary: Bool) -> SKShapeNode {
-        let button = card(rect)
-        if isPrimary {
-            button.fillColor = red
-            button.strokeColor = .clear
-        }
-        let caption = label(size: 18, color: isPrimary ? .white : ink)
-        caption.text = text
-        caption.position = CGPoint(x: rect.midX, y: rect.midY)
-        button.addChild(caption)
-        button.zPosition = 20
-        return button
     }
 }

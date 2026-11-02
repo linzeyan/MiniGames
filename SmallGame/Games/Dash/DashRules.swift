@@ -1,8 +1,9 @@
 import CoreGraphics
 
 /// Pure rules for "Trash Truck Dash", a three-lane runner seen from behind:
-/// the pace, the runner's moves with their one-swipe buffer (`Runner`, in
-/// DashRunner.swift), the obstacle rows and their reachability guarantee,
+/// the pace and how hard each level deals (DashPace.swift), the runner's
+/// moves with their one-swipe buffer (`Runner`, in DashRunner.swift), the
+/// obstacle rows and their reachability guarantee,
 /// tripping, the gap to the garbage truck that stands in for lives, scoring,
 /// and the pseudo-3D projection.
 ///
@@ -11,33 +12,6 @@ import CoreGraphics
 /// Every number here is a paper estimate, to be tuned on a device.
 enum DashRules {
     static let lanes = -1...1
-
-    // MARK: - Pace
-
-    static let startSpeed = 9.0
-    static let acceleration = 0.06
-    /// Reached 150 s in.
-    static let topSpeed = 18.0
-
-    /// Meters per second `t` seconds into the run.
-    static func speed(at t: Double) -> Double {
-        min(topSpeed, startSpeed + acceleration * max(0, t))
-    }
-
-    /// Meters covered `t` seconds into the run.
-    static func distance(at t: Double) -> Double {
-        let t = max(0, t)
-        let rampTime = (topSpeed - startSpeed) / acceleration
-        let ramp = min(t, rampTime)
-        return startSpeed * ramp + acceleration * ramp * ramp / 2 + topSpeed * (t - ramp)
-    }
-
-    /// The speed when the run has covered `meters` (v² = v₀² + 2ad up to the
-    /// cap). The row generator works in meters, so this is how it knows how
-    /// much time a gap between two rows gives the player.
-    static func speed(atDistance meters: Double) -> Double {
-        min(topSpeed, (startSpeed * startSpeed + 2 * acceleration * max(0, meters)).squareRoot())
-    }
 
     // MARK: - Moves
 
@@ -139,11 +113,9 @@ enum DashRules {
         }
     }
 
+    /// The tightest spacing any level deals: the old 8–18 m, at the top.
     static let minRowGap = 8.0
-    static let maxRowGap = 18.0
     static let firstRow = 30.0
-    /// Seconds into the run before a row may hold two obstacles.
-    static let doubleRowsAfter = 30.0
 
     /// Lane switches a runner needs, at worst, from wherever he got through
     /// `row` to the nearest way through `next`.
@@ -167,11 +139,13 @@ enum DashRules {
     struct RowGenerator {
         private var rng: SeededRandom
         private var previous: Row?
-        private(set) var nextMark = DashRules.firstRow
-        private let doubleRowsFrom = DashRules.distance(at: DashRules.doubleRowsAfter)
+        private(set) var nextMark: Double
 
-        init(seed: UInt64) {
+        /// `start` is where the run begins, in meters: past 0 only for a
+        /// debug run started at a later level.
+        init(seed: UInt64, from start: Double = 0) {
             rng = SeededRandom(seed: seed)
+            nextMark = start + DashRules.firstRow
         }
 
         mutating func next() -> Row {
@@ -186,12 +160,13 @@ enum DashRules {
             }
             row.items = items(for: row, after: previous?.mark ?? mark - DashRules.minRowGap)
             previous = row
-            nextMark = mark + DashRules.minRowGap + rng.unit() * (DashRules.maxRowGap - DashRules.minRowGap)
+            let gap = DashRules.rowGap(level: DashRules.level(atDistance: mark))
+            nextMark = mark + gap.lowerBound + rng.unit() * (gap.upperBound - gap.lowerBound)
             return row
         }
 
         private mutating func layout(at mark: Double) -> [Obstacle?] {
-            let doubleChance = mark < doubleRowsFrom ? 0 : min(0.6, 0.3 + (mark - doubleRowsFrom) / 3000)
+            let doubleChance = DashRules.doubleChance(level: DashRules.level(atDistance: mark))
             let count = rng.unit() < doubleChance ? 2 : 1
             var open = Array(DashRules.lanes)
             var obstacles = [Obstacle?](repeating: nil, count: DashRules.lanes.count)
@@ -230,13 +205,20 @@ enum DashRules {
     // MARK: - The gap to the truck
 
     /// Stands in for lives: how far the truck has pulled ahead, 0 to 1. A
-    /// stumble lets it pull away; clean running closes in. Catch it at 0 and
-    /// the bag goes in; let it reach 1 and it's gone.
+    /// stumble lets it pull away; clean running and picking up recyclables
+    /// close in. Catch it at 0 and the bag goes in; let it reach 1 and it's gone.
     struct Gap: Equatable {
         static let start = 0.3
-        static let perTrip = 0.25
         /// Closed per second of running without tripping.
         static let recovery = 0.025
+        /// Closed per recyclable: a run of five is four seconds of clean
+        /// running, so scoring is a way to chase the truck, not just not tripping.
+        static let perItem = 0.02
+
+        /// What a trip costs at `level`: forgiving at first, the old 0.25 at the top.
+        static func penalty(level: Int) -> Double {
+            DifficultyCurve.value(at: level, from: 0.15, to: 0.25)
+        }
         /// Where the truck is after a catch: it drives on to the next stop.
         static let afterCatch = 0.5
         /// Seconds a stumble lasts: no further trips, and no closing in.
@@ -254,13 +236,20 @@ enum DashRules {
             value >= 1
         }
 
-        /// A trip. Returns false while still stumbling from the last one,
-        /// which it doesn't count.
-        mutating func trip() -> Bool {
+        /// A trip at `level`. Returns false while still stumbling from the
+        /// last one, which it doesn't count.
+        mutating func trip(at level: Int) -> Bool {
             guard !isStumbling, !isLost else { return false }
-            value += Gap.perTrip
+            value += Gap.penalty(level: level)
             stumbleLeft = Gap.stumbleTime
             return true
+        }
+
+        /// A recyclable picked up. Reaching 0 this way catches the truck on
+        /// the next `advance`, like running it down.
+        mutating func pickUp() {
+            guard !isLost else { return }
+            value = max(0, value - Gap.perItem)
         }
 
         /// Returns true on the step that catches the truck.

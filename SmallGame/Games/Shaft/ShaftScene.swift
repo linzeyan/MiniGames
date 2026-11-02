@@ -72,6 +72,10 @@ final class ShaftScene: MiniGameScene {
     private var lastHurt: TimeInterval = -1
     private var gameEnded = false
 
+    // Debug/automation hook: `simctl launch ... -shaft.floor 300` starts the
+    // descent at floor 300, to see the late-game scroll and platform mix.
+    private let startFloor = max(0, UserDefaults.standard.integer(forKey: "shaft.floor"))
+
     override func didMove(to view: SKView) {
         backgroundColor = UIColor(white: 0.09, alpha: 1)
         setUp()
@@ -116,6 +120,8 @@ final class ShaftScene: MiniGameScene {
         addChild(hpLabel)
 
         // Opening layout: player standing on a safe platform, more below.
+        depth = startFloor
+        spawnedCount = startFloor
         let firstY = size.height * 0.62
         let first = makePlatform(kind: .normal, xRatio: 0.5, y: firstY)
         var y = firstY - T.verticalGap

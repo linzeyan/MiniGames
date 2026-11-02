@@ -11,19 +11,36 @@ import Foundation
 ///
 /// Mode: endless against a move budget. Each score goal reached buys more
 /// moves; the run ends when they're spent and the board has settled.
+///
+/// Moves are this game's levels on the shared `DifficultyCurve`: the move
+/// about to be played is level `played + 1`.
 enum SweetsRules {
     static let columns = 8
     static let rows = 8
-    /// Sweet kinds on the board: red, orange, yellow, blue, purple, pink.
+    /// Every sweet kind there is: red, orange, yellow, blue, purple, pink.
     static let kinds = 6
-    static let startMoves = 20
-    /// Moves added for each score goal reached.
-    static let bonusMoves = 10
+    /// Was 20: with 4 kinds early the goals come fast anyway, but a first
+    /// run shouldn't end before the player has seen one.
+    static let startMoves = 30
     /// Goal `k` is `goalUnit × k(k+1)/2`: 2500, 7500, 15000… Each one asks
     /// for a bit more than the last, as specials pile up later in a run.
     static let goalUnit = 2500
     /// Per sweet cleared, times the cascade number (×1 for the move itself).
     static let pointsPerSweet = 20
+
+    /// Kinds dealt and refilled at `level`: four through move 114, five
+    /// from 115, all six from 250 — one of the curve's steps past 200.
+    /// Fewer kinds line up on their own far more often, so early moves
+    /// cascade and specials come easily.
+    static func kinds(level: Int) -> Int {
+        min(kinds, Int(DifficultyCurve.value(at: level, from: 4, to: 7)))
+    }
+
+    /// Moves each goal reached on move `level` buys: 15 early, down to the
+    /// old 10 by move 400.
+    static func bonusMoves(level: Int) -> Int {
+        Int(DifficultyCurve.value(at: level, from: 15, to: 10).rounded())
+    }
 
     /// Row 0 is the bottom: sweets fall toward it, as in the scene.
     struct Cell: Hashable, Comparable {
@@ -166,9 +183,14 @@ enum SweetsRules {
         private(set) var board: Board
         private(set) var score: Int
         private(set) var moves: Int
+        /// Moves played so far.
+        private(set) var played = 0
 
-        init(seed: UInt64) {
-            self.init(board: Board(seed: seed))
+        /// A fresh run; `level` above 1 opens as if that many moves in
+        /// (the `-sweets.level` debug hook).
+        init(seed: UInt64, level: Int = 1) {
+            self.init(board: Board(seed: seed, kinds: SweetsRules.kinds(level: level)))
+            played = max(0, level - 1)
         }
 
         init(board: Board, score: Int = 0, moves: Int = SweetsRules.startMoves) {
@@ -178,14 +200,21 @@ enum SweetsRules {
         }
 
         var isOver: Bool { moves <= 0 }
+        /// The move about to be played, as a level on the shared curve.
+        var level: Int { played + 1 }
 
         /// Plays `swap` through to a settled board. Nil, and nothing spent,
         /// when the swap is refused or the run is over.
         mutating func play(_ swap: Swap) -> [Step]? {
-            guard !isOver, let steps = board.resolve(swap) else { return nil }
+            guard !isOver else { return nil }
+            // Set before every move, refused or not: it only steers refills,
+            // and this move's refills belong to this move's level.
+            board.kinds = SweetsRules.kinds(level: level)
+            guard let steps = board.resolve(swap) else { return nil }
             let before = SweetsRules.goalsReached(score: score)
             score += steps.points
-            moves += SweetsRules.bonusMoves * (SweetsRules.goalsReached(score: score) - before) - 1
+            moves += SweetsRules.bonusMoves(level: level) * (SweetsRules.goalsReached(score: score) - before) - 1
+            played += 1
             return steps
         }
     }

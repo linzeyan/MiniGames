@@ -23,7 +23,7 @@ enum SwarmRules {
             self == .beetle ? 10 : 1
         }
 
-        /// Points per second.
+        /// Points per second at full pace; `paceScale` slows the early game.
         var speed: CGFloat {
             switch self {
             case .ant: 55
@@ -48,24 +48,69 @@ enum SwarmRules {
         case bun
     }
 
+    // MARK: - Difficulty
+
+    /// A survival run has no levels, so every five seconds survived counts
+    /// as one on the shared curve: the first 3 min 20 s stay gentle, the
+    /// steps start after about 17 minutes.
+    static let secondsPerLevel: Double = 5
+
+    static func level(elapsed: Double) -> Int {
+        Int(max(0, elapsed) / secondsPerLevel) + 1
+    }
+
+    /// Seconds survived when `level` begins. The scene's debug/automation
+    /// hook `-swarm.level N` starts the first run here, to see the late
+    /// swarm without surviving to it.
+    static func start(level: Int) -> Double {
+        Double(max(0, level - 1)) * secondsPerLevel
+    }
+
     /// Seconds between bugs, tightening to a floor.
     static func spawnInterval(elapsed: Double) -> Double {
-        max(0.2, 1.5 - 0.007 * elapsed)
+        DifficultyCurve.value(at: level(elapsed: elapsed), from: 1.8, to: 0.2)
     }
 
-    /// Bugs harden over time so a maxed build still falls eventually.
+    /// Bug speed as a share of `Bug.speed`: the opening swarm crawls.
+    static func paceScale(elapsed: Double) -> CGFloat {
+        CGFloat(DifficultyCurve.value(at: level(elapsed: elapsed), from: 0.6, to: 1.1))
+    }
+
+    /// Bugs harden with the curve in whole steps, so an ant is a one-marble
+    /// kill until the ramp is well under way (a fractional 1.1 would already
+    /// take two). Past the curve's end they keep hardening at the old pace
+    /// of +1 per 90 s, so a maxed build still falls eventually.
     static func hpScale(elapsed: Double) -> Double {
-        1 + max(0, elapsed) / 90
+        let level = level(elapsed: elapsed)
+        let beyond = Double(max(0, level - 400)) * secondsPerLevel / 90
+        return (DifficultyCurve.value(at: level, from: 1, to: 9) + beyond).rounded(.down)
     }
 
-    /// Which bug to send for a uniform roll in [0, 1): ants first, then fast
-    /// mosquitoes from 30 s, tanky beetles from a minute.
+    /// Which bug to send for a uniform roll in [0, 1): ants, a rare
+    /// mosquito from the start, and tanky beetles only once the ramp is
+    /// well under way (about level 100, eight minutes in).
     static func bug(roll: Double, elapsed: Double) -> Bug {
-        let beetle = min(0.2, max(0, (elapsed - 60) / 300))
-        let mosquito = min(0.35, max(0, (elapsed - 30) / 150))
+        let level = level(elapsed: elapsed)
+        let beetle = max(0, DifficultyCurve.value(at: level, from: -0.1, to: 0.25))
+        let mosquito = DifficultyCurve.value(at: level, from: 0, to: 0.4)
         if roll < beetle { return .beetle }
         if roll < beetle + mosquito { return .mosquito }
         return .ant
+    }
+
+    /// Upgrades on offer so far: the opening picks are only marbles,
+    /// sneakers and the bun, so a first run learns one weapon at a time.
+    static let topsFrom: Double = 60
+    static let swatterFrom: Double = 150
+
+    static func weapons(elapsed: Double) -> [Weapon] {
+        Weapon.allCases.filter { weapon in
+            switch weapon {
+            case .marbles: true
+            case .tops: elapsed >= topsFrom
+            case .swatter: elapsed >= swatterFrom
+            }
+        }
     }
 
     /// A point `margin` off screen, `roll` (0..<1) of the way around the edge.
@@ -124,12 +169,12 @@ enum SwarmRules {
         playerSpeed * (1 + 0.15 * CGFloat(sneakers))
     }
 
-    /// Up to three different upgrades for a level-up. Maxed weapons and
-    /// sneakers drop out of the pool; the bun is always on offer, so there
-    /// is never nothing to pick.
-    static func offers(levels: [Weapon: Int], sneakers: Int,
+    /// Up to three different upgrades for a level-up. Weapons not yet
+    /// unlocked, maxed weapons and sneakers drop out of the pool; the bun is
+    /// always on offer, so there is never nothing to pick.
+    static func offers(levels: [Weapon: Int], sneakers: Int, elapsed: Double,
                        using rng: inout some RandomNumberGenerator) -> [Upgrade] {
-        var pool = Weapon.allCases.filter { levels[$0, default: 0] < maxLevel }.map(Upgrade.weapon)
+        var pool = weapons(elapsed: elapsed).filter { levels[$0, default: 0] < maxLevel }.map(Upgrade.weapon)
         if sneakers < maxSneakers { pool.append(.sneakers) }
         pool.append(.bun)
         return Array(pool.shuffled(using: &rng).prefix(3))

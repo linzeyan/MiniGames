@@ -50,6 +50,16 @@ shoot 13-dash     -autoplay dash     -tutorial.seen.dash YES -dash.demo YES
 shoot 14-boxes    -autoplay boxes    -tutorial.seen.boxes YES -boxes.demo YES -boxes.opponent 1
 shoot 15-words    -autoplay words    -tutorial.seen.words YES -words.level 45 -words.demo YES
 shoot 16-idioms   -autoplay idioms   -tutorial.seen.idioms YES -idioms.level 45 -idioms.demo YES
-shoot 17-settings -showSettings YES
+shoot 17-sudoku   -autoplay sudoku   -tutorial.seen.sudoku YES -sudoku.level 130 -sudoku.demo YES
+shoot 18-envelopes -autoplay envelopes -tutorial.seen.envelopes YES -envelopes.demo YES
+shoot 19-gomoku   -autoplay gomoku   -tutorial.seen.gomoku YES -gomoku.demo YES -gomoku.opponent 1
+shoot 20-camp     -autoplay camp     -tutorial.seen.camp YES -camp.demo YES
+shoot 21-flood    -autoplay flood    -tutorial.seen.flood YES -flood.demo YES
+shoot 22-beetles  -autoplay beetles  -tutorial.seen.beetles YES -beetles.demo YES -beetles.stage 25
+shoot 23-puppets  -autoplay puppets  -tutorial.seen.puppets YES -puppets.demo YES
+shoot 24-island   -autoplay island   -tutorial.seen.island YES -island.demo YES
+shoot 25-pet      -autoplay pet      -tutorial.seen.pet YES -pet.demo YES -pet.clock 120
+shoot 26-quest    -autoplay quest    -tutorial.seen.quest YES -quest.demo YES
+shoot 27-settings -showSettings YES
 
 echo "Done. Review every shot before uploading — autoplay is a bot, not a demo."

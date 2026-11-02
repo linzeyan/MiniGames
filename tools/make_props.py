@@ -153,7 +153,200 @@ PROPS = {
     "idioms_brush": (1, ("a Chinese calligraphy brush with a light bamboo handle and a black ink tipped white "
                          "bristle head resting diagonally across a small round black inkstone, front view, "
                          f"{STYLE}")),
+    # Lucky Doubles: one blank envelope the scene tints and writes each
+    # amount on (the model can't write the right number), and a fanned
+    # stack for the menu. Asked blank several ways over: left to itself the
+    # model writes a fake blessing on every envelope.
+    "envelope_blank": (2, ("a single blank Chinese red envelope lying flat, a plain portrait rectangle taller "
+                           "than wide, front face up, smooth glossy bright red paper with a thin plain gold "
+                           "border line around the edge, completely blank, nothing printed on it, no "
+                           f"characters, no writing, no symbols, no pattern, front view, {STYLE}")),
+    "envelopes_icon": (2, ("a small fanned stack of three blank Chinese red envelopes with thin gold borders, "
+                           "a shiny gold coin resting on top, nothing printed on them, no characters, no "
+                           f"writing, no symbols, front view, {STYLE}")),
+    "sudoku_paper": (4, ("a sheet of white worksheet paper held on a small brown clipboard by a silver metal clip at "
+                         "the top, printed on the paper a large square grid of many tiny empty squares like fine "
+                         "graph paper, nine rows and nine columns, eighty one small squares divided into nine "
+                         "blocks by thicker lines, every square empty, no numbers, no writing, front view, "
+                         f"{STYLE}")),
+    "gomoku_stones": (2, ("two round wooden go stone bowls side by side with their lids off, the left bowl heaped "
+                          "with glossy black stones and the right bowl heaped with glossy white stones, warm honey "
+                          f"wood, nothing written on them, front view, {STYLE}")),
+    # Island Tycoon's pieces: a head-and-shoulders bust each, popping out of
+    # a seat-colored disk about 30 pt across, so a face and one prop must
+    # read at that size. Nothing green: the keyer would eat it.
+    "island_student": (1, ("a cute chibi bust portrait of a cheerful Taiwanese high school boy, head and "
+                           "shoulders, short black hair, white school shirt with a navy blue collar and a "
+                           f"navy backpack strap over one shoulder, big friendly smile, front view, {STYLE}")),
+    "island_grandma": (1, ("a cute chibi bust portrait of a smiling Taiwanese grandma, head and shoulders, "
+                           "curly grey permed hair, round gold rimmed glasses, a purple blouse with small pink "
+                           f"flowers, warm kind smile, front view, {STYLE}")),
+    "island_taxi": (1, ("a cute chibi bust portrait of a friendly middle aged taxi driver, head and shoulders, "
+                        "a bright yellow cap, short black hair, a white polo shirt, a big grin and a thumbs up, "
+                        f"front view, {STYLE}")),
+    "island_engineer": (1, ("a cute chibi bust portrait of a young engineer, head and shoulders, a white hard "
+                            "hat, an orange safety vest with silver reflective stripes over a blue shirt, a "
+                            f"pencil behind one ear, confident smile, front view, {STYLE}")),
+    "island_sales": (1, ("a cute chibi bust portrait of an eager young salesman, head and shoulders, neatly "
+                         "combed black hair, a navy blue suit, a white shirt and a red tie, holding up a "
+                         f"smartphone beside his face, big smile, front view, {STYLE}")),
+    "island_keeper": (1, ("a cute chibi bust portrait of a kindly old Taiwanese temple caretaker, head and "
+                          "shoulders, a short white beard, a dark brown traditional robe with a high collar, "
+                          "holding three lit red incense sticks with thin grey smoke, gentle smile, front "
+                          f"view, {STYLE}")),
+    "island_icon": (1, ("two white dice with red pips, a small toy house with a red roof and a tiny red pennant "
+                        "flag on top, and a short stack of shiny gold coins, grouped together, nothing written "
+                        f"on them, front view, {STYLE}")),
+
+    # Scout Camp: everything stands on a top-down grass map, drawn front on
+    # like the lawn bugs. Anything leafy goes on magenta (see SCREEN).
+    "camp_tree": (1, ("a round fluffy cartoon broadleaf tree, a short thick brown trunk and one big round "
+                      f"bushy dark green canopy, no fruit, front view, {STYLE}")),
+    "camp_stump": (1, ("a short cut tree stump with pale rings on its flat top and brown bark, a small wood "
+                       f"chip beside it, front view, {STYLE}")),
+    "camp_fruit_tree": (2, ("a small round cartoon fruit tree, a short brown trunk and a round light green "
+                            f"canopy dotted with many shiny bright red round fruits, front view, {STYLE}")),
+    "camp_fruit_bare": (2, ("a small round cartoon fruit tree, a short brown trunk and a round light green "
+                            f"canopy, no fruits, front view, {STYLE}")),
+    "camp_rock": (1, f"a medium rounded light grey rock with two small cracks, front view, {STYLE}"),
+    "camp_rubble": (1, f"a small low pile of grey gravel and pebbles, front view, {STYLE}"),
+    "camp_boulder": (1, ("a huge rounded dark slate grey boulder with deep cracks and a flat top, heavy, "
+                         f"front view, {STYLE}")),
+    "camp_fire": (1, ("a cozy campfire: crossed brown logs inside a ring of grey stones with bright orange "
+                      f"and yellow flames, front view, {STYLE}")),
+    "camp_tent": (1, ("a small orange canvas camping tent, a triangle A-frame with the front flaps tied open, "
+                      f"guy ropes and wooden pegs, front view, {STYLE}")),
+    "camp_workbench": (1, ("a sturdy wooden carpentry workbench with a hand saw, a hammer and a few planks "
+                           f"on top, front view, {STYLE}")),
+    "camp_fence": (1, ("one short section of rustic wooden fence: two posts and two horizontal rails tied "
+                       f"with rope, front view, {STYLE}")),
+    "camp_lantern": (1, ("a round red paper lantern glowing warm inside, hanging from a short wooden pole "
+                         f"stuck upright, front view, {STYLE}")),
+    "camp_scout": (1, ("a cute chibi Taiwanese boy scout with a big head, a wide brim khaki hat, a khaki "
+                       "short sleeve uniform shirt with a red neckerchief, brown shorts, white socks, brown "
+                       f"boots, a small brown backpack straps, standing, full body, facing the viewer, {STYLE}")),
+    "camp_spirit": (2, ("a cute chubby round little forest spirit, a soft translucent pale green jelly body "
+                        "like a gummy candy, one big leaf worn as a hat, two tiny stubby arms, big friendly "
+                        "shiny black eyes, rosy cheeks, a small happy smile, gentle and not scary, floating, "
+                        f"front view, {STYLE}")),
+    "camp_wood": (1, f"a small bundle of three chopped brown firewood logs tied with rope, front view, {STYLE}"),
+    "camp_stone": (1, f"a small heap of three smooth grey stones, front view, {STYLE}"),
+    "camp_berry": (1, ("a small cluster of four round shiny red wild berries on a short brown twig, no "
+                       f"leaves, front view, {STYLE}")),
+    "camp_icon": (1, ("a small orange camping tent with a little campfire in front of it and one round green "
+                      f"tree behind it, front view, {STYLE}")),
+    "camp_axe": (1, ("a small wood chopping hatchet with a short honey wooden handle and a shiny steel head, "
+                     f"lying diagonally, {STYLE}")),
+    "camp_backpack": (1, ("a small brown canvas hiking backpack with a rolled red blanket strapped on top and two "
+                          f"side pockets, standing upright, front view, {STYLE}")),
+    # Typhoon Escape: five household things the scene sets on tiles of their
+    # own color (blue, red, yellow, purple, brown), the two marks stuck on
+    # tiles, the three specials, the kid and the menu icon. Packaging is
+    # asked for blank: the model writes fake labels on cups and radios.
+    "flood_slipper": (1, ("a single blue and white Taiwanese rubber flip flop slipper, top view, toe pointing up, "
+                          f"blue straps, white sole, {STYLE}")),
+    "flood_umbrella": (1, ("a single open red umbrella with a curved wooden handle, seen from the side at a slight "
+                           f"angle, {STYLE}")),
+    "flood_candle": (1, ("a single short white wax candle with a bright orange flame standing in a small round "
+                         f"brass candle dish, front view, {STYLE}")),
+    "flood_noodles": (1, ("a single paper cup of instant noodles with its lid peeled half open, curly yellow noodles "
+                          "and a pair of wooden chopsticks sticking out, a plain purple and white cup with no label, "
+                          f"nothing written on it, front view, {STYLE}")),
+    "flood_radio": (1, ("a small vintage portable transistor radio with a brown wooden case, a round silver speaker "
+                        "grille, a tuning dial and a long silver antenna pulled out, nothing written on it, front "
+                        f"view, {STYLE}")),
+    "flood_stairs": (1, ("a small flight of five light brown wooden stairs going up to the right, side view, "
+                         f"{STYLE}")),
+    "flood_bucket": (1, f"a red plastic water bucket with a white handle, full of blue water, front view, {STYLE}"),
+    "flood_flashlight": (1, ("a single yellow plastic flashlight lying horizontally, its lit lens pointing to the "
+                             f"right, side view, {STYLE}")),
+    "flood_sandbag": (1, f"a single plump tan burlap sandbag tied at the top with rope, front view, {STYLE}"),
+    "flood_pump": (1, ("a small orange electric water pump with a coiled blue hose, nothing written on it, front "
+                       f"view, {STYLE}")),
+    "flood_kid": (1, ("a cute chibi Taiwanese schoolkid in a bright yellow hooded raincoat and red rain boots, "
+                      "holding a small flashlight, a worried brave face, standing, full body from head to boots, "
+                      f"facing the viewer, {STYLE}")),
+    # The water asked for "up to the windows" came out a thin line at the
+    # doorstep; the house is asked for half sunk instead.
+    "flood_icon": (1, ("a cute small two story house with a red roof, its whole lower half sunk in deep wavy blue "
+                       "flood water, slanting rain drops, a yellow raincoat child waving from the roof, nothing "
+                       f"written on it, front view, {STYLE}")),
 }
+
+# Beetle Brigade: 25 beetles on one prompt skeleton (side profile facing
+# right, the same light, the same chibi build) so five lines of five read as
+# one cast; the scene turns them head-up to climb the trunk. The enemies come
+# down the trunk, so they're drawn coming toward the viewer, like the
+# defense bugs; the bosses face the viewer too, at the top of the screen.
+BEETLE = ("a cute chibi cartoon beetle insect: {}, six short stubby legs, side view in full profile facing "
+          "right, big round shiny eyes, plump rounded body, soft light from the upper left, " + STYLE)
+FOE = ("a cute chibi cartoon {}, crawling toward the viewer, front view, big round shiny eyes, plump "
+       "rounded body, soft light from the upper left, " + STYLE)
+BEETLES = {
+    "beetle_rhino_1": (1, "a small dark brown kabutomushi horned beetle with one short stubby horn on its head"),
+    "beetle_rhino_2": (1, ("a glossy chestnut brown Japanese kabutomushi horned beetle with one long forked horn "
+                           "curving up from its head and a short horn on its back")),
+    "beetle_rhino_3": (1, ("a big glossy dark bronze chalcosoma atlas horned beetle with three long curved "
+                           "horns, two from its back and one from its head")),
+    "beetle_rhino_4": (1, ("a huge dynastes horned beetle with pale olive yellow wing shells, a black head and a "
+                           "very long black horn reaching forward over a second horn")),
+    "beetle_rhino_5": (1, ("a majestic kabutomushi horned beetle with a gleaming polished gold shell, a long "
+                           "forked golden horn and little sparkles around it")),
+    "beetle_stag_1": (1, ("a flat glossy black kuwagata stag beetle with two short wide antler shaped mandibles sticking straight "
+                          "out forward from its head, open like a pair of scissors")),
+    "beetle_stag_2": (1, ("a reddish brown kuwagata stag beetle with two long curved toothed antler shaped mandibles sticking "
+                          "straight out forward from its head, open like a pair of scissors")),
+    "beetle_stag_3": (1, ("a kuwagata stag beetle with a black head, bright orange yellow wing shells with black edges "
+                          "and two long curved black antler shaped mandibles sticking straight out forward from its "
+                          "head, open like a pair of scissors")),
+    "beetle_stag_4": (1, ("a big round backed kuwagata stag beetle with dark chestnut wing shells and two thick heavy "
+                          "serrated antler shaped mandibles sticking straight out forward from its head, open like a "
+                          "pair of scissors")),
+    "beetle_stag_5": (1, ("a rainbow kuwagata stag beetle with a shimmering metallic shell of gold, pink and purple and "
+                          "two long upturned antler shaped mandibles sticking straight out forward from its head, "
+                          "open like a pair of scissors")),
+    "beetle_scarab_1": (1, "small round shiny copper brown chafer beetle"),
+    "beetle_scarab_2": (1, "round black dung beetle pushing a small round brown ball with its back legs"),
+    "beetle_scarab_3": (1, "velvety black flower chafer beetle with small white spots on its back"),
+    "beetle_scarab_4": (1, "chafer beetle with a glossy metallic emerald green shell"),
+    "beetle_scarab_5": (1, ("long armed chafer beetle with a metallic green back speckled with orange and extremely "
+                            "long curved front legs")),
+    "beetle_longhorn_1": (1, ("a glossy black longhorn beetle with white spots and two extremely long black and white "
+                              "striped antennae, longer than its body, curving back over it")),
+    "beetle_longhorn_2": (1, "slender jewel beetle with a shimmering emerald green and copper shell"),
+    "beetle_longhorn_3": (1, ("round weevil with a long snout and a glossy black shell decorated with bright "
+                              "turquoise rings and dots")),
+    "beetle_longhorn_4": (1, ("longhorn beetle with a pale sky blue shell with black bands and long blue and black "
+                              "tufted antennae")),
+    "beetle_longhorn_5": (1, ("giant king longhorn beetle with a big dark mahogany body, gold trim, strong jaws and "
+                              "very long thick antennae")),
+    "beetle_glow_1": (1, "round red ladybug with seven black spots"),
+    "beetle_glow_2": (1, "firefly with a black body, an orange collar and a softly glowing yellow tail lantern"),
+    "beetle_glow_3": (1, ("golden tortoise beetle with a clear amber rim around a shiny metallic gold dome "
+                          "back")),
+    "beetle_glow_4": (1, "net winged beetle with flat bright red veined wing shells and a black head"),
+    "beetle_glow_5": (1, ("magical aurora firefly with see-through shimmering pink and blue wings and a big "
+                          "glowing pale blue tail lantern")),
+}
+FOES = {
+    "beetles_spider": (1, "fuzzy brown jumping spider with eight legs"),
+    "beetles_mantis": (1, "bright green praying mantis raising its two folded front claws"),
+    "beetles_centipede": (1, "red and black centipede with many orange legs, curled into an S"),
+    "beetles_ant": (1, "black ant with big jaws"),
+    "beetles_hornet": (1, ("giant hornet boss with an orange head, a black and yellow striped body, buzzing "
+                           "wings and angry eyebrows")),
+    "beetles_frog": (1, "big round green tree frog boss sitting with a wide grin and orange toe pads"),
+    "beetles_king": (1, ("giant stag beetle king boss wearing a little gold crown, huge glossy black jaws and a "
+                         "dark red shell")),
+}
+PROPS.update({name: (seed, BEETLE.format(text)) for name, (seed, text) in BEETLES.items()})
+PROPS.update({name: (seed, FOE.format(text)) for name, (seed, text) in FOES.items()})
+PROPS["beetles_honey"] = (1, ("a single round glossy golden honeydew drop, like a big shiny bead of amber "
+                              f"honey with a white highlight, front view, {STYLE}"))
+PROPS["beetles_sap"] = (1, ("a single glowing drop of thick orange tree sap shaped like a teardrop, glossy "
+                            f"with a white highlight, front view, {STYLE}"))
+PROPS["beetles_icon"] = (1, ("a glossy chestnut brown rhinoceros beetle with a long forked horn standing proudly "
+                             f"on a short piece of tree branch, side view, {STYLE}"))
 
 # The blimp boss spans half the screen, 3x of which needs a bigger canvas;
 # so do the bigger fruit (the watermelon is 164 pt across on a 393 pt screen),
@@ -166,6 +359,234 @@ SCREEN = {"fruit_6": "magenta", "fruit_8": "blue", "fruit_9": "magenta", "fruit_
           "fruit_11": "magenta"}
 # Fitted body-first with fit_round; CANVAS is then the canvas width.
 ROUND = {f"fruit_{tier}" for tier in range(1, 12)}
+# Lucky Doubles' envelope is drawn about 80 pt tall on every cell; 3x of it.
+CANVAS["envelope_blank"] = 288
+# Scout Camp's leafy trees, the green spirit and the icon's tree key out on magenta.
+SCREEN.update({name: "magenta" for name in ("camp_tree", "camp_fruit_tree", "camp_fruit_bare",
+                                            "camp_spirit", "camp_icon")})
+# Beetle Brigade's bosses fill a third of the screen's width; green beetles,
+# the mantis and the frog go on magenta.
+CANVAS.update({"beetles_hornet": 384, "beetles_frog": 384, "beetles_king": 384})
+SCREEN.update({name: "magenta" for name in ("beetle_scarab_4", "beetle_scarab_5", "beetle_longhorn_2",
+                                            "beetle_longhorn_3", "beetles_mantis", "beetles_frog")})
+
+# Puppet Stage: every hero, monster and boss is a glove puppet (布袋戲偶), so
+# one shared description keeps the carved heads and the empty cloth bodies
+# alike. A glove puppet has no legs; asked for a "character" the model draws
+# feet, so the hem is spelled out. Nothing green: the cast is keyed on green.
+PUPPET = ("a single traditional Taiwanese budaixi glove puppet held up from below, a carved and painted wooden "
+          "head with a glossy lacquered face, an embroidered silk costume over a hollow cloth body, small "
+          "carved wooden hands, the long robe flaring out like a bell and ending at the bottom edge of the "
+          "puppet with nothing below it, no legs, no trousers, no feet, no shoes, upright, front view, chibi "
+          "proportions with a big head")
+PROPS.update({
+    "puppet_sister": (1, (f"{PUPPET}, a clever young village girl with two black braids tied with red ribbons, "
+                          f"a red cotton blouse with small white flowers and a dark blue apron, bright eyes and a "
+                          f"sly smile, {STYLE}")),
+    "puppet_liao": (1, (f"{PUPPET}, a dashing folk hero gentleman thief with a cheeky grin, a black head wrap, "
+                        f"a short black jacket with white frog buttons and a red sash, holding a folded paper "
+                        f"fan, {STYLE}")),
+    "puppet_swallow": (1, (f"{PUPPET}, a young swordswoman heroine with a calm brave face, hair in a high bun "
+                           f"with a silver pin, a light blue and white silk robe embroidered with a black "
+                           f"swallow, holding a slim straight sword, {STYLE}")),
+    "puppet_fox": (1, (f"{PUPPET}, a sly fox spirit with orange fur, tall pointed ears and narrow eyes, a "
+                       f"purple robe, {STYLE}")),
+    "puppet_snake": (2, (f"{PUPPET}, a snake demon whose carved head is a purple scaly snake head facing "
+                         f"the viewer, a forked red tongue and yellow eyes, a dark grey robe, {STYLE}")),
+    "puppet_bat": (1, (f"{PUPPET}, a bat demon with big black leathery wings spread wide, pointed ears and "
+                       f"small fangs, a dark purple robe, {STYLE}")),
+    "puppet_ruffian": (1, (f"{PUPPET}, a scruffy street ruffian with messy hair, a scar on his cheek and a "
+                           f"smirk, a torn grey vest, {STYLE}")),
+    "puppet_hound": (1, (f"{PUPPET}, a snarling brown guard dog head with a spiked red collar, a brown "
+                         f"robe, {STYLE}")),
+    "puppet_thug": (1, (f"{PUPPET}, a burly bald hired thug with a frown and thick eyebrows, a brown sleeveless "
+                        f"vest, big fists, {STYLE}")),
+    "puppet_blade": (1, (f"{PUPPET}, a masked swordsman in black clothes with a red cloth mask over his face, "
+                         f"holding a broad saber, {STYLE}")),
+    "puppet_spear": (1, (f"{PUPPET}, a wandering spearman with a stubbly beard, an orange robe, holding a "
+                         f"spear with a red tassel, {STYLE}")),
+    "puppet_imp": (1, (f"{PUPPET}, a mountain goblin with a bright red face, blue striped cheeks like a "
+                       f"mandrill, shaggy brown hair and big teeth, a leaf cape, {STYLE}")),
+    "puppet_black_dog": (1, (f"{PUPPET}, a black dog spirit with glowing yellow eyes and pointed ears, a dark "
+                             f"robe and a broken iron chain around its neck, {STYLE}")),
+    "puppet_tiger_aunt": (1, (f"{PUPPET}, an old granny tiger spirit, an orange striped tiger face with "
+                              f"whiskers and a toothy grin, a grey bun with a red flower, an old woman's dark "
+                              f"blue jacket, {STYLE}")),
+    "puppet_croupier": (1, (f"{PUPPET}, a fat gambling den boss with a thin mustache and gold rings, a shiny "
+                            f"purple silk robe, holding a bamboo dice cup, {STYLE}")),
+    "puppet_bully": (1, (f"{PUPPET}, a hulking local bully with a big belly, angry eyebrows and a red "
+                         f"bandana, an open black jacket, {STYLE}")),
+    "puppet_official": (1, (f"{PUPPET}, a corrupt old magistrate villain with a white patch painted over his "
+                            f"nose like an opera clown, a long thin mustache, a black winged official hat and "
+                            f"a red official robe, holding a golden abacus, {STYLE}")),
+    "puppet_monk": (1, (f"{PUPPET}, a big jolly drunken monk with a bald head, rosy cheeks and wooden prayer "
+                        f"beads, an orange robe, holding a wine gourd, {STYLE}")),
+    "puppet_bell_blade": (1, (f"{PUPPET}, a fierce swordsman with a straw hat and a scar, a dark red robe, "
+                              f"holding a saber hung with small bronze bells, {STYLE}")),
+    "puppet_judge": (1, (f"{PUPPET}, a stern underworld judge with a dark iron grey face, a long black beard "
+                         f"and fierce eyebrows, a black official hat and a dark red robe, holding a big ink "
+                         f"brush, {STYLE}")),
+    "puppets_weapon": (1, f"a short straight sword with a red tassel on its hilt, lying diagonally, {STYLE}"),
+    "puppets_gourd": (1, (f"an orange brown medicine gourd calabash tied with a red cord around its waist, "
+                          f"{STYLE}")),
+    "puppets_ingot": (1, f"a shiny silver ingot, a boat shaped yuanbao, {STYLE}"),
+    "puppets_icon": (2, ("a miniature Taiwanese glove puppet theater stage, a carved red and gold wooden frame "
+                         "with deep red curtains, two colorful glove puppets with big painted heads and silk "
+                         "robes fighting on its stage, a hero with a sword and a villain, no plaques, no "
+                         f"signboard, no writing, no characters, front view, {STYLE}")),
+})
+# The heroes and the bosses stand about 110 pt tall in a battle; 3x of it.
+for _name in ("puppet_sister", "puppet_liao", "puppet_swallow", "puppet_imp", "puppet_black_dog",
+              "puppet_tiger_aunt", "puppet_croupier", "puppet_bully", "puppet_official", "puppet_monk",
+              "puppet_bell_blade", "puppet_judge", "puppets_icon"):
+    CANVAS[_name] = 320
+
+# Capsule Pals: every form is a fantasy creature inspired by a Taiwanese
+# mountain animal, so one shared description keeps the bodies, eyes and pose
+# alike from baby to legend: standing, full body, facing the viewer. Moods
+# (happy, sad, asleep, sick) are added by the scene, so the faces stay calm.
+CREATURE = ("a cute chibi fantasy creature mascot: {}, standing, full body from head to feet, front view "
+            "facing the viewer, big round shiny black eyes with white highlights, a small calm smile, soft "
+            "rounded plump body, chubby short limbs, soft light from the upper left, {}")
+PETS = {
+    "pet_baby": (1, ("a tiny round fluffy cream white puffball baby creature with two tiny leaf sprouts on top "
+                     "of its head and little pink paws")),
+    "pet_child_calm": (1, ("a small round sky blue fluffy cloud puff creature with little round ears, stubby "
+                           "paws and a gentle sleepy smile")),
+    "pet_child_wild": (1, ("a small round orange creature with brown tiger stripes, pointy ears, a cheeky grin "
+                           "showing one tiny fang and a curly tail, mischievous look")),
+    "pet_bear_teen": (1, ("a young Formosan black bear cub creature with fluffy black fur, a cream yellow V "
+                          "shaped crescent moon mark on its chest, round ears and chunky paws")),
+    "pet_bear_legend": (1, ("a majestic mountain guardian Formosan black bear spirit with thick black fur, a "
+                            "glowing golden V shaped crescent moon mark on its chest and a small evergreen "
+                            "juniper bonsai tree growing out of its back, strong and proud")),
+    "pet_cat_teen": (1, ("a young Taiwan leopard cat kitten creature with grey brown fur covered in black "
+                         "spots, two white stripes on its forehead, round ears and a long ringed tail")),
+    "pet_cat_legend": (1, ("a mystical leopard cat spirit with golden fur marked with big cloud shaped clouded "
+                           "leopard rosettes, a long elegant tail curling into a swirl of white mist, a small "
+                           "glowing jade gem on its forehead")),
+    "pet_pangolin_teen": (1, ("a young Formosan pangolin creature covered in overlapping brown scales like a "
+                              "pinecone, a small pointy pink snout, little claws and a curled tail")),
+    "pet_pangolin_legend": (1, ("a mighty pangolin guardian spirit covered in shining golden armor scales with "
+                                "glowing amber edges, a crest of small crystal rocks on its head and a big "
+                                "curled armored tail")),
+    "pet_owl_teen": (1, ("a young collared scops owl owlet creature, round fluffy grey brown feathers, small "
+                         "pointed ear tufts, huge round orange eyes and tiny feet")),
+    "pet_owl_legend": (1, ("a wise moonlight owl sage spirit with silver and lavender feathers, tall ear tufts, "
+                           "a glowing crescent moon mark on its forehead and wings opened a little like a cape")),
+    "pet_chicken_teen": (1, ("a goofy plump Taiwanese country chicken chick creature with brown and golden "
+                             "feathers, a small floppy red comb, a little orange beak and a silly dopey look")),
+    "pet_chicken_legend": (1, ("a proud goofy big rooster hero creature with glossy red and golden feathers, a "
+                               "huge red comb, black tail feathers with a blue sheen, a puffed out chest and one "
+                               "wing raised like a champion")),
+}
+PROPS.update({name: (seed, CREATURE.format(text, STYLE)) for name, (seed, text) in PETS.items()})
+PROPS.update({
+    "pet_egg": (1, ("a big round mystery egg standing upright, a glossy cream white shell with small brown and "
+                    f"orange speckles and a tiny golden star mark, no face, front view, {STYLE}")),
+    "pet_gacha": (1, ("a vintage red capsule toy vending machine from an old Taiwanese corner shop, a clear "
+                      "round dome on top full of colorful plastic capsules, a big silver turn handle and a "
+                      f"small chute at the bottom, no stickers, no writing, front view, {STYLE}")),
+    "pet_poop": (1, f"a cute cartoon brown swirl of poop shaped like soft serve, glossy, no face, {STYLE}"),
+    "pet_food": (1, f"a small blue and white porcelain bowl full of white rice with a fried egg on top, {STYLE}"),
+    "pet_snack": (1, ("three little golden brown Taiwanese egg cakes shaped like round puffy bubbles, warm and "
+                      f"fluffy, {STYLE}")),
+    "pet_syringe": (2, ("one single cute cartoon medicine syringe, only one, with a light blue liquid inside, a "
+                        f"white plunger and a short silver needle, lying diagonally, {STYLE}")),
+    "pet_house": (1, ("a little pet house made from an open brown corrugated cardboard box with visible flute "
+                      "edges and packing tape, its four top flaps sticking up open, a round hole cut in the front "
+                      f"as a door, no writing, no labels, no wood, front view, {STYLE}")),
+})
+# The pet stands about 150 pt tall in the room; 3x of it. Leafy, jade and
+# misty forms go on magenta.
+CANVAS.update({name: 448 for name in PETS})
+CANVAS.update({"pet_egg": 320, "pet_gacha": 384, "pet_house": 384})
+SCREEN.update({name: "magenta" for name in ("pet_baby", "pet_bear_legend", "pet_cat_legend")})
+
+# After-School Quest: five class leaders on one skeleton (side profile facing
+# right, the hero kid's chibi build and school uniform) so they read as one
+# class; they stand on the left of the battle and face the monsters coming
+# from the right. Monsters and school legends are cute, never scary, and drawn
+# turned toward the heroes. The stationery gear are icons; rarity is the
+# frame the scene draws around them, so each kind is one sprite.
+QUEST_KID = ("a cute chibi cartoon Taiwanese elementary school {}, side view in full profile facing right, full "
+             "body from head to shoes, big head, big round shiny eyes, white short sleeve school shirt with a "
+             "collar, {}, white socks, black sneakers, soft light from the upper left, nothing written anywhere, "
+             + STYLE)
+QUEST_MOB = ("a cute chibi cartoon {} that has come alive, a cute face with big round shiny eyes and rosy cheeks "
+             "on the object itself, turned to the left, three-quarter view, soft light from the upper left, nothing "
+             "written anywhere, " + STYLE)
+QUEST_BOSS = ("a cute chibi cartoon {}, a friendly school legend boss, not scary, facing the viewer, big round "
+              "shiny eyes, rosy cheeks, soft light from the upper left, nothing written anywhere, " + STYLE)
+QUEST_GEAR = ("a single {}, school stationery, game item icon, three-quarter view, soft light from the upper "
+              "left, no letters, no numbers, nothing written on it, " + STYLE)
+QUEST_HEROES = {
+    "quest_hero_sports": (1, ("boy, the class sports captain: a sturdy boy with short spiky black hair and a red "
+                              "sweatband on his forehead, holding a big red rubber dodgeball in front of him like "
+                              "a shield", "navy blue shorts")),
+    "quest_hero_discipline": (1, ("girl, the class discipline officer: a girl with a high black ponytail and a "
+                                  "serious little frown, a silver whistle on a red cord around her neck, a plain "
+                                  "red armband on her sleeve, one arm pointing forward", "a navy blue pleated skirt")),
+    "quest_hero_arts": (3, ("boy, the class art leader: a boy with neat black hair and round glasses, holding up a "
+                            "long white chalk stick like a magic wand, a little puff of white chalk dust at its "
+                            "tip", "navy blue shorts")),
+    "quest_hero_hygiene": (1, ("girl, the class cleaning leader: a girl with two short pigtails and a light blue "
+                               "bandana tied over her hair, holding a big straw broom", "a navy blue pleated skirt")),
+    "quest_hero_monitor": (1, ("girl, the class president: a confident girl with a neat black bob haircut and a "
+                               "plain yellow sash across her chest, holding a small brown clipboard, one hand "
+                               "raised", "a navy blue pleated skirt")),
+}
+QUEST_MOBS = {
+    "quest_mob_dust": (1, "fluffy round cloud of white chalk dust with tiny stubby arms"),
+    "quest_mob_plane": (1, "folded white paper airplane, blank paper"),
+    "quest_mob_sock": (1, "single lost red and white striped sock hopping on its toe"),
+    "quest_mob_bento": (1, "round silver metal lunchbox with its lid floating open and a scoop of rice peeking out"),
+    "quest_mob_chair": (1, "small wooden school chair walking on its four legs"),
+    "quest_mob_boot": (1, "single yellow rubber rain boot hopping along"),
+}
+QUEST_BOSSES = {
+    "quest_boss_homework": (2, "tall wobbly stack of blue school exercise books, the whole stack is the "
+                               "character, one big face on the front of the stack, the top book flapping open "
+                               "like wings, blank pages"),
+    "quest_boss_stairs": (2, "short wooden staircase of five steps seen from the side, the staircase itself is "
+                             "the character with no one standing on it, big mischievous eyes and a grin painted "
+                             "across the risers, stubby legs under the bottom step"),
+    "quest_boss_model": (1, "smiling wooden art class mannequin doll dancing on tiptoe with its arms raised"),
+    "quest_boss_piano": (1, "little black upright piano playing itself, its white keys grinning like teeth, "
+                            "music notes floating around it"),
+    "quest_boss_portrait": (1, "framed painting of a curly haired old music teacher in a gold frame, his eyes "
+                               "glancing sideways"),
+    "quest_boss_shadow": (1, "dark navy blue shadow kid running fast, made of soft shadow, glowing white eyes"),
+    "quest_boss_statue": (1, "small bronze statue of a kind round old school headmaster with a bow tie stepping off "
+                             "its stone pedestal, a made up cartoon person"),
+    "quest_boss_tank": (1, "round light blue metal water tank standing on four thin metal legs like a rooftop "
+                           "water tower, a cute face on the tank singing with its mouth open, music notes around it"),
+}
+QUEST_GEARS = {
+    "quest_gear_ruler": (1, "wooden ruler with plain tick marks"),
+    "quest_gear_compass": (1, "metal drawing compass with a pencil leg"),
+    "quest_gear_protractor": (1, "clear light blue plastic half circle protractor with plain tick marks"),
+    "quest_gear_setsquare": (1, "clear orange plastic triangle set square"),
+    "quest_gear_stapler": (1, "red stapler"),
+    "quest_gear_marker": (1, "bundle of three markers, red, blue and yellow"),
+    "quest_gear_pencilcase": (1, "shiny blue tin pencil case with a little cartoon rocket painted on its lid"),
+    "quest_gear_pad": (1, "translucent pink plastic school desk pad with rounded corners"),
+    "quest_gear_eraser": (1, "white rectangular eraser in a blue paper sleeve"),
+    "quest_gear_dictionary": (1, "thick red dictionary book with a gold spine"),
+    "quest_gear_glue": (1, "small bottle of white school glue with an orange cap"),
+    "quest_gear_sharpener": (1, "small silver metal pencil sharpener with curly wood shavings"),
+}
+PROPS.update({name: (seed, QUEST_KID.format(*text)) for name, (seed, text) in QUEST_HEROES.items()})
+PROPS.update({name: (seed, QUEST_MOB.format(text)) for name, (seed, text) in QUEST_MOBS.items()})
+PROPS.update({name: (seed, QUEST_BOSS.format(text)) for name, (seed, text) in QUEST_BOSSES.items()})
+PROPS.update({name: (seed, QUEST_GEAR.format(text)) for name, (seed, text) in QUEST_GEARS.items()})
+PROPS["quest_coin"] = (1, f"a single shiny gold coin with a plain star in the middle, front view, {STYLE}")
+PROPS["quest_star"] = (1, f"a single glossy yellow star sticker with a white highlight, front view, {STYLE}")
+PROPS["quest_icon"] = (1, ("a yellow flashlight shining a soft beam, a cute little white bedsheet ghost peeking "
+                           f"out of the beam and smiling, nothing written anywhere, {STYLE}"))
+# Heroes stand ~96 pt tall and the bosses ~150 pt wide in the battle; 3x of it.
+CANVAS.update({name: 288 for name in QUEST_HEROES})
+CANVAS.update({name: 448 for name in QUEST_BOSSES})
 
 
 def draw(seed, prompt, output):
