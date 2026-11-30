@@ -18,6 +18,9 @@ enum QuestStyle {
 
     static func texture(_ hero: QuestRules.Hero) -> SKTexture { cached("quest_hero_" + hero.rawValue) }
 
+    /// The hero mid-stride, shown while it runs.
+    static func running(_ hero: QuestRules.Hero) -> SKTexture { cached("quest_hero_" + hero.rawValue + "_run") }
+
     static func texture(_ foe: QuestRules.Foe) -> SKTexture {
         cached((foe.isBoss ? "quest_boss_" : "quest_mob_") + foe.rawValue)
     }

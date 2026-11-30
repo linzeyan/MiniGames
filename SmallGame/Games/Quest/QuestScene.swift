@@ -219,7 +219,7 @@ final class QuestScene: MiniGameScene {
         }
         if carry >= QuestRules.tick { carry = 0 }
         if stepped > 0 { refresh() }
-        field?.ease(CGFloat(carry / QuestRules.tick))
+        field?.ease(CGFloat(carry / QuestRules.tick), dt: min(currentTime - lastUpdate, 0.25))
         if currentTime >= nextSave {
             nextSave = currentTime + T.saveEvery
             persist()

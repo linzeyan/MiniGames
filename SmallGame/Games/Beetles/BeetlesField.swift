@@ -13,6 +13,8 @@ final class BeetlesFieldNode: SKNode {
         /// Sprites fade in over this much of the field's top edge.
         static let fadeBand: CGFloat = 36
         static let shot: TimeInterval = 0.16
+        static let crawl = Gait.Style.crawl(step: 6)
+        static let bossCrawl = Gait.Style.crawl(step: 16)
     }
 
     private let rect: CGRect
@@ -20,6 +22,9 @@ final class BeetlesFieldNode: SKNode {
     /// Where each unit was before the last tick, to ease from.
     private var from: [Int: CGFloat] = [:]
     private var to: [Int: CGFloat] = [:]
+    private var gaits: [Int: Gait] = [:]
+    /// The turn each sprite rests at: beetles climb head-up.
+    private var angles: [Int: CGFloat] = [:]
     private var lastBite: TimeInterval = 0
     private var bossID: Int?
 
@@ -56,13 +61,13 @@ final class BeetlesFieldNode: SKNode {
                 addChild(sprite)
                 sprites[unit.id] = sprite
                 from[unit.id] = target
+                gaits[unit.id] = Gait(unit.isBoss ? T.bossCrawl : T.crawl)
+                angles[unit.id] = sprite.zRotation
             }
             to[unit.id] = target
         }
         for (id, sprite) in sprites where !alive.contains(id) {
-            sprites[id] = nil
-            from[id] = nil
-            to[id] = nil
+            forget(id)
             sprite.removeAllActions()
             sprite.run(.sequence([.group([.fadeOut(withDuration: 0.2), .scale(by: 0.5, duration: 0.2)]),
                                   .removeFromParent()]))
@@ -73,11 +78,27 @@ final class BeetlesFieldNode: SKNode {
         }
     }
 
-    /// Between ticks: `progress` 0...1 of the way to the next one.
-    func ease(_ progress: CGFloat) {
+    private func forget(_ id: Int) {
+        sprites[id] = nil
+        from[id] = nil
+        to[id] = nil
+        gaits[id] = nil
+        angles[id] = nil
+    }
+
+    /// Between ticks: `progress` 0...1 of the way to the next one, `dt`
+    /// seconds after the last frame.
+    func ease(_ progress: CGFloat, dt: TimeInterval) {
         for (id, sprite) in sprites {
             guard let start = from[id], let end = to[id] else { continue }
             sprite.position.y = start + (end - start) * min(1, progress)
+            if var gait = gaits[id] {
+                gait.move(to: sprite.position, dt: dt)
+                gaits[id] = gait
+                // Only the turn: a crawl doesn't squash, and leaving the scale
+                // alone keeps a hatchling's grow-in and a bite's swell.
+                sprite.zRotation = (angles[id] ?? 0) + gait.pose.rotation
+            }
             sprite.alpha = max(0, min(1, (rect.maxY + T.fadeBand - sprite.position.y) / T.fadeBand))
         }
     }
@@ -180,9 +201,7 @@ final class BeetlesFieldNode: SKNode {
     /// A boss that got away flies off the top instead of vanishing.
     private func bossLeaves(_ id: Int) {
         guard let sprite = sprites[id] else { return }
-        sprites[id] = nil
-        from[id] = nil
-        to[id] = nil
+        forget(id)
         sprite.removeAllActions()
         sprite.run(.sequence([.group([.moveBy(x: 0, y: rect.height * 0.6, duration: 0.6), .fadeOut(withDuration: 0.6)]),
                               .removeFromParent()]))

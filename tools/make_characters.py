@@ -1,5 +1,6 @@
 """Generate the character sprites: a Taiwanese schoolkid hero and his rival,
-and the hero seen from behind for Trash Truck Dash.
+the hero seen from behind for Trash Truck Dash, and the walk frames of Scout
+Camp's scout and After-School Quest's class leaders (WALKS, below).
 
 Two local models, because one can't do both jobs:
 - Z-Image-Turbo draws each character's standing pose from text.
@@ -14,10 +15,14 @@ sprite into a fixed rect that doubles as the hitbox. The edit model neither
 keeps the input resolution nor the character's size in frame, so each pose
 states how much of the canvas height it should fill (a crouch is shorter
 than a stand) instead of inheriting a scale from its source pixels.
-Qwen-Image-Edit takes ~12 min per pose on an M5 Max; the whole run ~38 min.
+Qwen-Image-Edit takes ~12 min per pose on an M5 Max; the whole run ~38 min
+before the walk frames, which add 15 edits (~3 h). Raws for the walk frames
+are cached in build/raws/, so re-rolling one seed redraws only that frame.
+The GPU is shared; run it behind the lock:
 
-    python3 tools/make_characters.py [name ...]
+    /usr/bin/lockf /tmp/smallgame-mlxgen.lock python3 tools/make_characters.py [name ...]
 """
+import hashlib
 import os
 import subprocess
 import sys
@@ -95,6 +100,83 @@ BACKS = {
 }
 
 
+# Walk cycles for characters whose stand make_props.py drew: Scout Camp's
+# scout and After-School Quest's five class leaders. The frames are edited
+# from that stand's raw (Z-Image redraws it from the same seed and prompt),
+# so the face, clothes and props carry over. The scout's side stride is
+# edited from his side stand, so it shares that profile; his back is drawn
+# from text, for the reason given above BACK. Each frame is laid out on the
+# stand's own finished sprite: same canvas, same body height, same floor,
+# head over the same spot, so swapping frames moves the legs and not the
+# head. The stand PNGs themselves are left as they are. Seeds were picked by
+# eye; where a second stride never came out, the notes below say what the
+# scene does instead.
+SCOUT_KEEP = ("Keep the exact same boy scout: same face, wide brim khaki hat, khaki shirt, red neckerchief, "
+              "brown shorts, white socks, brown boots and small brown backpack, same colors, thick dark "
+              f"outline and flat vector style. {KEEP}")
+SCOUT_BACK = ("a cute chibi Taiwanese boy scout with a big head seen from directly behind, back view, the "
+              "back of a wide brim khaki hat, short black hair at the nape, a khaki short sleeve uniform shirt "
+              "with the red neckerchief's point hanging down his back, a small brown backpack on his back, "
+              "brown shorts, white socks, brown boots, {}, single 2D mobile game sprite, full body, centered, "
+              "flat vector illustration, clean thick dark outline, simple cel shading, bright friendly "
+              "colors, solid flat pure green background, no ground, no shadow, no text")
+HERO_KEEP = ("Keep the exact same kid: same face, hair, school uniform, colors and the same thing held in "
+             f"hand, side view in full profile facing right, thick dark outline and flat vector style. {KEEP}")
+# One stride per class leader, held while they run and bounced a step at a
+# time by the scene. Alternating it with the stand would flip some of them
+# from facing the viewer to profile every step, and a second stride failed:
+# in profile the edit model draws the other foot forward as the same stride
+# line for line (flat shading draws both legs alike), and asked for the legs
+# gathered between strides, from the stand or from the stride, it drew the
+# stride again (sports, seed 1: sleeves recolored the first time, the
+# shading gone grainy the second).
+HERO_RUN = ("Make this same kid run to the right: a running stride, the left leg reaching forward with the "
+            "knee bent and the right leg pushing off far behind with the shoe sole showing, leaning "
+            f"forward a little. {HERO_KEEP}")
+
+# frame name: (stand sprite it is laid out on, source to edit — the stand,
+#              another frame, or None for text-to-image — seed, prompt,
+#              body height against the stand's)
+WALKS = {
+    # Asked to walk toward the viewer, the edit turned him three-quarters
+    # to the right for both strides; asked to stay square on and only lift a
+    # knee, the stride reads as coming down the map. The other stride is
+    # its mirror image (MIRRORS).
+    "camp_scout_front_a": ("camp_scout", "camp_scout", 1, (
+        "Keep this same boy scout facing straight toward the viewer, front view, his body and face not "
+        "turned at all. Only his legs change: his left knee lifted up in front of him with that boot "
+        "raised off the ground, his right leg straight, standing on his right foot. His arms stay down "
+        f"at his sides. {SCOUT_KEEP}"), 1.0),
+    "camp_scout_side": ("camp_scout", "camp_scout", 1, (
+        "Turn this same boy scout to face right: side view in full profile facing right, standing "
+        f"upright with his arms at his sides, the small brown backpack on his back. {SCOUT_KEEP}"), 1.0),
+    "camp_scout_side_a": ("camp_scout", "camp_scout_side", 1, (
+        "Make this same boy scout walk to the right, side view in full profile facing right: his left "
+        "leg striding forward, his right leg behind him pushing off, his arms swinging the opposite "
+        f"way. {SCOUT_KEEP}"), 1.0),
+    # No second side stride: asked for the other foot forward (seed 1), for
+    # the passing pose (seed 1) or for the near leg behind (seed 2), the
+    # profile came out the same stride line for line, flat shading drawing
+    # both legs alike. The scene alternates this stride with the side stand.
+    "camp_scout_back": ("camp_scout", None, 1, SCOUT_BACK.format(
+        "standing still with his arms at his sides and both feet together"), 1.0),
+    "camp_scout_back_b": ("camp_scout", None, 2, SCOUT_BACK.format(
+        "walking away from the viewer, the sole of his right boot lifted behind him, his left foot down"), 1.0),
+    # Seed 1 gave arts navy hair and outline, and hygiene a hand brush for
+    # a broom and a bun for her pigtails.
+    **{f"quest_hero_{hero}_run": (f"quest_hero_{hero}", f"quest_hero_{hero}", seed, HERO_RUN, 1.0)
+       for hero, seed in (("sports", 1), ("discipline", 1), ("arts", 2), ("hygiene", 2), ("monitor", 1))},
+}
+# Frames drawn as another frame's mirror image. The scout is near enough
+# symmetric front and back, and the prompt's left and right don't survive
+# either view (from behind, seeds 1 and 2 both lifted the same boot), so the
+# other stride is the first one flipped.
+MIRRORS = {"camp_scout_back_a": "camp_scout_back_b", "camp_scout_front_b": "camp_scout_front_a"}
+# Edited and drawn raws are kept here between runs, so re-rolling one stride
+# doesn't redraw the side stand it is edited from (~12 min an edit).
+RAWS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../build/raws/")
+
+
 def mlxgen(model, output, prompt, seed, steps, extra):
     subprocess.run(["mlxgen", "generate", "--model", MODELS + model, "--prompt", prompt,
                     "--seed", str(seed), "--steps", str(steps), "--output", output, *extra],
@@ -134,25 +216,98 @@ def key(img, screen):
     return Image.fromarray(rgba, "RGBA")
 
 
-def place(sprite, height):
-    """Scale to `height` of the canvas and stand it on the canvas floor."""
-    sprite = sprite.crop(sprite.getchannel("A").point(lambda a: 255 if a > 25 else 0).getbbox())
-    scale = CANVAS[1] * height / sprite.height
+def solid(sprite):
+    return sprite.getchannel("A").point(lambda a: 255 if a > 25 else 0)
+
+
+def head_x(sprite):
+    """Middle of the top third of a cropped sprite: the head, which stays put
+    while a stride swings the legs and arms out to either side."""
+    alpha = np.asarray(solid(sprite)) > 0
+    return float(np.nonzero(alpha[:max(1, alpha.shape[0] // 3)])[1].mean())
+
+
+def place(sprite, height, canvas=CANVAS, floor=0, head=None):
+    """Scale to `height` of the canvas and stand it `floor` px above the
+    canvas floor; centered, or with its head at x = `head`."""
+    sprite = sprite.crop(solid(sprite).getbbox())
+    scale = canvas[1] * height / sprite.height
     size = (round(sprite.width * scale), round(sprite.height * scale))
-    if size[0] > CANVAS[0] or size[1] > CANVAS[1]:
-        fit = min(CANVAS[0] / size[0], CANVAS[1] / size[1])
+    if size[0] > canvas[0] or size[1] > canvas[1] - floor:
+        fit = min(canvas[0] / size[0], (canvas[1] - floor) / size[1])
         print(f"    pose overflows the canvas, shrunk to {fit:.0%}")
         size = (round(size[0] * fit), round(size[1] * fit))
+    x = (canvas[0] - size[0]) // 2
+    if head is not None:
+        x = round(head - head_x(sprite) * size[0] / sprite.width)
+        if not 0 <= x <= canvas[0] - size[0]:
+            print("    pose reaches past the canvas side, pushed back in")
+            x = min(max(x, 0), canvas[0] - size[0])
     # Premultiplied resize: straight-alpha resampling drags the keyed-out
     # background color into the edge pixels.
     sprite = sprite.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
-    canvas = Image.new("RGBA", CANVAS)
-    canvas.alpha_composite(sprite, ((CANVAS[0] - size[0]) // 2, CANVAS[1] - size[1]))
-    return canvas
+    out = Image.new("RGBA", canvas)
+    out.alpha_composite(sprite, (x, canvas[1] - floor - size[1]))
+    return out
+
+
+def stance(png):
+    """How a finished stand sprite sits on its canvas, for its frames to
+    match: (canvas, body height fraction, floor px, head x px)."""
+    sprite = Image.open(png).convert("RGBA")
+    left, top, right, bottom = solid(sprite).getbbox()
+    body = sprite.crop((left, top, right, bottom))
+    return sprite.size, (bottom - top) / sprite.height, sprite.height - bottom, left + head_x(body)
+
+
+def walk_raw(name, sprite_raw):
+    """The raw for a WALKS frame, from the cache when its inputs haven't
+    changed. `sprite_raw(name)` gives the raw of a make_props stand."""
+    _, source, seed, prompt, _ = WALKS[name]
+    key = hashlib.sha256(repr((source, seed, prompt)).encode()).hexdigest()[:12]
+    raw = os.path.join(RAWS, f"{name}-{key}.png")
+    if os.path.exists(raw):
+        return raw
+    os.makedirs(RAWS, exist_ok=True)
+    if source is None:
+        mlxgen("z-image-turbo-8bit", raw, prompt, seed, 8, ["--width", "768", "--height", "1024"])
+    else:
+        image = walk_raw(source, sprite_raw) if source in WALKS else sprite_raw(source)
+        mlxgen("qwen-image-edit-2511-8bit", raw, prompt, seed, 20, ["--image", image])
+    return raw
+
+
+def make_walks(names):
+    import make_props  # imports this module; only the walk frames need it
+
+    def sprite_raw(name):
+        raw = os.path.join(RAWS, f"{name}-stand.png")
+        if not os.path.exists(raw):
+            os.makedirs(RAWS, exist_ok=True)
+            make_props.draw(*make_props.PROPS[name], raw)
+        # The stand's raw is redrawn, not stored: if the model drifted, the
+        # frames would no longer match the shipped stand.
+        redrawn = make_props.fit(key_green(Image.open(raw)), make_props.CANVAS.get(name, make_props.SIZE))
+        shipped = Image.open(os.path.join(OUT, f"{name}.png")).convert("RGBA")
+        drift = np.abs(np.asarray(redrawn, np.int16) - np.asarray(shipped, np.int16)).max()
+        print(f"  {name} stand redrawn, max channel drift from the shipped sprite: {drift}")
+        return raw
+
+    for name in names:
+        stand, _, _, _, height = WALKS[MIRRORS.get(name, name)]
+        canvas, body, floor, head = stance(os.path.join(OUT, f"{stand}.png"))
+        raw = Image.open(walk_raw(MIRRORS.get(name, name), sprite_raw))
+        if name in MIRRORS:
+            raw = raw.transpose(Image.FLIP_LEFT_RIGHT)
+        sprite = place(key_green(raw), body * height, canvas, floor, head)
+        sprite.save(os.path.join(OUT, f"{name}.png"))
+        print(f"  {name}.png")
 
 
 if __name__ == "__main__":
-    names = sys.argv[1:] or [*POSES, *BACKS]
+    names = sys.argv[1:] or [*POSES, *BACKS, *WALKS, *MIRRORS]
+    make_walks([name for name in names if name in WALKS or name in MIRRORS])
+    names = [name for name in names if name not in WALKS and name not in MIRRORS]
     with tempfile.TemporaryDirectory() as tmp:
         stands = {}
         for character in STANDS:

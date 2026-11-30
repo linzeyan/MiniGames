@@ -12,6 +12,14 @@ final class QuestFieldNode: SKNode {
         static let laneSpread: CGFloat = 44
         static let shot: TimeInterval = 0.18
         static let fadeBand: CGFloat = 30
+        static let foeGait = Gait.Style.walk(step: 14, bounce: 4)
+        static let bossGait = Gait.Style.walk(step: 30, bounce: 5)
+        /// The class leaders run in one stride drawing, bounced a step at a
+        /// time; no sway, the drawing leans already.
+        static let heroGait = Gait.Style(step: 22, sway: 0, bounce: 4, squash: 0.03)
+        /// The rules never move a class leader, so each wave they run in
+        /// from off the left edge: drawn only, the fight has already begun.
+        static let runIn: TimeInterval = 0.6
     }
 
     private let rect: CGRect
@@ -19,6 +27,13 @@ final class QuestFieldNode: SKNode {
     /// Where each unit was before the last tick, to ease from.
     private var from: [Int: CGFloat] = [:]
     private var to: [Int: CGFloat] = [:]
+    /// The floor each spirit walks on; its gait lifts it off between steps.
+    private var floors: [Int: CGFloat] = [:]
+    private var gaits: [Int: Gait] = [:]
+    private var heroes: [Int: QuestRules.Hero] = [:]
+    /// Heroes still running in: how far behind their spot they are drawn
+    /// and the seconds left to close it.
+    private var entering: [Int: (lag: CGFloat, left: TimeInterval)] = [:]
     private var lastBlow: TimeInterval = 0
     private var bossID: Int?
 
@@ -56,6 +71,16 @@ final class QuestFieldNode: SKNode {
                 addChild(sprite)
                 sprites[unit.id] = sprite
                 from[unit.id] = target
+                switch unit.kind {
+                case let .hero(hero):
+                    heroes[unit.id] = hero
+                    floors[unit.id] = sprite.position.y
+                    gaits[unit.id] = Gait(T.heroGait)
+                    runIn(unit.id)
+                case let .foe(foe):
+                    floors[unit.id] = sprite.position.y
+                    gaits[unit.id] = Gait(foe.isBoss ? T.bossGait : T.foeGait)
+                }
             }
             to[unit.id] = target
             if unit.hero != nil, let sprite = sprites[unit.id] {
@@ -63,14 +88,14 @@ final class QuestFieldNode: SKNode {
             }
         }
         for (id, sprite) in sprites where !present.contains(id) {
-            sprites[id] = nil
-            from[id] = nil
-            to[id] = nil
+            forget(id)
             sprite.removeAllActions()
             sprite.run(.sequence([.group([.fadeOut(withDuration: 0.25), .scale(by: 0.4, duration: 0.25)]),
                                   .removeFromParent()]))
         }
     }
+
+    private func isDown(_ sprite: SKSpriteNode) -> Bool { sprite.zRotation == .pi / 2 }
 
     /// A fallen hero lies on the floor, faded, until the next wave.
     private func lie(_ sprite: SKSpriteNode, down: Bool) {
@@ -80,11 +105,45 @@ final class QuestFieldNode: SKNode {
         sprite.alpha = down ? 0.45 : 1
     }
 
-    /// Between ticks: `progress` 0...1 of the way to the next one.
-    func ease(_ progress: CGFloat) {
+    private func forget(_ id: Int) {
+        sprites[id] = nil
+        from[id] = nil
+        to[id] = nil
+        floors[id] = nil
+        gaits[id] = nil
+        heroes[id] = nil
+        entering[id] = nil
+    }
+
+    private func runIn(_ id: Int) {
+        guard let end = to[id] ?? sprites[id]?.position.x else { return }
+        entering[id] = (lag: end - (rect.minX - T.hero), left: T.runIn)
+    }
+
+    /// Between ticks: `progress` 0...1 of the way to the next one, `dt`
+    /// seconds after the last frame.
+    func ease(_ progress: CGFloat, dt: TimeInterval) {
         for (id, sprite) in sprites {
             guard let start = from[id], let end = to[id] else { continue }
             sprite.position.x = start + (end - start) * min(1, progress)
+            if let run = entering[id] {
+                let left = max(0, run.left - dt)
+                sprite.position.x -= run.lag * CGFloat(left / T.runIn)
+                entering[id] = left > 0 ? (lag: run.lag, left: left) : nil
+            }
+            if var gait = gaits[id] {
+                gait.move(to: CGPoint(x: sprite.position.x, y: 0), dt: dt)
+                gaits[id] = gait
+                if let hero = heroes[id], !isDown(sprite) {
+                    // Standing and fighting keep the stand drawing.
+                    sprite.texture = gait.isWalking ? QuestStyle.running(hero) : QuestStyle.texture(hero)
+                }
+                // Settled, the pose is left alone so a blow's swell, a hop and
+                // a fallen hero's tilt play out.
+                if let floor = floors[id], !gait.isSettled, !isDown(sprite) {
+                    sprite.wear(gait.pose, at: CGPoint(x: sprite.position.x, y: floor))
+                }
+            }
             if id >= 100 {
                 // Spirits still out of sight on the right fade in as they come.
                 sprite.alpha = max(0, min(1, (rect.maxX + T.fadeBand - sprite.position.x) / T.fadeBand))
@@ -109,10 +168,6 @@ final class QuestFieldNode: SKNode {
                 bossID = unit.id
                 sprite.run(.repeatForever(.sequence([.scaleX(to: 1.04, y: 0.97, duration: 0.5),
                                                      .scaleX(to: 1, y: 1, duration: 0.5)])))
-            } else {
-                // A little bob, so a crowd of spirits doesn't slide like cards.
-                let bob = SKAction.sequence([.moveBy(x: 0, y: 4, duration: 0.25), .moveBy(x: 0, y: -4, duration: 0.25)])
-                sprite.run(.repeatForever(bob))
             }
         }
         return sprite
@@ -134,6 +189,8 @@ final class QuestFieldNode: SKNode {
                 if let sprite = sprites[id] { payout(coins, at: sprite.position) }
             case let .ultimate(hero):
                 ultimate(hero)
+            case .waveStarted:
+                for id in heroes.keys { runIn(id) }
             case .pushedBack(boss: true):
                 if let bossID { bossLeaves(bossID) }
             default:
@@ -209,9 +266,7 @@ final class QuestFieldNode: SKNode {
     /// A boss that got away runs off to the right instead of vanishing.
     private func bossLeaves(_ id: Int) {
         guard let sprite = sprites[id] else { return }
-        sprites[id] = nil
-        from[id] = nil
-        to[id] = nil
+        forget(id)
         sprite.removeAllActions()
         sprite.run(.sequence([.group([.moveBy(x: rect.width * 0.7, y: 0, duration: 0.6), .fadeOut(withDuration: 0.6)]),
                               .removeFromParent()]))

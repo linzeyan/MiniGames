@@ -173,12 +173,21 @@ extension PetScene {
             guard let self else { return }
             let x = CGFloat.random(in: lowest...highest)
             petNode.xScale = x < petNode.position.x ? -1 : 1
-            let distance = abs(x - petNode.position.x)
-            let hop = SKAction.sequence([.moveBy(x: 0, y: 8, duration: 0.12), .moveBy(x: 0, y: -8, duration: 0.12)])
-            petNode.run(.group([.moveTo(x: x, duration: TimeInterval(distance / 60)),
-                                .repeat(hop, count: max(1, Int(distance / 30)))]))
+            petNode.run(.moveTo(x: x, duration: TimeInterval(abs(x - petNode.position.x) / 60)))
         }
         petNode.run(.repeatForever(.sequence([walk, .wait(forDuration: 4, withRange: 3)])))
+    }
+
+    /// Each frame: the walk `wander` moves the pet along, drawn as steps.
+    func stepPet(dt: TimeInterval) {
+        petGait.move(to: CGPoint(x: petNode.position.x, y: petHome.y), dt: dt)
+        guard !petGait.isSettled else { return }
+        let pose = petGait.pose
+        // The pet squashes about its middle; sink it by as much so its feet
+        // stay on the floor.
+        let sink = (1 - pose.scaleY) * petNode.size.height / 2
+        petNode.wear(pose, at: CGPoint(x: petNode.position.x, y: petHome.y - sink),
+                     facing: petNode.xScale < 0 ? -1 : 1)
     }
 
     // MARK: - Status and buttons

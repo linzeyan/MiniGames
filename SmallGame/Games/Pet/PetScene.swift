@@ -12,6 +12,8 @@ final class PetScene: MiniGameScene {
         static let margin: CGFloat = 14
         static let saveEvery: TimeInterval = 5
         static let petHeight: CGFloat = 150
+        /// One step per old hop's length, and the old hop's height.
+        static let petGait = Gait.Style.walk(step: 30, bounce: 8)
         static let buttonHeight: CGFloat = 62
         static let statusHeight: CGFloat = 104
         static let demoStep: TimeInterval = 0.7
@@ -54,6 +56,7 @@ final class PetScene: MiniGameScene {
     let ui = SKNode()
     let effects = SKNode()
     var petNode = SKSpriteNode()
+    var petGait = Gait(T.petGait)
     var arenaBackdrop: SKSpriteNode?
     var darkness = SKShapeNode()
     /// Input waits while an animation plays out (a turn, a guess).
@@ -250,9 +253,11 @@ final class PetScene: MiniGameScene {
     }
 
     override func update(_ currentTime: TimeInterval) {
+        let dt = frameTime > 0 ? min(currentTime - frameTime, 0.25) : 0
         frameTime = currentTime
         if screen == .training { moveNeedle(currentTime) }
         guard !isHeld else { return }
+        stepPet(dt: dt)
         if currentTime - lastTick >= 1 {
             lastTick = currentTime
             settleNow(welcome: false)

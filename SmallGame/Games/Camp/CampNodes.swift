@@ -17,6 +17,24 @@ enum CampStyle {
     static let fence = SKTexture(imageNamed: "camp_fence")
     static let lantern = SKTexture(imageNamed: "camp_lantern")
     static let scout = SKTexture(imageNamed: "camp_scout")
+    /// Standing, then the two strides, for his front, back and side. The
+    /// side has one stride drawing, so it takes turns with the stand: the
+    /// image model drew every other-foot profile as the same stride.
+    private static let scoutViews: [[SKTexture]] = {
+        let side = SKTexture(imageNamed: "camp_scout_side")
+        return [[scout, SKTexture(imageNamed: "camp_scout_front_a"), SKTexture(imageNamed: "camp_scout_front_b")],
+                [SKTexture(imageNamed: "camp_scout_back"), SKTexture(imageNamed: "camp_scout_back_a"),
+                 SKTexture(imageNamed: "camp_scout_back_b")],
+                [side, SKTexture(imageNamed: "camp_scout_side_a"), side]]
+    }()
+
+    /// The scout facing `heading`: standing when `step` is nil, else that
+    /// step's stride, the two strides taking turns.
+    static func scout(_ heading: CampHeading, step: Int?) -> SKTexture {
+        let view = scoutViews[heading == .front ? 0 : heading == .back ? 1 : 2]
+        return step.map { view[1 + $0 % 2] } ?? view[0]
+    }
+
     static let spirit = SKTexture(imageNamed: "camp_spirit")
     static let axe = SKTexture(imageNamed: "camp_axe")
     static let backpack = SKTexture(imageNamed: "camp_backpack")
@@ -120,6 +138,22 @@ enum CampStyle {
         banner.run(.sequence([.fadeIn(withDuration: 0.2), .wait(forDuration: duration),
                               .fadeOut(withDuration: 0.4), .removeFromParent()]))
         return banner
+    }
+}
+
+/// Which way the scout is seen walking: up the map shows his back, down it
+/// his face, and left and right his side (one drawing, flipped for left).
+enum CampHeading {
+    case front, back, left, right
+
+    /// The way a move of `dx`, `dy` points goes, nil for none at all.
+    init?(dx: CGFloat, dy: CGFloat) {
+        guard hypot(dx, dy) > Gait.still else { return nil }
+        if abs(dx) >= abs(dy) {
+            self = dx < 0 ? .left : .right
+        } else {
+            self = dy > 0 ? .back : .front
+        }
     }
 }
 

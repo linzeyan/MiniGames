@@ -18,6 +18,9 @@ final class CampScene: MiniGameScene {
         static let caughtFade: TimeInterval = 0.9
         static let scoutSide: CGFloat = 44
         static let spiritSide: CGFloat = 40
+        /// The old bob, now a step: his stride frames do the legs.
+        static let scoutGait = Gait.Style(step: 22, sway: 0, bounce: 3, squash: 0)
+        static let spiritGait = Gait.Style.walk(step: 26, bounce: 4)
     }
 
     private(set) var game: CampGame
@@ -33,20 +36,30 @@ final class CampScene: MiniGameScene {
     private let gatherBar = SKShapeNode(rect: CGRect(x: -16, y: 0, width: 32, height: 5), cornerRadius: 2.5)
     private let blackout = SKSpriteNode(color: .black, size: .zero)
     private var spirits: [SKNode] = []
+    private var spiritGaits: [Gait] = []
     private var lanternMode = false
     private var lastUpdate: TimeInterval = 0
     private var frozen: Double = 0
     private var playingNight: Bool?
     private var sceneTime: Double = 0
     private var musicResynced = false
-    private var walked: CGFloat = 0
+    private var scoutGait = Gait(T.scoutGait)
+    /// Where the scout stood last frame, to tell which way he's heading.
+    private var scoutSpot: CGPoint?
+    private var heading = CampHeading.front
+    #if DEBUG
+    private let paceAxis = UserDefaults.standard.string(forKey: "camp.walk")
+    private var paceRest: Double = 0
+    private var paceOut = false
+    #endif
     // Debug/automation hooks: `-camp.demo YES` plays itself (CampBot);
     // `-camp.speed 4` runs the clock four times as fast; `-camp.night YES`
     // starts at nightfall; `-camp.rich YES` fills the store with 9,999 of
     // everything; `-camp.fresh YES` starts a new camp instead of the save;
     // `-camp.out YES` puts the scout out in the woods south of camp;
     // `-camp.panel YES` opens the Build sheet; `-camp.day N` turns the
-    // calendar to day N (with `-camp.night`, night N's spirits).
+    // calendar to day N (with `-camp.night`, night N's spirits);
+    // `-camp.walk vertical|side` paces the scout to film his walk.
     private let clockRate = max(1, UserDefaults.standard.double(forKey: "camp.speed"))
 
     override init(size: CGSize) {
@@ -136,13 +149,35 @@ final class CampScene: MiniGameScene {
             while remaining > 0 {
                 let step = min(T.maxStep, remaining)
                 bot?.act(on: &game, dt: step)
+                #if DEBUG
+                pace(dt: step)
+                #endif
                 game.step(step)
                 remaining -= step
             }
         }
         drainEvents()
-        render()
+        render(dt: dt)
     }
+
+    #if DEBUG
+    /// Four cells out and back along the axis, with a second's rest at each
+    /// end so the standing pose shows too.
+    private func pace(dt: Double) {
+        guard let paceAxis, game.task == .idle else {
+            paceRest = 0
+            return
+        }
+        paceRest += dt
+        guard paceRest > 1 else { return }
+        paceRest = 0
+        paceOut.toggle()
+        let reach = paceOut ? 4 : -4
+        let here = game.cell
+        game.tap(paceAxis == "side" ? CampRules.Cell(x: here.x + reach, y: here.y)
+                                     : CampRules.Cell(x: here.x, y: here.y + reach))
+    }
+    #endif
 
     private var cameraTarget: CGPoint {
         let point = CampWorldNode.point(x: game.x, y: game.y)
@@ -151,16 +186,15 @@ final class CampScene: MiniGameScene {
                        y: min(max(point.y, size.height / 2), side - size.height / 2))
     }
 
-    private func render() {
+    private func render(dt: Double = 0) {
         let point = CampWorldNode.point(x: game.x, y: game.y)
-        let moved = hypot(point.x - scout.position.x, point.y - scout.position.y)
-        if moved > 0.01 {
-            walked += moved
-            if abs(point.x - scout.position.x) > 0.3 {
-                scout.xScale = point.x < scout.position.x ? -1 : 1
-            }
+        if let spot = scoutSpot {
+            heading = CampHeading(dx: point.x - spot.x, dy: point.y - spot.y) ?? heading
         }
-        scout.position = CGPoint(x: point.x, y: point.y + (moved > 0.01 ? abs(sin(walked / 7)) * 3 : 0))
+        scoutSpot = point
+        scoutGait.move(to: point, dt: dt)
+        scout.texture = CampStyle.scout(heading, step: scoutGait.isWalking ? scoutGait.stepIndex : nil)
+        scout.wear(scoutGait.pose, at: point, facing: heading == .left ? -1 : 1)
         scout.zPosition = CampStyle.overNight + CampWorldNode.depth(game.y) + 0.5
         // Out in the dark the scout is seen, but dimmed.
         scout.colorBlendFactor = shade > 0 && !game.lit.contains(game.cell) ? 0.45 * shade / T.nightShade : 0
@@ -173,7 +207,7 @@ final class CampScene: MiniGameScene {
                                         width: size.width, height: size.height))
         night.update(game)
         night.alpha = shade
-        renderSpirits()
+        renderSpirits(dt: dt)
         renderGathering(at: point)
         hud.show(game, lanternMode: lanternMode)
     }
@@ -188,7 +222,7 @@ final class CampScene: MiniGameScene {
         return 0
     }
 
-    private func renderSpirits() {
+    private func renderSpirits(dt: Double) {
         while spirits.count < game.spirits.count {
             let holder = SKNode()
             let body = SKSpriteNode(texture: CampStyle.spirit, size: CGSize(width: T.spiritSide, height: T.spiritSide))
@@ -201,15 +235,20 @@ final class CampScene: MiniGameScene {
             holder.run(.fadeIn(withDuration: 0.8))
             addChild(holder)
             spirits.append(holder)
+            spiritGaits.append(Gait(T.spiritGait))
         }
         while spirits.count > game.spirits.count {
             let gone = spirits.removeLast()
+            spiritGaits.removeLast()
             gone.run(.sequence([.fadeOut(withDuration: 0.6), .removeFromParent()]))
         }
-        for (holder, spirit) in zip(spirits, game.spirits) {
-            holder.position = CampWorldNode.point(x: spirit.x, y: spirit.y)
+        for (index, (holder, spirit)) in zip(spirits, game.spirits).enumerated() {
+            let point = CampWorldNode.point(x: spirit.x, y: spirit.y)
+            spiritGaits[index].move(to: point, dt: dt)
+            holder.wear(spiritGaits[index].pose, at: point)
+            holder.xScale *= spirit.isChasing ? 1.12 : 1
+            holder.yScale *= spirit.isChasing ? 1.12 : 1
             holder.zPosition = CampStyle.overNight + 40 + CampWorldNode.depth(spirit.y)
-            holder.setScale(spirit.isChasing ? 1.12 : 1)
         }
     }
 

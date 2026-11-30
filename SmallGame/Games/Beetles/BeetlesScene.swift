@@ -220,7 +220,7 @@ final class BeetlesScene: MiniGameScene {
         }
         if carry >= BeetlesRules.tick { carry = 0 }
         if stepped > 0 { refresh() }
-        field?.ease(CGFloat(carry / BeetlesRules.tick))
+        field?.ease(CGFloat(carry / BeetlesRules.tick), dt: min(currentTime - lastUpdate, 0.25))
         if currentTime >= nextSave {
             nextSave = currentTime + T.saveEvery
             persist()
