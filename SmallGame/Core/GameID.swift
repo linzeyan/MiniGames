@@ -29,6 +29,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case island
     case pet
     case quest
+    case prism
 
     var id: String { rawValue }
 
@@ -60,6 +61,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .island: LocalizedStringResource("game.island.name")
         case .pet: LocalizedStringResource("game.pet.name")
         case .quest: LocalizedStringResource("game.quest.name")
+        case .prism: LocalizedStringResource("game.prism.name")
         }
     }
 
@@ -92,6 +94,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .island: "bgm_island"
         case .pet: "bgm_pet"
         case .quest: "bgm_quest"
+        case .prism: "bgm_prism"
         }
     }
 
@@ -99,7 +102,7 @@ enum GameID: String, CaseIterable, Identifiable {
     var category: GameCategory {
         switch self {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash: .action
-        case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood: .puzzle
+        case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism: .puzzle
         case .boxes, .gomoku, .island: .versus
         case .camp, .beetles, .puppets, .pet, .quest: .adventure
         }
@@ -110,7 +113,7 @@ enum GameID: String, CaseIterable, Identifiable {
     var saveType: (any GameSave.Type)? {
         switch self {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash,
-             .lab, .sweets, .fruit, .words, .idioms, .boxes, .envelopes, .gomoku, .flood: nil
+             .lab, .sweets, .fruit, .words, .idioms, .boxes, .envelopes, .gomoku, .flood, .prism: nil
         case .sudoku: SudokuSave.self
         case .camp: CampSave.self
         case .beetles: BeetlesSave.self
@@ -149,6 +152,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .island: LocalizedStringResource("instructions.island")
         case .pet: LocalizedStringResource("instructions.pet")
         case .quest: LocalizedStringResource("instructions.quest")
+        case .prism: LocalizedStringResource("instructions.prism")
         }
     }
 }

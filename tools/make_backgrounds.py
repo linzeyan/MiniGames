@@ -316,6 +316,16 @@ BACKDROPS.update({
                       f"couplets, no writing, no letters, {FLAT}, {TAIL}")),
 })
 
+# Light the Lanterns: the board lies on the stone slabs of the alley's middle
+# stretch, so the walls, windows and moon keep to the top and the edges.
+BACKDROPS["bg_prism"] = (768, 1664, 1,
+                         ("portrait, a quiet old Taiwanese alley on Mid-Autumn Festival night seen from above at an "
+                          "angle, red brick walls with small wooden windows along the far left and right edges, a big "
+                          "full moon low in a deep indigo sky along the top edge, a few unlit paper lanterns strung "
+                          "across the top, a wide empty stretch of worn grey stone slab pavement filling the middle and "
+                          "the bottom, deep indigo, brick red and warm amber palette, no people, no signs, no writing, "
+                          f"no letters, {FLAT}, {TAIL}"))
+
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

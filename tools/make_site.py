@@ -27,7 +27,7 @@ MENU_SPRITES = {
     "sudoku": "sudoku_paper", "envelopes": "envelopes_icon", "gomoku": "gomoku_stones",
     "camp": "camp_icon", "flood": "flood_icon", "beetles": "beetles_icon",
     "puppets": "puppets_icon", "island": "island_icon", "pet": "pet_gacha",
-    "quest": "quest_icon",
+    "quest": "quest_icon", "prism": "prism_icon",
 }
 SHOTS = {"menu": "01-menu.png", "quest": "26-quest.png"}
 

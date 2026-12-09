@@ -948,6 +948,30 @@ def quest():
     return buf
 
 
+
+# --- Prism: Mid-Autumn night in the alley. A slow guzheng on the pentatonic
+# scale over open fifths, a glockenspiel ringing the moon in at each bar's
+# start. No drums and no noise: it's for thinking. ---
+def prism():
+    bpm, bars = 66, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [45, 43, 41, 43, 45, 43, 38, 45]  # Am G F G Am G Dm Am
+    tune = [76, None, 79, None, 81, None, 79, 76, 74, None, 76, None, None, None, None, None,
+            72, None, 74, 76, 79, None, 76, None, 74, None, None, None, None, None, None, None,
+            76, None, 81, None, 84, None, 81, 79, 76, None, 79, None, None, None, None, None,
+            74, None, 72, None, 69, None, 72, 74, 69, None, None, None, None, None, None, None]
+    for bar, root in enumerate(roots):
+        for beat_index, offset in enumerate([0, 7, 12, 7]):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 1.8, root + offset, vol=0.07,
+                 wave_fn=zheng, attack=0.004, release=0.3)
+        for step in range(8):
+            note = tune[bar * 8 + step]
+            if note is not None:
+                tone(buf, (bar * 4 + step * 0.5) * beat, beat * 1.6, note, vol=0.11,
+                     wave_fn=zheng, attack=0.003, release=0.3)
+        tone(buf, bar * 4 * beat, beat * 2.5, root + 36, vol=0.045, wave_fn=bell, attack=0.002, release=0.6)
+    return buf
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
@@ -963,5 +987,6 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_beetles", beetles),
                             ("bgm_puppets", puppets),
                             ("bgm_pet", pet),
-                            ("bgm_quest", quest)]:
+                            ("bgm_quest", quest),
+                            ("bgm_prism", prism)]:
     write_wav(track_name, builder())

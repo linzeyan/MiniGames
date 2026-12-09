@@ -147,6 +147,7 @@ struct MenuView: View {
             case .pet: PetScene(size: size)
             // Picks the saved party up itself (SaveStore).
             case .quest: QuestScene(size: size)
+            case .prism: PrismScene(size: size, level: Self.startLevel(for: .prism))
             }
         }
     }
@@ -263,6 +264,7 @@ extension GameID {
         case .island: "island_icon"
         case .pet: "pet_gacha"
         case .quest: "quest_icon"
+        case .prism: "prism_icon"
         }
     }
 
@@ -294,6 +296,7 @@ extension GameID {
         case .island: "bg_island.jpg"
         case .pet: "bg_pet.jpg"
         case .quest: "bg_quest_classroom.jpg"
+        case .prism: "bg_prism.jpg"
         }
     }
 
@@ -325,6 +328,7 @@ extension GameID {
         case .island: [Color(red: 0.16, green: 0.56, blue: 0.62), Color(red: 0.06, green: 0.3, blue: 0.4)]
         case .pet: [Color(red: 0.9, green: 0.42, blue: 0.36), Color(red: 0.36, green: 0.5, blue: 0.3)]
         case .quest: [Color(red: 0.36, green: 0.3, blue: 0.62), Color(red: 0.14, green: 0.12, blue: 0.3)]
+        case .prism: [Color(red: 0.82, green: 0.36, blue: 0.2), Color(red: 0.12, green: 0.12, blue: 0.3)]
         }
     }
 
@@ -338,7 +342,7 @@ extension GameID {
     /// book; for After-School Quest, the highest stage reached.
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
-        case .lab, .words, .idioms, .sudoku: "menu.cleared \(best)"
+        case .lab, .words, .idioms, .sudoku, .prism: "menu.cleared \(best)"
         case .boxes, .gomoku: "menu.wins \(best)"
         case .camp: "menu.camp_level \(best)"
         case .flood: "menu.floor \(best)"

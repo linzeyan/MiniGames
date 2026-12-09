@@ -588,6 +588,30 @@ PROPS["quest_icon"] = (1, ("a yellow flashlight shining a soft beam, a cute litt
 CANVAS.update({name: 288 for name in QUEST_HEROES})
 CANVAS.update({name: 448 for name in QUEST_BOSSES})
 
+# Light the Lanterns: the pieces sit one to a 50 pt square seen from above, so
+# the mirrors are drawn lying flat and level and the scene turns them to 45°.
+# The prism and the cellophane are drawn in code (exact edges for the light);
+# the lantern is plain white paper, tinted in code to the color it wants.
+PROPS.update({
+    "prism_flashlight": (1, ("a small old fashioned metal flashlight lying on its side, red body with a silver "
+                             "ribbed head, the lens on the right end, horizontal, side view, " + STYLE)),
+    "prism_mirror": (1, ("a long narrow rectangular mirror strip in a thin dark wooden frame, lying flat, perfectly "
+                         "horizontal, a bright silver reflective face with a white glint, top view, " + STYLE)),
+    "prism_splitter": (1, ("a long narrow rectangular pane of pale sky blue glass in a thin brass frame, perfectly "
+                           "horizontal, semi reflective with a white glint, top view, " + STYLE)),
+    "prism_lantern_off": (1, ("a single round traditional paper lantern, plain white paper, thin bamboo ribs, a small "
+                              "black cap on top and bottom, a short red tassel hanging below, unlit, front view, "
+                              "nothing written on it, " + STYLE)),
+    "prism_lantern_on": (1, ("a single round traditional paper lantern glowing warmly from inside, plain white paper, "
+                             "thin bamboo ribs, a small black cap on top and bottom, a short red tassel hanging below, "
+                             "lit, front view, nothing written on it, " + STYLE)),
+    "prism_pot": (2, ("a small round terracotta flower pot with a bushy green leafy plant, seen from slightly above, "
+                      + STYLE)),
+    "prism_icon": (1, ("a clear glass triangular prism splitting a white beam of light into a red, green and blue "
+                       "rainbow fan, a small glowing red paper lantern beside it, " + STYLE)),
+})
+SCREEN.update({"prism_pot": "magenta", "prism_icon": "blue"})
+
 
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])

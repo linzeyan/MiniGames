@@ -2368,6 +2368,22 @@
         }
       }
     },
+    "game.prism.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light the Lanterns"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折光點燈"
+          }
+        }
+      }
+    },
     "game.puppets.name" : {
       "localizations" : {
         "en" : {
@@ -3255,6 +3271,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 柑仔店的扭蛋機轉出一顆神秘蛋，孵出的小獸會照你的照顧，長成不同的台灣山林神獸——就像小時候養的電子雞\n• 時間在關掉 App 時也會走：肚子和心情慢慢變空、會拉便便、可能生病；晚上 10 點到早上 7 點睡覺\n• 下面六個按鈕照顧牠：餵食（白飯或點心）、玩猜方向、訓練能力、清潔、打針、關燈（晚上 7 點起就能先關）\n• 照顧失誤會影響牠長成什麼；離開一次最多只算 2 次失誤，牠不會死，也不會跑走\n• 練最多的能力決定少年期的樣子；少年期在廟口擂台打贏 5 場、照顧得好，就會變成傳說\n• 長到少年以後可以送回山林，再轉一顆新蛋；圖鑑會一直留著"
+          }
+        }
+      }
+    },
+    "instructions.prism" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Light every lantern in its own color to clear the level\n• Tap a mirror or prism on the board to turn it; gray-based pieces turn but stay put\n• Drag pieces from the tray onto the stones, or tap one and then a stone; drag one off the board to put it back\n• Cellophane lets only its color through; a prism splits white into red, green and blue\n• Colors add up in a lantern: red + green = yellow, all three = white\n• Went wrong? Undo, or restart the level"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 每個燈籠都亮成它要的顏色就過關\n• 點棋盤上的鏡子、三稜鏡可以轉；灰色底座的零件能轉不能搬\n• 從托盤把零件拖到石板上，或先點零件再點石板；拖出棋盤就收回托盤\n• 玻璃紙只讓自己的顏色通過；三稜鏡把白光分成紅、綠、藍\n• 顏色會在燈籠裡相加：紅＋綠＝黃，三色＝白\n• 擺錯了可以復原，也可以重來這一關"
           }
         }
       }
@@ -8747,6 +8779,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好開心！"
+          }
+        }
+      }
+    },
+    "prism.cleared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every lantern is lit!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "燈籠全亮了！"
+          }
+        }
+      }
+    },
+    "prism.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
           }
         }
       }

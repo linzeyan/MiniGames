@@ -437,3 +437,25 @@ sfx = [0.0] * int(0.5 * SR)
 add_tone(sfx, 0, 0.3, midi(84), vol=0.16, wave_fn=ding, attack=0.002, release=0.2)
 add_tone(sfx, 0.09, 0.4, midi(91), vol=0.16, wave_fn=ding, attack=0.002, release=0.3)
 write_wav("sfx_loot", sfx)
+
+# Light the Lanterns: a glass piece set down on stone, a quick glassy tick as
+# it turns, a soft chime as a lantern lights, and a rising run of chimes when
+# the whole alley glows. No noise(): nothing after it shifts.
+sfx = [0.0] * int(0.16 * SR)
+add_tone(sfx, 0, 0.06, 220, vol=0.22, wave_fn=triangle, attack=0.001, release=0.05)
+add_tone(sfx, 0, 0.12, midi(91), vol=0.06, wave_fn=ding, attack=0.001, release=0.1)
+write_wav("sfx_prism_place", sfx)
+
+sfx = [0.0] * int(0.1 * SR)
+add_tone(sfx, 0, 0.08, midi(96), vol=0.09, wave_fn=ding, attack=0.001, release=0.06)
+write_wav("sfx_prism_turn", sfx)
+
+sfx = [0.0] * int(0.7 * SR)
+for i, n in enumerate((81, 88)):
+    add_tone(sfx, i * 0.08, 0.6, midi(n), vol=0.13, wave_fn=ding, attack=0.002, release=0.4)
+write_wav("sfx_prism_lit", sfx)
+
+sfx = [0.0] * int(1.4 * SR)
+for i, n in enumerate((69, 72, 76, 79, 81, 84, 88)):
+    add_tone(sfx, i * 0.09, 0.8, midi(n), vol=0.11, wave_fn=ding, attack=0.002, release=0.5)
+write_wav("sfx_prism_clear", sfx)
