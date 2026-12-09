@@ -459,3 +459,22 @@ sfx = [0.0] * int(1.4 * SR)
 for i, n in enumerate((69, 72, 76, 79, 81, 84, 88)):
     add_tone(sfx, i * 0.09, 0.8, midi(n), vol=0.11, wave_fn=ding, attack=0.002, release=0.5)
 write_wav("sfx_prism_clear", sfx)
+
+# Paddy Patrol: a goose's nasal honk, twice, wobbling as it goes; and the
+# boar's snort, a breathy rush over a grunt sliding down.
+
+
+def honk(t, freq):
+    """A reedy square that wobbles a little, like a goose's nose."""
+    return square(t * (1 + 0.03 * math.sin(2 * math.pi * 18 * t)), freq) * 0.6 + triangle(t, freq * 2) * 0.4
+
+
+sfx = [0.0] * int(0.42 * SR)
+for at, pitch in ((0, 392), (0.2, 349)):
+    add_tone(sfx, at, 0.15, pitch, vol=0.16, wave_fn=honk, attack=0.01, release=0.06)
+write_wav("sfx_honk", lowpass(sfx, 0.4))
+
+sfx = [0.0] * int(0.5 * SR)
+add_tone(sfx, 0, 0.35, 0, vol=0.22, wave_fn=noise, attack=0.02, release=0.2)
+slide(sfx, 0.05, 0.35, 150, 70, vol=0.16)
+write_wav("sfx_snort", lowpass(sfx, 0.18))

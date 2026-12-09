@@ -61,6 +61,7 @@ shoot 24-island   -autoplay island   -tutorial.seen.island YES -island.demo YES
 shoot 25-pet      -autoplay pet      -tutorial.seen.pet YES -pet.demo YES -pet.clock 120
 shoot 26-quest    -autoplay quest    -tutorial.seen.quest YES -quest.demo YES
 shoot 27-prism    -autoplay prism    -tutorial.seen.prism YES -prism.level 70 -prism.demo YES
-shoot 28-settings -showSettings YES
+shoot 28-paddy    -autoplay paddy    -tutorial.seen.paddy YES -paddy.demo YES -paddy.wave 12
+shoot 29-settings -showSettings YES
 
 echo "Done. Review every shot before uploading — autoplay is a bot, not a demo."

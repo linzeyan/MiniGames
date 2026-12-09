@@ -972,6 +972,35 @@ def prism():
         tone(buf, bar * 4 * beat, beat * 2.5, root + 36, vol=0.045, wave_fn=bell, attack=0.002, release=0.6)
     return buf
 
+# --- Paddy: a busy afternoon in the fields with trouble coming down the
+# paths. A minor pentatonic on a reedy square lead, a triangle bass walking
+# A F G E, woodblock off-beats and a kick that pushes a little. ---
+def paddy():
+    bpm, bars = 126, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [45, 41, 43, 40, 45, 41, 43, 45]  # Am F G Em, Am F G Am
+    tune = [69, None, 72, 74, 76, None, 74, 72, 69, None, 67, None, 69, None, None, None,
+            72, None, 74, 76, 79, None, 76, 74, 76, None, 74, 72, 74, None, None, None,
+            81, None, 79, 76, 79, None, 76, 74, 72, None, 74, 76, 74, None, 72, None,
+            69, 72, 74, None, 76, 74, 72, None, 69, None, None, None, 64, None, None, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        length = 1
+        while index + length < len(tune) and tune[index + length] is None and (index + length) % 8 != 0:
+            length += 1
+        tone(buf, index * step, length * step * 0.85, note, vol=0.09,
+             wave_fn=lambda t, f: square(t, f, 0.3), attack=0.005, release=0.05)
+    for bar, root in enumerate(roots):
+        for beat_index, offset in enumerate([0, 12, 7, 12]):
+            start = (bar * 4 + beat_index) * beat
+            tone(buf, start, beat * 0.6, root - 12 + offset, vol=0.13, wave_fn=triangle, attack=0.004, release=0.08)
+            if beat_index % 2 == 0:
+                tone(buf, start, beat * 0.35, 36, vol=0.14, wave_fn=drum, attack=0.002, release=0.08)
+            hit(buf, start + step, 0.03, vol=0.04)
+    return buf
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
@@ -988,5 +1017,6 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_puppets", puppets),
                             ("bgm_pet", pet),
                             ("bgm_quest", quest),
-                            ("bgm_prism", prism)]:
+                            ("bgm_prism", prism),
+                            ("bgm_paddy", paddy)]:
     write_wav(track_name, builder())

@@ -2336,6 +2336,22 @@
         }
       }
     },
+    "game.paddy.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paddy Patrol"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顧田大作戰"
+          }
+        }
+      }
+    },
     "game.paused" : {
       "localizations" : {
         "en" : {
@@ -3255,6 +3271,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 點一支試管拿起來，再點另一支把藥水倒過去\n• 只能倒在同顏色上，或倒進空試管\n• 一支試管裝滿同一色，就會塞上軟木塞\n• 每種顏色都塞好就過關\n• 倒錯了可以復原，也可以重來這一關"
+          }
+        }
+      }
+    },
+    "instructions.paddy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Field mice, sparrows, apple snails and monkeys walk the paths to the barn. Each one that gets there costs the barn health (20); when it runs out, the run is over\n• Tap an empty plot and pick a tower from the ring; tap a tower to upgrade it or sell it (70% back)\n• Slingshot Grandpa shoots far; the Firecracker Stall blasts a crowd, and snail shells crack under it; the Scarecrow slows everything passing and chases sparrows; the Big White Goose blocks the path, but not flying sparrows or jumping monkeys\n• Every 10th wave a boar charges in and bowls the geese over\n• Coins from critters come in by themselves. Tap “Next wave” to call it early for coins; “×2” speeds things up\n• Reach wave 20 on a field to open the next one. Leave any time: you pick up at the start of the wave"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 田鼠、麻雀、福壽螺、野猴會沿著田埂走向穀倉，走到就扣穀倉的血（20），扣完就輸了\n• 點空的塔位，從圓圈裡挑一種塔蓋下去；點蓋好的塔可以升級或賣掉（退 70%）\n• 彈弓阿伯射得遠；鞭炮攤炸一片，福壽螺的硬殼最怕它；稻草人讓經過的變慢，也會趕麻雀；大白鵝站上田埂擋路，但擋不住會飛的麻雀和會跳的野猴\n• 每 10 波山豬衝過來，會把大白鵝撞開\n• 打倒的錢自動入帳。按「下一波」可以提早叫，剩越多秒拿越多錢；「×2」加速\n• 一張田守到第 20 波，就解鎖下一張。離開時會從這一波的開頭接著玩"
           }
         }
       }
@@ -6687,6 +6719,22 @@
         }
       }
     },
+    "menu.wave %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best: Wave %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高第 %lld 波"
+          }
+        }
+      }
+    },
     "menu.wins %lld" : {
       "localizations" : {
         "en" : {
@@ -6699,6 +6747,342 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "贏了 %lld 局"
+          }
+        }
+      }
+    },
+    "paddy.best_wave %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best: wave %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高第 %lld 波"
+          }
+        }
+      }
+    },
+    "paddy.boss" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The boar charges!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "山豬衝過來了！"
+          }
+        }
+      }
+    },
+    "paddy.boss_wave %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wave %lld — a boar is coming!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 波　山豬要來了！"
+          }
+        }
+      }
+    },
+    "paddy.call %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wave %1$lld in %2$lld s"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 波 · %2$lld 秒後"
+          }
+        }
+      }
+    },
+    "paddy.call_bonus %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call now +%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在就叫 +%lld"
+          }
+        }
+      }
+    },
+    "paddy.incoming %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wave %lld on its way"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 波進攻中"
+          }
+        }
+      }
+    },
+    "paddy.map.plain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plain Paddies"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平原稻田"
+          }
+        }
+      }
+    },
+    "paddy.map.river" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riverside Fields"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "河邊水田"
+          }
+        }
+      }
+    },
+    "paddy.map.terrace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hill Terraces"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "山邊梯田"
+          }
+        }
+      }
+    },
+    "paddy.maxed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maxed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已滿級"
+          }
+        }
+      }
+    },
+    "paddy.new_map" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not defended yet"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒守過"
+          }
+        }
+      }
+    },
+    "paddy.pick_map" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which field today?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要顧哪塊田？"
+          }
+        }
+      }
+    },
+    "paddy.sell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sell"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "賣掉"
+          }
+        }
+      }
+    },
+    "paddy.tower.firecracker" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firecracker Stall"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鞭炮攤"
+          }
+        }
+      }
+    },
+    "paddy.tower.goose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Big White Goose"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大白鵝"
+          }
+        }
+      }
+    },
+    "paddy.tower.scarecrow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarecrow"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稻草人"
+          }
+        }
+      }
+    },
+    "paddy.tower.slingshot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slingshot Grandpa"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彈弓阿伯"
+          }
+        }
+      }
+    },
+    "paddy.unlock_at %@ %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reach wave %2$lld on %1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@守到第 %2$lld 波解鎖"
+          }
+        }
+      }
+    },
+    "paddy.unlocked %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New field: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的田地：%@"
+          }
+        }
+      }
+    },
+    "paddy.upgrade" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upgrade"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升級"
+          }
+        }
+      }
+    },
+    "paddy.wave %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wave %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 波"
           }
         }
       }

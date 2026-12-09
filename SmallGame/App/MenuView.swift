@@ -148,6 +148,8 @@ struct MenuView: View {
             // Picks the saved party up itself (SaveStore).
             case .quest: QuestScene(size: size)
             case .prism: PrismScene(size: size, level: Self.startLevel(for: .prism))
+            // Picks the saved run up itself (SaveStore).
+            case .paddy: PaddyScene(size: size)
             }
         }
     }
@@ -265,6 +267,7 @@ extension GameID {
         case .pet: "pet_gacha"
         case .quest: "quest_icon"
         case .prism: "prism_icon"
+        case .paddy: "paddy_icon"
         }
     }
 
@@ -297,6 +300,7 @@ extension GameID {
         case .pet: "bg_pet.jpg"
         case .quest: "bg_quest_classroom.jpg"
         case .prism: "bg_prism.jpg"
+        case .paddy: "bg_paddy_plain.jpg"
         }
     }
 
@@ -329,6 +333,7 @@ extension GameID {
         case .pet: [Color(red: 0.9, green: 0.42, blue: 0.36), Color(red: 0.36, green: 0.5, blue: 0.3)]
         case .quest: [Color(red: 0.36, green: 0.3, blue: 0.62), Color(red: 0.14, green: 0.12, blue: 0.3)]
         case .prism: [Color(red: 0.82, green: 0.36, blue: 0.2), Color(red: 0.12, green: 0.12, blue: 0.3)]
+        case .paddy: [Color(red: 0.62, green: 0.6, blue: 0.22), Color(red: 0.24, green: 0.36, blue: 0.14)]
         }
     }
 
@@ -339,7 +344,8 @@ extension GameID {
     /// for Puppet Stage, plays cleared, then once all three are (the record
     /// is plays cleared + the endless best round) the endless round; for
     /// Island Tycoon, cycles cleared; for Capsule Pals, the forms in its
-    /// book; for After-School Quest, the highest stage reached.
+    /// book; for After-School Quest, the highest stage reached; for Paddy
+    /// Patrol, the highest wave reached on any map.
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
         case .lab, .words, .idioms, .sudoku, .prism: "menu.cleared \(best)"
@@ -350,6 +356,7 @@ extension GameID {
         case .puppets: best <= 3 ? "menu.plays \(best)" : "menu.endless \(best - 3)"
         case .island: "menu.cycles \(best)"
         case .pet: "menu.dex \(best)"
+        case .paddy: "menu.wave \(best)"
         default: "menu.best \(best)"
         }
     }

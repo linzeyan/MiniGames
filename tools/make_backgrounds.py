@@ -327,6 +327,24 @@ BACKDROPS["bg_prism"] = (768, 1664, 1,
                           f"no letters, {FLAT}, {TAIL}"))
 
 
+# Paddy Patrol: the fields seen from straight above, empty of any path or
+# building; the scene lays the paths, plots and barn over them in code, so a
+# path can change without repainting the map.
+PADDY_FIELD = ("portrait, a top-down bird's eye view straight from above of {}, like a game map, no path, no road, "
+               "no dirt track, no buildings, no houses, no bridge, {}, {}")
+BACKDROPS.update({
+    "bg_paddy_plain": (768, 1664, 1, PADDY_FIELD.format(
+        "green rice paddies on a sunny Taiwanese plain, a patchwork of flooded square rice fields with young green "
+        "rice in neat rows", FLAT, TAIL)),
+    "bg_paddy_terrace": (768, 1664, 2, PADDY_FIELD.format(
+        "terraced rice fields on a Taiwanese hillside, wide stepped bands of green and golden rice running across "
+        "the picture, warm afternoon light", FLAT, TAIL)),
+    "bg_paddy_river": (768, 1664, 1, PADDY_FIELD.format(
+        "rice paddies beside a river in Taiwan, a gentle blue river running across the very top edge with bamboo "
+        "on its far bank, green rice fields filling everything below", FLAT, TAIL)),
+})
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or BACKDROPS:

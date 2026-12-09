@@ -30,6 +30,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case pet
     case quest
     case prism
+    case paddy
 
     var id: String { rawValue }
 
@@ -62,6 +63,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .pet: LocalizedStringResource("game.pet.name")
         case .quest: LocalizedStringResource("game.quest.name")
         case .prism: LocalizedStringResource("game.prism.name")
+        case .paddy: LocalizedStringResource("game.paddy.name")
         }
     }
 
@@ -95,13 +97,14 @@ enum GameID: String, CaseIterable, Identifiable {
         case .pet: "bgm_pet"
         case .quest: "bgm_quest"
         case .prism: "bgm_prism"
+        case .paddy: "bgm_paddy"
         }
     }
 
     /// The menu section the card sits in.
     var category: GameCategory {
         switch self {
-        case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash: .action
+        case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy: .action
         case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism: .puzzle
         case .boxes, .gomoku, .island: .versus
         case .camp, .beetles, .puppets, .pet, .quest: .adventure
@@ -121,6 +124,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .island: IslandSave.self
         case .pet: PetSave.self
         case .quest: QuestSave.self
+        case .paddy: PaddySave.self
         }
     }
 
@@ -153,6 +157,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .pet: LocalizedStringResource("instructions.pet")
         case .quest: LocalizedStringResource("instructions.quest")
         case .prism: LocalizedStringResource("instructions.prism")
+        case .paddy: LocalizedStringResource("instructions.paddy")
         }
     }
 }

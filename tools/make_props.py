@@ -613,6 +613,57 @@ PROPS.update({
 SCREEN.update({"prism_pot": "magenta", "prism_icon": "blue"})
 
 
+# Paddy Patrol: four towers in three levels each, the goose that waddles out
+# onto the path, five critters drawn side-on facing right (the scene flips
+# them), the barn they head for, a plot and the menu icon. Scarecrows carry
+# ribbons and pinwheels that may come out green, so they go on magenta.
+PADDY_TOWER = ("a cute chibi cartoon {}, a tower defense unit, three-quarter view from slightly above, soft light "
+               "from the upper left, nothing written anywhere, " + STYLE)
+PADDY_CRITTER = ("a cute chibi cartoon {}, side view facing right, big round shiny eyes, soft light from the upper "
+                 "left, " + STYLE)
+PADDY_FARMER = "old Taiwanese farmer grandpa in a conical bamboo hat and a white sleeveless undershirt"
+PADDY_TOWERS = {
+    "paddy_slingshot_1": (1, f"{PADDY_FARMER} sitting on a small wooden stool holding a wooden Y shaped slingshot"),
+    "paddy_slingshot_2": (1, f"{PADDY_FARMER} standing on a low bamboo platform, aiming a big wooden slingshot"),
+    "paddy_slingshot_3": (1, f"{PADDY_FARMER} on a tall bamboo lookout tower with a straw roof, a slingshot in "
+                             "each hand and a basket of pebbles"),
+    "paddy_firecracker_1": (1, "small wooden street stall cart with strings of red firecrackers hanging from it"),
+    "paddy_firecracker_2": (1, "bigger red wooden firecracker stall with golden trim, piles of red firecracker rolls "
+                               "and one lit fuse"),
+    "paddy_firecracker_3": (2, "festive red and gold firecracker stand with a rack of little red rockets, many "
+                               "firecracker strings and bright sparks"),
+    "paddy_scarecrow_1": (1, "simple scarecrow made of straw on a wooden cross, a conical bamboo hat and an old "
+                             "blue shirt"),
+    "paddy_scarecrow_2": (1, "scarecrow with a conical bamboo hat and an old blue shirt, shiny ribbons and tin cans "
+                             "tied to its arms"),
+    "paddy_scarecrow_3": (1, "big proud scarecrow with a conical bamboo hat, red and yellow pinwheels and shiny "
+                             "silver strips on its arms, holding a bamboo pole with a red flag"),
+    "paddy_goose_1": (2, "small bamboo goose pen with a straw roof"),
+    "paddy_goose_2": (1, "wooden goose house with a red tin roof and a little water bowl"),
+    "paddy_goose_3": (1, "big wooden goose barn with a red tin roof, a tiny round pond beside it and a brass bell"),
+}
+PADDY_CRITTERS = {
+    "paddy_goose": (1, "big white farm goose with an orange beak, honking, walking"),
+    "paddy_rat": (1, "brown field mouse with big round ears and a long tail, running"),
+    "paddy_sparrow": (1, "small brown sparrow flying with its wings spread"),
+    "paddy_snail": (1, "golden apple snail with a big round brownish yellow spiral shell, crawling"),
+    "paddy_monkey": (1, "cheeky Formosan rock macaque monkey with grey brown fur and a pink face, running on all "
+                        "fours"),
+    "paddy_boar": (1, "big wild boar with small white tusks and dark bristly brown fur, charging"),
+}
+PROPS.update({name: (seed, PADDY_TOWER.format(text)) for name, (seed, text) in PADDY_TOWERS.items()})
+PROPS.update({name: (seed, PADDY_CRITTER.format(text)) for name, (seed, text) in PADDY_CRITTERS.items()})
+PROPS["paddy_barn"] = (1, ("a small traditional Taiwanese red brick granary farmhouse with a curved grey tiled roof "
+                           "and stacked rice sacks by its wooden door, front view, nothing written anywhere, "
+                           f"{STYLE}"))
+PROPS["paddy_plot"] = (1, f"a round flat wooden plank platform seen from straight above, empty, {STYLE}")
+PROPS["paddy_icon"] = (1, ("a cute scarecrow with a conical bamboo hat standing in golden ripe rice stalks, nothing "
+                           f"written anywhere, {STYLE}"))
+CANVAS.update({"paddy_barn": 288, "paddy_boar": 256})
+SCREEN.update({name: "magenta" for name in ("paddy_scarecrow_1", "paddy_scarecrow_2", "paddy_scarecrow_3",
+                                            "paddy_icon")})
+
+
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])
 
