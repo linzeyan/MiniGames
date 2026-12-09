@@ -44,6 +44,9 @@ nonisolated struct Gait {
     static let still: CGFloat = 0.01
 
     let style: Style
+    /// Reduce Motion is on: steps still count, so stride frames swap, but
+    /// the body never sways, hops or squashes.
+    let calm: Bool
     /// Distance walked so far; the walk's only clock.
     private(set) var distance: CGFloat = 0
     /// 0 standing ... 1 in full stride.
@@ -54,8 +57,9 @@ nonisolated struct Gait {
     private(set) var isSettled = true
     private var last: CGPoint?
 
-    init(_ style: Style) {
+    init(_ style: Style, calm: Bool) {
         self.style = style
+        self.calm = calm
     }
 
     /// Feeds where the body is this frame, `dt` seconds after the last.
@@ -75,7 +79,7 @@ nonisolated struct Gait {
     /// Which step the walk is on, for swapping stride frames at each footfall.
     var stepIndex: Int { Int((distance / style.step).rounded(.down)) }
 
-    var pose: Pose { Self.pose(style, distance: distance, amount: amount) }
+    var pose: Pose { calm ? .rest : Self.pose(style, distance: distance, amount: amount) }
 
     static func pose(_ style: Style, distance: CGFloat, amount: CGFloat) -> Pose {
         guard amount > 0 else { return .rest }

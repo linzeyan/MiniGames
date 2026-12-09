@@ -56,7 +56,7 @@ final class PetScene: MiniGameScene {
     let ui = SKNode()
     let effects = SKNode()
     var petNode = SKSpriteNode()
-    var petGait = Gait(T.petGait)
+    var petGait = Gait(T.petGait, calm: UIAccessibility.isReduceMotionEnabled)
     var arenaBackdrop: SKSpriteNode?
     var darkness = SKShapeNode()
     /// Input waits while an animation plays out (a turn, a guess).

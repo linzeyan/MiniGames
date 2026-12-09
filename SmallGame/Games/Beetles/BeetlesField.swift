@@ -61,7 +61,7 @@ final class BeetlesFieldNode: SKNode {
                 addChild(sprite)
                 sprites[unit.id] = sprite
                 from[unit.id] = target
-                gaits[unit.id] = Gait(unit.isBoss ? T.bossCrawl : T.crawl)
+                gaits[unit.id] = Gait(unit.isBoss ? T.bossCrawl : T.crawl, calm: UIAccessibility.isReduceMotionEnabled)
                 angles[unit.id] = sprite.zRotation
             }
             to[unit.id] = target

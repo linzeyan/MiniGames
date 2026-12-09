@@ -75,11 +75,12 @@ final class QuestFieldNode: SKNode {
                 case let .hero(hero):
                     heroes[unit.id] = hero
                     floors[unit.id] = sprite.position.y
-                    gaits[unit.id] = Gait(T.heroGait)
+                    gaits[unit.id] = Gait(T.heroGait, calm: UIAccessibility.isReduceMotionEnabled)
                     runIn(unit.id)
                 case let .foe(foe):
                     floors[unit.id] = sprite.position.y
-                    gaits[unit.id] = Gait(foe.isBoss ? T.bossGait : T.foeGait)
+                    gaits[unit.id] = Gait(foe.isBoss ? T.bossGait : T.foeGait,
+                                          calm: UIAccessibility.isReduceMotionEnabled)
                 }
             }
             to[unit.id] = target
@@ -116,7 +117,7 @@ final class QuestFieldNode: SKNode {
     }
 
     private func runIn(_ id: Int) {
-        guard let end = to[id] ?? sprites[id]?.position.x else { return }
+        guard !UIAccessibility.isReduceMotionEnabled, let end = to[id] ?? sprites[id]?.position.x else { return }
         entering[id] = (lag: end - (rect.minX - T.hero), left: T.runIn)
     }
 
@@ -128,7 +129,7 @@ final class QuestFieldNode: SKNode {
             sprite.position.x = start + (end - start) * min(1, progress)
             if let run = entering[id] {
                 let left = max(0, run.left - dt)
-                sprite.position.x -= run.lag * CGFloat(left / T.runIn)
+                sprite.position.x -= run.lag * CGFloat(pow(left / T.runIn, 2))
                 entering[id] = left > 0 ? (lag: run.lag, left: left) : nil
             }
             if var gait = gaits[id] {

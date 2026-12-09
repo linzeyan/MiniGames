@@ -20,7 +20,7 @@ struct GaitTests {
     }
 
     @Test func standingStillNeverMoves() {
-        var gait = Gait(.walk(step: 20, bounce: 4))
+        var gait = Gait(.walk(step: 20, bounce: 4), calm: false)
         for _ in 0..<120 {
             gait.move(to: CGPoint(x: 50, y: 50), dt: frame)
         }
@@ -30,7 +30,7 @@ struct GaitTests {
     }
 
     @Test func stoppingSettlesBackToRest() {
-        var gait = Gait(.walk(step: 20, bounce: 4))
+        var gait = Gait(.walk(step: 20, bounce: 4), calm: false)
         let x = walk(&gait, from: 0, by: 1.3, frames: 60)
         #expect(gait.pose != .rest)
         // Within the fade (and a frame or two), standing still is the plain pose again.
@@ -45,7 +45,7 @@ struct GaitTests {
     @Test func restPoseIsWornOnceBeforeLettingGo() {
         // The frame the walk fades out still asks for the rest pose to be
         // worn; only after that are idle actions left alone.
-        var gait = Gait(.walk(step: 20, bounce: 4))
+        var gait = Gait(.walk(step: 20, bounce: 4), calm: false)
         var x = walk(&gait, from: 0, by: 1.3, frames: 30)
         #expect(!gait.isSettled)
         var frames = 0
@@ -65,8 +65,8 @@ struct GaitTests {
 
     @Test func stepsFollowDistanceNotTime() {
         // The same 100 points slowly and quickly land on the same step and pose.
-        var slow = Gait(.walk(step: 20, bounce: 4))
-        var fast = Gait(.walk(step: 20, bounce: 4))
+        var slow = Gait(.walk(step: 20, bounce: 4), calm: false)
+        var fast = Gait(.walk(step: 20, bounce: 4), calm: false)
         _ = walk(&slow, from: 0, by: 0.5, frames: 200)
         _ = walk(&fast, from: 0, by: 2, frames: 50)
         #expect(slow.stepIndex == 5)
@@ -98,5 +98,21 @@ struct GaitTests {
             #expect(pose.scaleX == 1 && pose.scaleY == 1)
         }
         #expect(Gait.pose(style, distance: 3, amount: 1).rotation > 0.1)
+    }
+
+    @Test func reduceMotionKeepsTheStepsButNotTheSway() {
+        // Reduce Motion: no lean, hop or squash ever reaches the body, but
+        // the steps still count, so the scout's stride drawings still swap
+        // and his feet still match the ground covered.
+        var gait = Gait(.walk(step: 20, bounce: 4), calm: true)
+        var x: CGFloat = 0
+        gait.move(to: CGPoint(x: x, y: 0), dt: frame)
+        for _ in 0..<60 {
+            x += 1.3
+            gait.move(to: CGPoint(x: x, y: 0), dt: frame)
+            #expect(gait.pose == .rest)
+        }
+        #expect(gait.isWalking)
+        #expect(gait.stepIndex == Int(x / 20))
     }
 }

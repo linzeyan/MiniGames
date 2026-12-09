@@ -20,7 +20,8 @@ final class CampScene: MiniGameScene {
         static let spiritSide: CGFloat = 40
         /// The old bob, now a step: his stride frames do the legs.
         static let scoutGait = Gait.Style(step: 22, sway: 0, bounce: 3, squash: 0)
-        static let spiritGait = Gait.Style.walk(step: 26, bounce: 4)
+        /// A jelly drifting on its own float: it wobbles, it doesn't hop.
+        static let spiritGait = Gait.Style.walk(step: 26, bounce: 0)
     }
 
     private(set) var game: CampGame
@@ -43,7 +44,7 @@ final class CampScene: MiniGameScene {
     private var playingNight: Bool?
     private var sceneTime: Double = 0
     private var musicResynced = false
-    private var scoutGait = Gait(T.scoutGait)
+    private var scoutGait = Gait(T.scoutGait, calm: UIAccessibility.isReduceMotionEnabled)
     /// Where the scout stood last frame, to tell which way he's heading.
     private var scoutSpot: CGPoint?
     private var heading = CampHeading.front
@@ -235,7 +236,7 @@ final class CampScene: MiniGameScene {
             holder.run(.fadeIn(withDuration: 0.8))
             addChild(holder)
             spirits.append(holder)
-            spiritGaits.append(Gait(T.spiritGait))
+            spiritGaits.append(Gait(T.spiritGait, calm: UIAccessibility.isReduceMotionEnabled))
         }
         while spirits.count > game.spirits.count {
             let gone = spirits.removeLast()
