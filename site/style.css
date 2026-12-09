@@ -1,0 +1,269 @@
+@font-face {
+  font-family: "Huninn";
+  src: url("fonts/huninn.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --paper: #f3f7f2;
+  --grid: rgba(74, 140, 96, 0.13);
+  --ink: #1d2b26;
+  --muted: #55645d;
+  --red: #d42f35;
+  --gold: #f2b632;
+  --board: #23443a;
+  --display: "Huninn", "PingFang TC", "Noto Sans TC", sans-serif;
+  --body: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 17px/1.7 var(--body);
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+a { color: inherit; text-underline-offset: 3px; }
+
+.top, main, footer { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 22px var(--display);
+  text-decoration: none;
+}
+
+.brand img { border-radius: 8px; }
+
+.top nav { display: flex; gap: 4px; }
+
+.top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  text-decoration: none;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.top nav a:hover { color: var(--ink); }
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 40px;
+  align-items: center;
+  padding: 48px 0 72px;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--red);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+h1, h2, h3 { font-family: var(--display); font-weight: normal; text-wrap: balance; }
+
+h1 {
+  margin: 0;
+  font-size: clamp(34px, 5vw, 58px);
+  line-height: 1.22;
+}
+
+h1 span { display: block; white-space: nowrap; }
+
+.lede {
+  max-width: 30em;
+  margin: 20px 0 28px;
+  color: var(--muted);
+  font-size: 19px;
+  text-wrap: pretty;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: 19px var(--display);
+  text-decoration: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 6px 16px rgba(29, 43, 38, 0.22);
+  transition: transform 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.cta:hover { background: var(--board); }
+.cta:active { transform: scale(0.96); }
+
+.fine { margin: 14px 0 0; color: var(--muted); font-size: 14px; }
+
+.phones { position: relative; height: 560px; }
+
+.phone {
+  position: absolute;
+  width: 258px;
+  height: auto;
+  border-radius: 36px;
+  outline: 1px solid rgba(0, 0, 0, 0.1);
+  outline-offset: -1px;
+  box-shadow: 0 24px 48px rgba(29, 43, 38, 0.24), 0 2px 6px rgba(29, 43, 38, 0.12);
+}
+
+.phone.front { left: 8%; top: 0; transform: rotate(-3deg); }
+.phone.back { right: 4%; top: 40px; transform: rotate(4deg); }
+
+h2 { margin: 0; font-size: clamp(32px, 4.4vw, 44px); }
+
+.section-lede { margin: 8px 0 0; color: var(--muted); }
+
+.games { padding: 24px 0 56px; }
+
+h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 44px 0 20px;
+  font-size: 26px;
+}
+
+h3 span {
+  color: var(--red);
+  font: 600 15px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 28px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.cards li:nth-child(3n + 1) { --tilt: -4deg; }
+.cards li:nth-child(3n + 2) { --tilt: 3deg; }
+.cards li:nth-child(3n) { --tilt: -1.5deg; }
+
+/* The round cardboard card: the game's own two colours, a dashed inner
+   ring like the app's menu cards, its sprite in the middle. */
+.cards img {
+  width: 132px;
+  height: 132px;
+  padding: 26px;
+  border-radius: 50%;
+  object-fit: contain;
+  background:
+    radial-gradient(circle, transparent 57%, rgba(255, 255, 255, 0.55) 57.5%, rgba(255, 255, 255, 0.55) 59%, transparent 59.5%),
+    radial-gradient(circle at 35% 30%, var(--a), var(--b));
+  box-shadow: 0 0 0 5px #fff, 0 0 0 6px rgba(29, 43, 38, 0.12), 0 8px 18px rgba(29, 43, 38, 0.18);
+  transform: rotate(var(--tilt));
+  transition: transform 0.2s ease-out;
+}
+
+@media (hover: hover) {
+  .cards li:hover img { transform: rotate(0deg) translateY(-4px); }
+}
+
+.cards b {
+  margin-top: 16px;
+  font: 21px var(--display);
+}
+
+.cards li > span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.promise, .support { padding: 56px 0; border-top: 1px dashed rgba(29, 43, 38, 0.2); }
+
+.promise ul {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px 40px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.promise li { position: relative; padding-left: 40px; color: var(--muted); }
+
+.promise li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: -6px;
+  color: var(--red);
+  font: 30px/1 var(--display);
+  transform: rotate(-8deg);
+}
+
+.promise b { display: block; color: var(--ink); font: 21px/1.5 var(--display); }
+
+.promise a { margin-left: 4px; }
+
+.support p { margin: 16px 0 0; }
+
+footer {
+  padding-top: 24px;
+  padding-bottom: 48px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Privacy page */
+.doc { max-width: 680px; padding-top: 24px; padding-bottom: 64px; }
+.doc h1 { font-size: clamp(34px, 5vw, 46px); }
+.doc h2 { margin-top: 40px; font-size: 26px; }
+.doc .updated { color: var(--muted); }
+.doc h3 { margin: 28px 0 4px; font-size: 21px; }
+.doc hr { margin: 56px 0; border: 0; border-top: 1px dashed rgba(29, 43, 38, 0.25); }
+
+@media (max-width: 760px) {
+  .top nav a.wide { display: none; }
+  .hero { grid-template-columns: 1fr; padding-top: 16px; }
+  .phones { height: 440px; }
+  .phone { width: 200px; border-radius: 28px; }
+  .phone.front { left: 4%; }
+  .phone.back { right: 2%; }
+  .promise ul { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .cards img { width: 116px; height: 116px; padding: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cards img, .cta { transition: none; }
+  .cards li:hover img { transform: rotate(var(--tilt)); }
+}

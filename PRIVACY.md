@@ -1,6 +1,6 @@
 # 隱私權政策 / Privacy Policy
 
-最後更新：2026-07-27 · Last updated: 2026-07-27
+最後更新：2026-12-09 · Last updated: 2026-12-09
 
 ---
 
@@ -15,6 +15,7 @@
 以下資料只存在你的裝置上，開發者無法讀取：
 
 - 各遊戲的最高分
+- 各遊戲的進度與存檔（例如做到一半的數字九宮、營地、小獸、隊伍與裝備）
 - 設定（音樂、音效、震動回饋、操作方式、語言、iCloud 同步開關）
 - 是否已看過各遊戲的教學說明
 
@@ -22,7 +23,7 @@
 
 ### iCloud 同步
 
-若你開啟「以 iCloud 同步最高分」，最高分會透過 Apple 的 iCloud 鍵值儲存服務，在你以同一個 Apple 帳號登入的裝置之間同步。這些資料存放在**你自己的 iCloud 空間**，受 Apple 的隱私權政策規範；開發者沒有伺服器，也無法存取這些資料。你可以隨時在 App 的設定頁關閉此功能。
+若你開啟「以 iCloud 同步最高分」，最高分與遊戲進度會透過 Apple 的 iCloud 鍵值儲存服務，在你以同一個 Apple 帳號登入的裝置之間同步。這些資料存放在**你自己的 iCloud 空間**，受 Apple 的隱私權政策規範；開發者沒有伺服器，也無法存取這些資料。你可以隨時在 App 的設定頁關閉此功能。
 
 ### 網路連線
 
@@ -53,6 +54,7 @@ This app collects, transmits, and sells no personal data. There is no analytics,
 The following stays on your device and is not readable by the developer:
 
 - High scores for each game
+- Each game's progress and saves (for example a half-finished puzzle, your camp, your pet, your party and its gear)
 - Settings (music, sound effects, haptics, control style, language, iCloud sync)
 - Whether you have seen each game's tutorial
 
@@ -60,7 +62,7 @@ Deleting the app deletes all of it.
 
 ### iCloud sync
 
-If you enable "Sync high scores via iCloud", your high scores are synced across devices signed in to the same Apple Account using Apple's iCloud key-value store. That data lives in **your own iCloud account** and is governed by Apple's privacy policy. The developer operates no server and cannot access it. You can turn the feature off at any time in the app's settings.
+If you enable "Sync Best Scores via iCloud", your high scores and game progress are synced across devices signed in to the same Apple Account using Apple's iCloud key-value store. That data lives in **your own iCloud account** and is governed by Apple's privacy policy. The developer operates no server and cannot access it. You can turn the feature off at any time in the app's settings.
 
 ### Network access
 

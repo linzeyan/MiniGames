@@ -18,9 +18,10 @@ EXPORT    := $(DERIVED)/export
 BUNDLE_ID := com.zeyanlin.smallgame
 TEAM_ID   := NKJSLB6HBR
 SIMULATOR ?= iPhone 17
+HUNINN    ?= docs/fonts/jf-openhuninn-2.1.ttf
 
 .DEFAULT_GOAL := help
-.PHONY: help setup generate lint build test run open release archive ipa clean
+.PHONY: help setup generate lint build test run open release archive ipa clean site
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -68,6 +69,11 @@ run: build ## Build, then install & launch on the iPhone simulator
 
 open: generate ## Open the project in Xcode
 	open $(PROJECT)
+
+# --- Product page (GitHub Pages, deployed from site/ on push to main) ---
+
+site: ## Rebuild site/ assets: game sprites, screenshots, privacy page, font subset
+	uv run --with fonttools --with brotli tools/make_site.py $(HUNINN) $(DERIVED)/site-shots
 
 # --- Release: signed App Store build (needs Xcode signed in to your Apple ID) ---
 
