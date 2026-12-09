@@ -1,6 +1,86 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
+    "alley.caught" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caught!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "被抓到了！"
+          }
+        }
+      }
+    },
+    "alley.cleared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alley cleared!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整條巷子吃光了！"
+          }
+        }
+      }
+    },
+    "alley.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alley %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 巷"
+          }
+        }
+      }
+    },
+    "alley.over" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's all for tonight"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚收工了"
+          }
+        }
+      }
+    },
+    "alley.ready" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準備！"
+          }
+        }
+      }
+    },
     "beetles.beetle.glow_1" : {
       "localizations" : {
         "en" : {
@@ -2077,6 +2157,22 @@
         }
       }
     },
+    "game.alley.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alley Whiskers"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "巷仔貓"
+          }
+        }
+      }
+    },
     "game.beetles.name" : {
       "localizations" : {
         "en" : {
@@ -2855,6 +2951,22 @@
         }
       }
     },
+    "hint.alley" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe to turn — you can swipe early"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑一下轉彎，可以提早滑"
+          }
+        }
+      }
+    },
     "hint.dash" : {
       "localizations" : {
         "en" : {
@@ -3062,6 +3174,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "教育部《重編國語辭典修訂本》"
+          }
+        }
+      }
+    },
+    "instructions.alley" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Swipe anywhere to send the cat that way\n• Swipe early: the cat turns at the next corner that opens that way\n• Eat every dried fish in the alley to clear it; the next alley is harder\n• A patrolling dog that touches you costs a life; every 10,000 points earns one\n• Grab the bonito flakes in a corner and the dogs tuck their tails and run: touch one then to chase it home"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 在畫面任一處滑動，貓就往那個方向走\n• 可以先滑：到下一個能轉的巷口會自動轉彎\n• 吃光整條巷子的小魚乾就過關，下一條巷子更難\n• 被巡巷的狗碰到少一條命；每 1 萬分多一條命\n• 咬到角落的柴魚片，狗會夾著尾巴逃，這時碰到狗就把牠趕回狗窩"
           }
         }
       }

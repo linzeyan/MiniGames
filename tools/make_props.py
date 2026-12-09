@@ -663,6 +663,48 @@ CANVAS.update({"paddy_barn": 288, "paddy_boar": 256})
 SCREEN.update({name: "magenta" for name in ("paddy_scarecrow_1", "paddy_scarecrow_2", "paddy_scarecrow_3",
                                             "paddy_icon")})
 
+# Alley Whiskers: a stray cat and the four dogs that patrol the old alley,
+# side on and facing right (the scene flips them). Each walk frame and each
+# scared dog is its stand's prompt with only the pose changed, on the same
+# seed, so the model keeps the same animal.
+ALLEY_CAT = ("a cute chibi cartoon Taiwanese street cat, white fur with orange and black calico patches, a short "
+             "bent tail, big round eyes, side view in full profile facing right, {}, " + STYLE)
+ALLEY_DOG = ("a cute chibi cartoon Taiwanese street dog, {}, side view in full profile facing right, big round "
+             "eyes, {}, " + STYLE)
+ALLEY_DOGS = {
+    "blackie": "a big black mixed breed dog with a tan chest and a red collar",
+    "yellow": "a lean golden tan Formosan mountain dog with pointed ears and a curled tail",
+    "spots": "a white dog with big brown spots and one floppy ear",
+    "chubby": "a chubby round light brown dog with short legs and droopy ears",
+}
+ALLEY_TROT = "walking along happily"
+ALLEY_SCARED = "scared, tail tucked between its legs, ears pressed flat back, eyes wide, cowering"
+PROPS.update({
+    "alley_cat_a": (1, ALLEY_CAT.format("trotting, right front paw reaching forward and left hind paw pushing off")),
+    "alley_cat_b": (1, ALLEY_CAT.format("trotting, left front paw reaching forward and right hind paw pushing off")),
+    "alley_cat_caught": (1, ALLEY_CAT.format("startled, fur puffed up, ears flat, eyes squeezed shut, paws splayed")),
+    "alley_fish": (1, f"a single small dried silver anchovy fish snack, top view, {STYLE}"),
+    "alley_flakes": (1, f"a small heap of pale pink curly bonito flakes on a little white round dish, {STYLE}"),
+    "alley_kennel": (1, ("a small wooden dog kennel with a red clay tiled roof and an empty dark arched doorway, "
+                         f"front view, {STYLE}")),
+})
+PROPS.update({f"alley_dog_{name}": (1, ALLEY_DOG.format(text, ALLEY_TROT)) for name, text in ALLEY_DOGS.items()})
+PROPS.update({f"alley_dog_{name}_scared": (1, ALLEY_DOG.format(text, ALLEY_SCARED))
+              for name, text in ALLEY_DOGS.items()})
+ALLEY_SNACKS = [
+    "a grilled Taiwanese sausage on a bamboo stick",
+    "a tanghulu skewer of shiny red candied hawthorn berries",
+    "three small golden egg puff cakes shaped like little fish",
+    "a round golden wheel cake with red bean filling, cut in half",
+    "a paper cup of golden fried sweet potato balls with a bamboo skewer",
+    "a grilled corn on the cob glazed with brown soy sauce",
+    "a big fluffy pink cotton candy on a stick",
+    "a clear cup of bubble milk tea with black tapioca pearls and a fat straw",
+]
+PROPS.update({f"alley_snack_{index}": (1, f"{text}, Taiwanese night market snack, {STYLE}")
+              for index, text in enumerate(ALLEY_SNACKS)})
+CANVAS.update({name: 256 for name in PROPS if name.startswith(("alley_cat", "alley_dog", "alley_kennel"))})
+
 
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])

@@ -31,6 +31,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case quest
     case prism
     case paddy
+    case alley
 
     var id: String { rawValue }
 
@@ -64,6 +65,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .quest: LocalizedStringResource("game.quest.name")
         case .prism: LocalizedStringResource("game.prism.name")
         case .paddy: LocalizedStringResource("game.paddy.name")
+        case .alley: LocalizedStringResource("game.alley.name")
         }
     }
 
@@ -98,13 +100,14 @@ enum GameID: String, CaseIterable, Identifiable {
         case .quest: "bgm_quest"
         case .prism: "bgm_prism"
         case .paddy: "bgm_paddy"
+        case .alley: "bgm_alley"
         }
     }
 
     /// The menu section the card sits in.
     var category: GameCategory {
         switch self {
-        case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy: .action
+        case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley: .action
         case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism: .puzzle
         case .boxes, .gomoku, .island: .versus
         case .camp, .beetles, .puppets, .pet, .quest: .adventure
@@ -116,7 +119,7 @@ enum GameID: String, CaseIterable, Identifiable {
     var saveType: (any GameSave.Type)? {
         switch self {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash,
-             .lab, .sweets, .fruit, .words, .idioms, .boxes, .envelopes, .gomoku, .flood, .prism: nil
+             .lab, .sweets, .fruit, .words, .idioms, .boxes, .envelopes, .gomoku, .flood, .prism, .alley: nil
         case .sudoku: SudokuSave.self
         case .camp: CampSave.self
         case .beetles: BeetlesSave.self
@@ -158,6 +161,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .quest: LocalizedStringResource("instructions.quest")
         case .prism: LocalizedStringResource("instructions.prism")
         case .paddy: LocalizedStringResource("instructions.paddy")
+        case .alley: LocalizedStringResource("instructions.alley")
         }
     }
 }

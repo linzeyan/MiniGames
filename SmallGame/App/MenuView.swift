@@ -150,6 +150,7 @@ struct MenuView: View {
             case .prism: PrismScene(size: size, level: Self.startLevel(for: .prism))
             // Picks the saved run up itself (SaveStore).
             case .paddy: PaddyScene(size: size)
+            case .alley: AlleyScene(size: size, level: UserDefaults.standard.integer(forKey: "alley.level"))
             }
         }
     }
@@ -268,6 +269,7 @@ extension GameID {
         case .quest: "quest_icon"
         case .prism: "prism_icon"
         case .paddy: "paddy_icon"
+        case .alley: "alley_cat_a"
         }
     }
 
@@ -301,6 +303,7 @@ extension GameID {
         case .quest: "bg_quest_classroom.jpg"
         case .prism: "bg_prism.jpg"
         case .paddy: "bg_paddy_plain.jpg"
+        case .alley: "bg_alley.jpg"
         }
     }
 
@@ -334,6 +337,7 @@ extension GameID {
         case .quest: [Color(red: 0.36, green: 0.3, blue: 0.62), Color(red: 0.14, green: 0.12, blue: 0.3)]
         case .prism: [Color(red: 0.82, green: 0.36, blue: 0.2), Color(red: 0.12, green: 0.12, blue: 0.3)]
         case .paddy: [Color(red: 0.62, green: 0.6, blue: 0.22), Color(red: 0.24, green: 0.36, blue: 0.14)]
+        case .alley: [Color(red: 0.64, green: 0.29, blue: 0.19), Color(red: 0.12, green: 0.1, blue: 0.17)]
         }
     }
 

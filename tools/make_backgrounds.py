@@ -345,6 +345,16 @@ BACKDROPS.update({
 })
 
 
+# Alley Whiskers: the maze is drawn over the middle, so only the HUD band at
+# the top, a strip below and the edges show. Shop signs invite writing, so
+# they're ruled out by name.
+BACKDROPS["bg_alley"] = (768, 1664, 1,
+                         ("portrait, a quiet old Taiwanese alley at night seen from high above, red brick walls and "
+                          "grey clay roof tiles along the left and right edges, green iron window grilles, a few warm "
+                          "red paper lanterns, potted plants and an old bicycle, a wide empty stone paved lane down "
+                          "the middle, deep indigo night with warm amber lamp light, no shop signs, no signboard, "
+                          f"no writing, no letters, {FLAT}, {TAIL}"))
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or BACKDROPS:

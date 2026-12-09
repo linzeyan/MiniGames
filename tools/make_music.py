@@ -1001,6 +1001,39 @@ def paddy():
             hit(buf, start + step, 0.03, vol=0.04)
     return buf
 
+
+# --- Alley Whiskers: a sly, bouncy tune for a cat sneaking through the old
+# alley, with the glove-puppet stage's knock-and-gong patter underneath: a
+# plucked lead hopping on the pentatonic scale, a xylophone answering, the
+# wooden clapper on the off beats and a small gong closing each phrase. ---
+def alley():
+    bpm, bars = 132, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [45, 45, 50, 52, 45, 48, 52, 45]  # A A D E A C E A
+    tune = [69, None, 72, 69, 76, None, 74, 72, 69, None, 67, None, 64, None, None, None,
+            67, 69, 72, None, 74, 72, 69, None, 72, None, 74, 76, 79, None, None, None,
+            81, None, 79, 76, 74, None, 76, 74, 72, 69, None, 72, 74, None, 72, None,
+            69, 72, 74, 76, 79, None, 76, 74, 72, None, 69, None, 69, None, None, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        tone(buf, index * step, step * 0.8, note, vol=0.13, wave_fn=pluck, attack=0.003, release=0.05)
+        if index % 8 == 4:
+            tone(buf, index * step, step * 0.9, note + 12, vol=0.06, wave_fn=xylophone, attack=0.002,
+                 release=0.08)
+    for bar, root in enumerate(roots):
+        for beat_index in range(4):
+            start = (bar * 4 + beat_index) * beat
+            tone(buf, start, beat * 0.45, root - 12 + (7 if beat_index % 2 else 0), vol=0.14,
+                 wave_fn=triangle, attack=0.004, release=0.08)
+            tone(buf, start + step, 0.07, 84, vol=0.06, wave_fn=muyu, attack=0.001, release=0.04)
+        if bar % 2 == 1:
+            tone(buf, (bar * 4 + 3) * beat, beat * 0.9, 74, vol=0.06, wave_fn=gong, attack=0.002,
+                 release=0.2)
+        tone(buf, bar * 4 * beat, beat * 0.4, 38, vol=0.16, wave_fn=drum, attack=0.002, release=0.08)
+    return buf
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
@@ -1018,5 +1051,6 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_pet", pet),
                             ("bgm_quest", quest),
                             ("bgm_prism", prism),
-                            ("bgm_paddy", paddy)]:
+                            ("bgm_paddy", paddy),
+                            ("bgm_alley", alley)]:
     write_wav(track_name, builder())

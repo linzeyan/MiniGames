@@ -478,3 +478,35 @@ sfx = [0.0] * int(0.5 * SR)
 add_tone(sfx, 0, 0.35, 0, vol=0.22, wave_fn=noise, attack=0.02, release=0.2)
 slide(sfx, 0.05, 0.35, 150, 70, vol=0.16)
 write_wav("sfx_snort", lowpass(sfx, 0.18))
+
+# Alley Whiskers: a soft, single tick-and-pop for each dried fish (heard many
+# times a second, so short, quiet and with no pitch to chant), a rustle with a
+# rising shimmer for the bonito flakes, a yelp sliding down as a dog is chased
+# off, a wooden-bar fanfare for a cleared alley and a bright two-note ring for
+# a life.
+sfx = [0.0] * int(0.06 * SR)
+add_tone(sfx, 0, 0.015, 0, vol=0.08, wave_fn=noise, attack=0.001, release=0.012)
+add_tone(sfx, 0.004, 0.04, 1250, vol=0.12, wave_fn=triangle, attack=0.001, release=0.035)
+write_wav("sfx_nibble", lowpass(sfx, 0.5))
+
+sfx = [0.0] * int(0.6 * SR)
+add_tone(sfx, 0, 0.25, 0, vol=0.16, wave_fn=noise, attack=0.01, release=0.2)
+slide(sfx, 0.05, 0.4, 500, 1600, vol=0.08)
+for i, n in enumerate((79, 83, 86)):
+    add_tone(sfx, 0.2 + i * 0.07, 0.3, midi(n), vol=0.09, wave_fn=ding, attack=0.002, release=0.2)
+write_wav("sfx_flakes", lowpass(sfx, 0.4))
+
+sfx = [0.0] * int(0.35 * SR)
+slide(sfx, 0, 0.3, 900, 260, vol=0.14)
+add_tone(sfx, 0, 0.02, 0, vol=0.1, wave_fn=noise, attack=0.001, release=0.015)
+write_wav("sfx_shoo", lowpass(sfx, 0.35))
+
+sfx = [0.0] * int(1.0 * SR)
+for i, n in enumerate((69, 72, 76, 81, 76, 81)):
+    add_tone(sfx, i * 0.1, 0.35 if i < 5 else 0.6, midi(n), vol=0.18, wave_fn=wood, attack=0.001, release=0.2)
+write_wav("sfx_alley_clear", sfx)
+
+sfx = [0.0] * int(0.6 * SR)
+add_tone(sfx, 0, 0.25, midi(81), vol=0.16, wave_fn=ding, attack=0.002, release=0.18)
+add_tone(sfx, 0.12, 0.45, midi(88), vol=0.16, wave_fn=ding, attack=0.002, release=0.3)
+write_wav("sfx_life", sfx)
