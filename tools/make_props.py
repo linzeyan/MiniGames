@@ -705,6 +705,10 @@ PROPS.update({f"alley_snack_{index}": (1, f"{text}, Taiwanese night market snack
               for index, text in enumerate(ALLEY_SNACKS)})
 CANVAS.update({name: 256 for name in PROPS if name.startswith(("alley_cat", "alley_dog", "alley_kennel"))})
 
+# Masterpiece Jigsaw's menu icon: an easel with jigsaw pieces, no real painting on it.
+PROPS["gallery_icon"] = (1, ("a small wooden painter's easel holding a blank canvas with four big colorful jigsaw "
+                             "puzzle pieces fitted together on it, red, yellow and blue pieces, no picture on the canvas, "
+                             f"{STYLE}"))
 
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])

@@ -1034,6 +1034,35 @@ def alley():
         tone(buf, bar * 4 * beat, beat * 0.4, 38, vol=0.16, wave_fn=drum, attack=0.002, release=0.08)
     return buf
 
+# --- Gallery: an hour in a quiet museum room. A slow minuet in G on a soft
+# piano, a plucked bass on the beat and a held string chord under each bar;
+# nothing percussive, so a long puzzle never wears on the ear. Original tune. ---
+def gallery():
+    bpm, bars = 112, 8
+    buf, beat = make_buffer(bpm, bars)
+    beat = beat * 4 / 3  # three slower beats fill each four-beat bar: a minuet at 84
+    roots = [43, 48, 50, 43, 52, 48, 50, 43]  # G C D G Em C D G
+    tune = [74, None, 71, 72, 74, 67, 76, None, 72, 74, 76, 79, 78, None, 74, 76, 78, 72,
+            71, None, None, 67, None, None, 71, 72, 74, 71, 67, 71, 72, None, 76, 74, 72, 76,
+            74, 72, 71, 69, 72, 66, 67, None, None, None, None, None]
+    step = beat / 2
+    for bar, root in enumerate(roots):
+        start = bar * 3 * beat
+        tone(buf, start, beat * 2.9, root + 12, vol=0.035, wave_fn=strings, attack=0.3, release=0.5)
+        tone(buf, start, beat * 2.9, root + 19, vol=0.025, wave_fn=strings, attack=0.3, release=0.5)
+        for beat_index in range(3):
+            tone(buf, start + beat_index * beat, beat * 0.8, root - 12 if beat_index == 0 else root,
+                 vol=0.1, wave_fn=pluck, attack=0.003, release=0.2)
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        length = 1
+        while index + length < len(tune) and tune[index + length] is None and (index + length) % 6 != 0:
+            length += 1
+        tone(buf, index * step, length * step * 0.95, note, vol=0.16, wave_fn=piano, attack=0.004, release=0.3)
+    return buf
+
+
 # New tracks go last: noise() carries state across tracks, so inserting one
 # earlier would change every track after it.
 for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
@@ -1052,5 +1081,6 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_quest", quest),
                             ("bgm_prism", prism),
                             ("bgm_paddy", paddy),
-                            ("bgm_alley", alley)]:
+                            ("bgm_alley", alley),
+                            ("bgm_gallery", gallery)]:
     write_wav(track_name, builder())

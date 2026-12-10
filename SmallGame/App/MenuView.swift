@@ -151,6 +151,8 @@ struct MenuView: View {
             // Picks the saved run up itself (SaveStore).
             case .paddy: PaddyScene(size: size)
             case .alley: AlleyScene(size: size, level: UserDefaults.standard.integer(forKey: "alley.level"))
+            // Reads the wall and the boards on the easel from its own save.
+            case .gallery: GalleryScene(size: size)
             }
         }
     }
@@ -270,6 +272,7 @@ extension GameID {
         case .prism: "prism_icon"
         case .paddy: "paddy_icon"
         case .alley: "alley_cat_a"
+        case .gallery: "gallery_icon"
         }
     }
 
@@ -304,6 +307,7 @@ extension GameID {
         case .prism: "bg_prism.jpg"
         case .paddy: "bg_paddy_plain.jpg"
         case .alley: "bg_alley.jpg"
+        case .gallery: "bg_gallery.jpg"
         }
     }
 
@@ -338,6 +342,7 @@ extension GameID {
         case .prism: [Color(red: 0.82, green: 0.36, blue: 0.2), Color(red: 0.12, green: 0.12, blue: 0.3)]
         case .paddy: [Color(red: 0.62, green: 0.6, blue: 0.22), Color(red: 0.24, green: 0.36, blue: 0.14)]
         case .alley: [Color(red: 0.64, green: 0.29, blue: 0.19), Color(red: 0.12, green: 0.1, blue: 0.17)]
+        case .gallery: [Color(red: 0.79, green: 0.64, blue: 0.31), Color(red: 0.07, green: 0.18, blue: 0.13)]
         }
     }
 
@@ -349,7 +354,8 @@ extension GameID {
     /// is plays cleared + the endless best round) the endless round; for
     /// Island Tycoon, cycles cleared; for Capsule Pals, the forms in its
     /// book; for After-School Quest, the highest stage reached; for Paddy
-    /// Patrol, the highest wave reached on any map.
+    /// Patrol, the highest wave reached on any map; for Masterpiece Jigsaw,
+    /// the paintings hung.
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
         case .lab, .words, .idioms, .sudoku, .prism: "menu.cleared \(best)"
@@ -361,6 +367,7 @@ extension GameID {
         case .island: "menu.cycles \(best)"
         case .pet: "menu.dex \(best)"
         case .paddy: "menu.wave \(best)"
+        case .gallery: "menu.hung \(best)"
         default: "menu.best \(best)"
         }
     }

@@ -63,6 +63,7 @@ shoot 26-quest    -autoplay quest    -tutorial.seen.quest YES -quest.demo YES
 shoot 27-prism    -autoplay prism    -tutorial.seen.prism YES -prism.level 70 -prism.demo YES
 shoot 28-paddy    -autoplay paddy    -tutorial.seen.paddy YES -paddy.demo YES -paddy.wave 12
 shoot 29-alley    -autoplay alley    -tutorial.seen.alley YES -alley.demo YES
-shoot 30-settings -showSettings YES
+shoot 30-gallery  -autoplay gallery  -tutorial.seen.gallery YES -gallery.demo YES
+shoot 31-settings -showSettings YES
 
 echo "Done. Review every shot before uploading — autoplay is a bot, not a demo."

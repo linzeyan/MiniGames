@@ -5,9 +5,10 @@ import SwiftUI
 /// full — some licenses forbid trimming them.
 struct CreditsView: View {
     // Debug/automation hook: `-showCredits YES -showNotice idioms` opens
-    // that source's notice for screenshot verification.
+    // that source's notice (`gallery`: the paintings' list) for screenshot
+    // verification.
     private static let pinnedNotice = Credit.all.first { $0.id == UserDefaults.standard.string(forKey: "showNotice") }
-    @State private var isShowingNotice = pinnedNotice?.notice != nil
+    @State private var isShowingNotice = pinnedNotice?.notice != nil || pinnedNotice?.id == "gallery"
 
     var body: some View {
         List(Credit.all) { credit in
@@ -24,6 +25,9 @@ struct CreditsView: View {
                         NoticeView(title: credit.title, file: notice)
                     }
                 }
+                if credit.id == "gallery" {
+                    NavigationLink("credits.gallery.list") { GalleryCreditsView() }
+                }
             }
         }
         .navigationTitle("settings.credits")
@@ -31,6 +35,8 @@ struct CreditsView: View {
         .navigationDestination(isPresented: $isShowingNotice) {
             if let credit = Self.pinnedNotice, let notice = credit.notice {
                 NoticeView(title: credit.title, file: notice)
+            } else if Self.pinnedNotice?.id == "gallery" {
+                GalleryCreditsView()
             }
         }
     }
@@ -52,6 +58,7 @@ struct Credit: Identifiable {
         Credit(id: "revised", title: "credits.revised", detail: "credits.revised.detail", notice: "credits_revised"),
         Credit(id: "scowl", title: "credits.scowl", detail: "credits.scowl.detail", notice: "credits_scowl"),
         Credit(id: "curriculum", title: "credits.curriculum", detail: "credits.curriculum.detail", notice: nil),
+        Credit(id: "gallery", title: "credits.gallery", detail: "credits.gallery.detail", notice: nil),
         Credit(id: "kenney", title: "credits.kenney", detail: "credits.kenney.detail", notice: nil)
     ]
 }

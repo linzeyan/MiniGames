@@ -510,3 +510,21 @@ sfx = [0.0] * int(0.6 * SR)
 add_tone(sfx, 0, 0.25, midi(81), vol=0.16, wave_fn=ding, attack=0.002, release=0.18)
 add_tone(sfx, 0.12, 0.45, midi(88), vol=0.16, wave_fn=ding, attack=0.002, release=0.3)
 write_wav("sfx_life", sfx)
+
+# Masterpiece Jigsaw: a soft paper lift when a piece leaves the tray, a wooden
+# click as it seats home, and a warm bell chord when the picture is done. No
+# noise(): nothing after it shifts.
+sfx = [0.0] * int(0.12 * SR)
+add_tone(sfx, 0, 0.08, 660, vol=0.07, wave_fn=triangle, attack=0.01, release=0.06)
+write_wav("sfx_gallery_pick", lowpass(sfx, 0.5))
+
+sfx = [0.0] * int(0.16 * SR)
+add_tone(sfx, 0, 0.05, 1400, vol=0.16, wave_fn=wood, attack=0.001, release=0.04)
+add_tone(sfx, 0.01, 0.12, midi(84), vol=0.05, wave_fn=ding, attack=0.001, release=0.1)
+write_wav("sfx_gallery_snap", sfx)
+
+sfx = [0.0] * int(1.8 * SR)
+for i, n in enumerate((67, 71, 74, 79, 83)):
+    add_tone(sfx, i * 0.12, 1.2, midi(n), vol=0.1, wave_fn=ding, attack=0.002, release=0.8)
+add_tone(sfx, 0.6, 1.1, midi(55), vol=0.12, wave_fn=triangle, attack=0.02, release=0.8)
+write_wav("sfx_gallery_done", sfx)

@@ -32,6 +32,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case prism
     case paddy
     case alley
+    case gallery
 
     var id: String { rawValue }
 
@@ -66,6 +67,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .prism: LocalizedStringResource("game.prism.name")
         case .paddy: LocalizedStringResource("game.paddy.name")
         case .alley: LocalizedStringResource("game.alley.name")
+        case .gallery: LocalizedStringResource("game.gallery.name")
         }
     }
 
@@ -101,6 +103,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .prism: "bgm_prism"
         case .paddy: "bgm_paddy"
         case .alley: "bgm_alley"
+        case .gallery: "bgm_gallery"
         }
     }
 
@@ -108,7 +111,7 @@ enum GameID: String, CaseIterable, Identifiable {
     var category: GameCategory {
         switch self {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley: .action
-        case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism: .puzzle
+        case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism, .gallery: .puzzle
         case .boxes, .gomoku, .island: .versus
         case .camp, .beetles, .puppets, .pet, .quest: .adventure
         }
@@ -128,6 +131,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .pet: PetSave.self
         case .quest: QuestSave.self
         case .paddy: PaddySave.self
+        case .gallery: GallerySave.self
         }
     }
 
@@ -162,6 +166,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .prism: LocalizedStringResource("instructions.prism")
         case .paddy: LocalizedStringResource("instructions.paddy")
         case .alley: LocalizedStringResource("instructions.alley")
+        case .gallery: LocalizedStringResource("instructions.gallery")
         }
     }
 }

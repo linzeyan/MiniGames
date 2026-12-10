@@ -1,0 +1,932 @@
+[
+ {
+  "id": "wheat_cypresses",
+  "title": {
+   "zh": "麥田與柏樹",
+   "en": "Wheat Field with Cypresses"
+  },
+  "artist": {
+   "zh": "梵谷",
+   "en": "Vincent van Gogh"
+  },
+  "artistDied": 1890,
+  "year": {
+   "zh": "1889 年",
+   "en": "1889"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "1993.132",
+  "source": "https://www.metmuseum.org/art/collection/search/436535",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DP-42549-001.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "1889 年夏天，梵谷住在法國南部聖雷米的療養院時畫下這片麥田。他在信裡說柏樹的線條和比例像埃及方尖碑一樣美。翻滾的雲和起伏的麥浪，都是用厚厚的顏料一筆一筆堆出來的。",
+   "en": "Van Gogh painted this wheat field in the summer of 1889, while staying at the asylum in Saint-Rémy in southern France. In a letter he called the cypress as beautiful in line and proportion as an Egyptian obelisk. The rolling clouds and swaying wheat are built up stroke by stroke in thick paint."
+  },
+  "width": 2048,
+  "height": 1610
+ },
+ {
+  "id": "sunflowers",
+  "title": {
+   "zh": "向日葵",
+   "en": "Sunflowers"
+  },
+  "artist": {
+   "zh": "梵谷",
+   "en": "Vincent van Gogh"
+  },
+  "artistDied": 1890,
+  "year": {
+   "zh": "1887 年",
+   "en": "1887"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "49.41",
+  "source": "https://www.metmuseum.org/art/collection/search/436524",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DP-41223-001.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "1887 年梵谷還住在巴黎時，畫了幾張剪下來的向日葵。花瓣已經開始捲曲、乾枯，在他筆下卻像火焰一樣。隔年搬到法國南部的阿爾，他才畫出那一系列插在花瓶裡的向日葵。",
+   "en": "In 1887, while still living in Paris, van Gogh painted a few studies of cut sunflowers. Their petals are already curling and drying, yet he made them flicker like flames. The famous vases of sunflowers came a year later, after he moved to Arles in the south of France."
+  },
+  "width": 2048,
+  "height": 1440
+ },
+ {
+  "id": "irises",
+  "title": {
+   "zh": "鳶尾花",
+   "en": "Irises"
+  },
+  "artist": {
+   "zh": "梵谷",
+   "en": "Vincent van Gogh"
+  },
+  "artistDied": 1890,
+  "year": {
+   "zh": "1890 年",
+   "en": "1890"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "58.187",
+  "source": "https://www.metmuseum.org/art/collection/search/436528",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DP346474.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "1890 年 5 月，梵谷離開聖雷米療養院之前畫了這瓶鳶尾花。背景原本是粉紅色，顏料褪色之後，現在看起來接近白色。紫色的花和黃色的桌面互相襯托，是他很喜歡的對比色。",
+   "en": "Van Gogh painted this bouquet of irises in May 1890, just before he left the asylum at Saint-Rémy. The background was pink when he painted it; the pigment has faded, so it now looks almost white. The purple flowers against the yellow table were a contrast of colors he loved."
+  },
+  "width": 2048,
+  "height": 1624
+ },
+ {
+  "id": "great_wave",
+  "title": {
+   "zh": "神奈川沖浪裏",
+   "en": "Under the Wave off Kanagawa (The Great Wave)"
+  },
+  "artist": {
+   "zh": "葛飾北齋",
+   "en": "Katsushika Hokusai"
+  },
+  "artistDied": 1849,
+  "year": {
+   "zh": "約 1830–32 年",
+   "en": "c. 1830–32"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "JP1847",
+  "source": "https://www.metmuseum.org/art/collection/search/45434",
+  "imageURL": "https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "這是《富嶽三十六景》系列的一張木刻版畫。巨浪像爪子一樣撲向三艘小船，遠方的富士山反而顯得很小。版畫可以印很多張，所以世界上好幾間博物館都收藏了這幅畫。",
+   "en": "This woodblock print comes from the series Thirty-six Views of Mount Fuji. A huge wave claws at three boats, while Mount Fuji looks tiny in the distance. Prints were made in many copies, so several museums around the world own one."
+  },
+  "width": 2048,
+  "height": 1376
+ },
+ {
+  "id": "red_fuji",
+  "title": {
+   "zh": "凱風快晴",
+   "en": "South Wind, Clear Sky (Red Fuji)"
+  },
+  "artist": {
+   "zh": "葛飾北齋",
+   "en": "Katsushika Hokusai"
+  },
+  "artistDied": 1849,
+  "year": {
+   "zh": "約 1830–32 年",
+   "en": "c. 1830–32"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "JP9",
+  "source": "https://www.metmuseum.org/art/collection/search/36490",
+  "imageURL": "https://images.metmuseum.org/CRDImages/as/original/DP141062.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "同樣出自《富嶽三十六景》。夏末秋初的清晨吹起南風，天空放晴，朝陽把富士山照得一片通紅。整張畫只用了幾種顏色，卻讓人一眼就認得出來。",
+   "en": "Also from Thirty-six Views of Mount Fuji. On a clear morning at the end of summer, a southern breeze has swept the sky clean and the rising sun turns the mountain red. Only a few colors are used, yet the picture is known at a glance."
+  },
+  "width": 2048,
+  "height": 1413
+ },
+ {
+  "id": "water_pitcher",
+  "title": {
+   "zh": "持水壺的少女",
+   "en": "Young Woman with a Water Pitcher"
+  },
+  "artist": {
+   "zh": "維梅爾",
+   "en": "Johannes Vermeer"
+  },
+  "artistDied": 1675,
+  "year": {
+   "zh": "約 1662 年",
+   "en": "c. 1662"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "89.15.21",
+  "source": "https://www.metmuseum.org/art/collection/search/437881",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DP353257.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "光從左邊的窗戶照進來，落在白色頭巾、銅水壺和盆子上。維梅爾一生留下的畫不到四十幅，這是最早進入美國收藏的一幅。",
+   "en": "Light from the window on the left falls on the white headscarf, the brass pitcher and the basin. Fewer than forty paintings by Vermeer survive, and this was the first to enter an American collection."
+  },
+  "width": 1821,
+  "height": 2048
+ },
+ {
+  "id": "harvesters",
+  "title": {
+   "zh": "收割者",
+   "en": "The Harvesters"
+  },
+  "artist": {
+   "zh": "老彼得‧布勒哲爾",
+   "en": "Pieter Bruegel the Elder"
+  },
+  "artistDied": 1569,
+  "year": {
+   "zh": "1565 年",
+   "en": "1565"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "19.164",
+  "source": "https://www.metmuseum.org/art/collection/search/435809",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "這是一組描繪一年四季的六幅畫之一，現在只剩五幅。農夫們割下金黃的麥子，在梨樹下吃午餐、打盹。遠方的村莊和港口一路延伸到天邊。",
+   "en": "One of a set of six paintings of the seasons, of which five survive. Farmhands cut the golden wheat, then eat lunch and nap under a pear tree. Villages and a harbor stretch away to the horizon."
+  },
+  "width": 2048,
+  "height": 1508
+ },
+ {
+  "id": "aristotle",
+  "title": {
+   "zh": "亞里斯多德與荷馬半身像",
+   "en": "Aristotle with a Bust of Homer"
+  },
+  "artist": {
+   "zh": "林布蘭",
+   "en": "Rembrandt van Rijn"
+  },
+  "artistDied": 1669,
+  "year": {
+   "zh": "1653 年",
+   "en": "1653"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "61.198",
+  "source": "https://www.metmuseum.org/art/collection/search/437394",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DP-30758-001.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "這幅畫是西西里的一位收藏家向林布蘭訂製的。古希臘哲學家亞里斯多德把手放在詩人荷馬的半身像上，身上的金鍊掛著他的學生亞歷山大大帝的肖像。",
+   "en": "A collector in Sicily ordered this painting from Rembrandt. The Greek philosopher Aristotle rests his hand on a bust of the poet Homer, and the gold chain he wears carries a portrait of his pupil, Alexander the Great."
+  },
+  "width": 1942,
+  "height": 2048
+ },
+ {
+  "id": "washington",
+  "title": {
+   "zh": "華盛頓橫渡德拉瓦河",
+   "en": "Washington Crossing the Delaware"
+  },
+  "artist": {
+   "zh": "洛伊茨",
+   "en": "Emanuel Leutze"
+  },
+  "artistDied": 1868,
+  "year": {
+   "zh": "1851 年",
+   "en": "1851"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "97.34",
+  "source": "https://www.metmuseum.org/art/collection/search/11417",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ad/original/DP215410.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "畫的是 1776 年聖誕夜，華盛頓帶著部隊渡過結冰的德拉瓦河，隔天在特倫頓打了勝仗。這幅畫寬超過六公尺，是在德國杜塞道夫畫的。船上那面星條旗其實是隔年才出現的。",
+   "en": "On Christmas night in 1776, George Washington led his troops across the icy Delaware River and won the Battle of Trenton the next morning. The canvas, more than six meters wide, was painted in Düsseldorf, Germany. The Stars and Stripes in the boat had not actually been adopted yet."
+  },
+  "width": 1930,
+  "height": 1125
+ },
+ {
+  "id": "socrates",
+  "title": {
+   "zh": "蘇格拉底之死",
+   "en": "The Death of Socrates"
+  },
+  "artist": {
+   "zh": "大衛",
+   "en": "Jacques-Louis David"
+  },
+  "artistDied": 1825,
+  "year": {
+   "zh": "1787 年",
+   "en": "1787"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "31.45",
+  "source": "https://www.metmuseum.org/art/collection/search/436105",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DP-13139-001.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "西元前 399 年，哲學家蘇格拉底被判死刑。他伸手去接毒藥杯，另一隻手還指著天，跟學生談靈魂不朽。床尾低頭坐著的老人，是他的學生柏拉圖。",
+   "en": "In 399 BC the philosopher Socrates was sentenced to death. He reaches for the cup of hemlock while his other hand points upward as he talks about the immortality of the soul. The old man sitting with bowed head at the foot of the bed is his student Plato."
+  },
+  "width": 2048,
+  "height": 1355
+ },
+ {
+  "id": "madame_x",
+  "title": {
+   "zh": "X 夫人",
+   "en": "Madame X"
+  },
+  "artist": {
+   "zh": "沙金",
+   "en": "John Singer Sargent"
+  },
+  "artistDied": 1925,
+  "year": {
+   "zh": "1883–84 年",
+   "en": "1883–84"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "16.53",
+  "source": "https://www.metmuseum.org/art/collection/search/12127",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "畫中是住在巴黎的高特侯夫人。1884 年在巴黎沙龍展出時，原本一邊的肩帶滑落在手臂上，引起一陣非議，沙金後來把肩帶改畫回肩上，不久就搬到倫敦。",
+   "en": "The sitter is Madame Gautreau, a fixture of Paris society. When the portrait was shown at the 1884 Paris Salon, one strap had slipped off her shoulder and it caused a scandal. Sargent later repainted the strap in place and soon moved to London."
+  },
+  "width": 1077,
+  "height": 2048
+ },
+ {
+  "id": "card_players",
+  "title": {
+   "zh": "玩紙牌的人",
+   "en": "The Card Players"
+  },
+  "artist": {
+   "zh": "塞尚",
+   "en": "Paul Cézanne"
+  },
+  "artistDied": 1906,
+  "year": {
+   "zh": "1890–92 年",
+   "en": "1890–92"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "61.101.1",
+  "source": "https://www.metmuseum.org/art/collection/search/435868",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DP231550.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "塞尚在故鄉艾克斯找當地的農人當模特兒，前後畫了五幅玩紙牌的人。他們專心看著手上的牌，沒有人說話，畫面安靜又穩重。",
+   "en": "Cézanne used farmhands from around his hometown of Aix-en-Provence as models and painted five versions of the card players. The men study their cards in silence, and the whole scene feels calm and solid."
+  },
+  "width": 2048,
+  "height": 1633
+ },
+ {
+  "id": "dance_class",
+  "title": {
+   "zh": "舞蹈課",
+   "en": "The Dance Class"
+  },
+  "artist": {
+   "zh": "竇加",
+   "en": "Edgar Degas"
+  },
+  "artistDied": 1917,
+  "year": {
+   "zh": "1874 年",
+   "en": "1874"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "1987.47.1",
+  "source": "https://www.metmuseum.org/art/collection/search/438817",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DP-20101-001.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "竇加最愛畫芭蕾舞者，不是在舞台上，而是在排練和休息的時候。拄著手杖的老師是有名的舞蹈大師佩羅。仔細看，有的女孩在抓背、有的在整理裙子。",
+   "en": "Degas loved to paint ballet dancers — not on stage, but rehearsing and resting. The teacher leaning on his stick is the famous ballet master Jules Perrot. Look closely: one girl scratches her back, another fixes her skirt."
+  },
+  "width": 1889,
+  "height": 2048
+ },
+ {
+  "id": "ia_orana_maria",
+  "title": {
+   "zh": "聖母頌",
+   "en": "Ia Orana Maria (Hail Mary)"
+  },
+  "artist": {
+   "zh": "高更",
+   "en": "Paul Gauguin"
+  },
+  "artistDied": 1903,
+  "year": {
+   "zh": "1891 年",
+   "en": "1891"
+  },
+  "museum": {
+   "zh": "大都會藝術博物館（紐約）",
+   "en": "The Metropolitan Museum of Art, New York"
+  },
+  "accession": "51.112.2",
+  "source": "https://www.metmuseum.org/art/collection/search/438821",
+  "imageURL": "https://images.metmuseum.org/CRDImages/ep/original/DT1025.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "這是高更搬到大溪地之後畫的第一幅大作品。他把聖母和聖嬰畫成穿著花布的大溪地母子，畫名是大溪地話的「萬福瑪利亞」。左邊花叢後面還藏著一位黃翅膀的天使。",
+   "en": "Gauguin's first major painting after he moved to Tahiti. He shows Mary and the infant Jesus as a Tahitian mother and child in a flowered cloth; the title is Tahitian for \"Hail Mary\". An angel with yellow wings hides behind the flowers on the left."
+  },
+  "width": 1605,
+  "height": 2048
+ },
+ {
+  "id": "grande_jatte",
+  "title": {
+   "zh": "大碗島的星期天下午",
+   "en": "A Sunday on La Grande Jatte — 1884"
+  },
+  "artist": {
+   "zh": "秀拉",
+   "en": "Georges Seurat"
+  },
+  "artistDied": 1891,
+  "year": {
+   "zh": "1884–86 年",
+   "en": "1884–86"
+  },
+  "museum": {
+   "zh": "芝加哥藝術博物館",
+   "en": "The Art Institute of Chicago"
+  },
+  "accession": "1926.224",
+  "source": "https://www.artic.edu/artworks/27992",
+  "imageURL": "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/1686,/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "大碗島是巴黎塞納河上的小島，週末大家都來這裡散步、釣魚。秀拉花了兩年，用無數個純色小點畫出這幅畫，站遠一點看，小點就會在眼睛裡混成顏色。",
+   "en": "La Grande Jatte is an island in the Seine near Paris, where people came to stroll and fish on weekends. Seurat spent two years painting it in countless small dots of pure color, which blend together in the eye when you step back."
+  },
+  "width": 1686,
+  "height": 1130
+ },
+ {
+  "id": "bedroom",
+  "title": {
+   "zh": "在阿爾的臥室",
+   "en": "The Bedroom"
+  },
+  "artist": {
+   "zh": "梵谷",
+   "en": "Vincent van Gogh"
+  },
+  "artistDied": 1890,
+  "year": {
+   "zh": "1889 年",
+   "en": "1889"
+  },
+  "museum": {
+   "zh": "芝加哥藝術博物館",
+   "en": "The Art Institute of Chicago"
+  },
+  "accession": "1926.417",
+  "source": "https://www.artic.edu/artworks/28560",
+  "imageURL": "https://www.artic.edu/iiif/2/6644829f-f292-c5c4-a73c-0356a6fdbf0d/full/1686,/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "這是梵谷在法國阿爾「黃色小屋」裡的臥室。他很喜歡這個構圖，一共畫了三個版本，這一幅是第二版。歪斜的牆角和鮮豔的顏色，讓小房間看起來溫暖又安靜。",
+   "en": "This is van Gogh's bedroom in the Yellow House in Arles. He liked the picture so much that he painted three versions; this is the second. The tilted corners and bright colors make the little room feel warm and restful."
+  },
+  "width": 1686,
+  "height": 1320
+ },
+ {
+  "id": "water_lilies",
+  "title": {
+   "zh": "睡蓮",
+   "en": "Water Lilies"
+  },
+  "artist": {
+   "zh": "莫內",
+   "en": "Claude Monet"
+  },
+  "artistDied": 1926,
+  "year": {
+   "zh": "1906 年",
+   "en": "1906"
+  },
+  "museum": {
+   "zh": "芝加哥藝術博物館",
+   "en": "The Art Institute of Chicago"
+  },
+  "accession": "1933.1157",
+  "source": "https://www.artic.edu/artworks/16568",
+  "imageURL": "https://www.artic.edu/iiif/2/3c27b499-af56-f0d5-93b5-a7f2f1ad5813/full/1686,/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "莫內在吉維尼的家挖了一座池塘，種滿睡蓮，之後二十多年一直畫它，總共畫了約兩百五十幅。這幅畫裡看不到岸邊，只有水面、花和倒映的天空。",
+   "en": "Monet dug a pond at his home in Giverny, filled it with water lilies, and painted it for more than twenty years — some 250 pictures in all. In this one there is no bank at all, only water, flowers and the reflected sky."
+  },
+  "width": 1686,
+  "height": 1619
+ },
+ {
+  "id": "wheatstacks",
+  "title": {
+   "zh": "麥草堆（夏末）",
+   "en": "Stacks of Wheat (End of Summer)"
+  },
+  "artist": {
+   "zh": "莫內",
+   "en": "Claude Monet"
+  },
+  "artistDied": 1926,
+  "year": {
+   "zh": "1890–91 年",
+   "en": "1890–91"
+  },
+  "museum": {
+   "zh": "芝加哥藝術博物館",
+   "en": "The Art Institute of Chicago"
+  },
+  "accession": "1985.1103",
+  "source": "https://www.artic.edu/artworks/64818",
+  "imageURL": "https://www.artic.edu/iiif/2/a38e2828-ec6f-ece1-a30f-70243449197b/full/1686,/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "莫內家附近的田裡堆著麥草堆，他在不同季節、不同時辰一畫再畫，留下二十五幅。同樣的麥草堆，在夏末的午後被陽光照得發亮。",
+   "en": "Stacks of wheat stood in a field near Monet's house, and he painted them again and again in different seasons and at different times of day — twenty-five canvases. Here the same stacks glow in a late-summer afternoon."
+  },
+  "width": 1686,
+  "height": 996
+ },
+ {
+  "id": "rainy_day",
+  "title": {
+   "zh": "巴黎街頭，雨天",
+   "en": "Paris Street; Rainy Day"
+  },
+  "artist": {
+   "zh": "卡玉伯特",
+   "en": "Gustave Caillebotte"
+  },
+  "artistDied": 1894,
+  "year": {
+   "zh": "1877 年",
+   "en": "1877"
+  },
+  "museum": {
+   "zh": "芝加哥藝術博物館",
+   "en": "The Art Institute of Chicago"
+  },
+  "accession": "1964.336",
+  "source": "https://www.artic.edu/artworks/20684",
+  "imageURL": "https://www.artic.edu/iiif/2/f8fd76e9-c396-5678-36ed-6a348c904d27/full/1686,/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "十九世紀的巴黎剛拆掉舊巷子，開出寬闊的新大道。雨天裡，撐傘的行人走過濕亮的石板路口。卡玉伯特自己是畫家，也常出錢幫助印象派的朋友。",
+   "en": "Paris had just torn down old lanes to open wide new boulevards. On a rainy day, people with umbrellas cross a wet, shiny cobbled intersection. Caillebotte was a painter himself and often paid to support his Impressionist friends."
+  },
+  "width": 1686,
+  "height": 1309
+ },
+ {
+  "id": "two_sisters",
+  "title": {
+   "zh": "兩姊妹（露台上）",
+   "en": "Two Sisters (On the Terrace)"
+  },
+  "artist": {
+   "zh": "雷諾瓦",
+   "en": "Pierre-Auguste Renoir"
+  },
+  "artistDied": 1919,
+  "year": {
+   "zh": "1881 年",
+   "en": "1881"
+  },
+  "museum": {
+   "zh": "芝加哥藝術博物館",
+   "en": "The Art Institute of Chicago"
+  },
+  "accession": "1933.455",
+  "source": "https://www.artic.edu/artworks/14655",
+  "imageURL": "https://www.artic.edu/iiif/2/3a608f55-d76e-fa96-d0b1-0789fbc48f1e/full/1686,/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "畫在巴黎近郊塞納河畔一家餐廳的露台上。雖然畫名叫「兩姊妹」，畫中的兩個人其實不是姊妹。雷諾瓦用輕快的筆觸畫出花朵、毛線和河邊的綠意。",
+   "en": "Painted on the terrace of a restaurant on the Seine just outside Paris. Despite the title, the two models were not actually sisters. Renoir's quick, light brushwork brings out the flowers, the yarn and the green riverbank."
+  },
+  "width": 1651,
+  "height": 2048
+ },
+ {
+  "id": "childs_bath",
+  "title": {
+   "zh": "孩子的沐浴",
+   "en": "The Child's Bath"
+  },
+  "artist": {
+   "zh": "卡薩特",
+   "en": "Mary Cassatt"
+  },
+  "artistDied": 1926,
+  "year": {
+   "zh": "1893 年",
+   "en": "1893"
+  },
+  "museum": {
+   "zh": "芝加哥藝術博物館",
+   "en": "The Art Institute of Chicago"
+  },
+  "accession": "1910.2",
+  "source": "https://www.artic.edu/artworks/111442",
+  "imageURL": "https://www.artic.edu/iiif/2/3b885ae0-4d46-5fe4-d70a-00474827f02c/full/1686,/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "卡薩特是住在巴黎的美國畫家，也是少數和印象派一起展出的女性。她最常畫母親和孩子。從上往下看的角度和大片的條紋布，是向日本浮世繪學的。",
+   "en": "Cassatt was an American painter living in Paris and one of the few women who showed with the Impressionists. Mothers and children were her favorite subject. The view from above and the bold striped dress are lessons she took from Japanese prints."
+  },
+  "width": 1350,
+  "height": 2048
+ },
+ {
+  "id": "moulin_rouge",
+  "title": {
+   "zh": "紅磨坊",
+   "en": "At the Moulin Rouge"
+  },
+  "artist": {
+   "zh": "羅特列克",
+   "en": "Henri de Toulouse-Lautrec"
+  },
+  "artistDied": 1901,
+  "year": {
+   "zh": "1892–95 年",
+   "en": "1892–95"
+  },
+  "museum": {
+   "zh": "芝加哥藝術博物館",
+   "en": "The Art Institute of Chicago"
+  },
+  "accession": "1928.610",
+  "source": "https://www.artic.edu/artworks/61128",
+  "imageURL": "https://www.artic.edu/iiif/2/defb4004-b500-218d-3d9b-9a02423f097d/full/1686,/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "紅磨坊是巴黎有名的歌舞廳，羅特列克天天在那裡畫畫。後方那個戴帽子的矮個子就是他自己，旁邊高高的是他的表哥。右邊被燈光照成綠色的臉，讓夜晚顯得有點詭異。",
+   "en": "The Moulin Rouge was a famous Paris dance hall, and Toulouse-Lautrec drew there almost every night. The short man in a hat at the back is the artist himself, beside his tall cousin. The face lit green on the right gives the night an eerie edge."
+  },
+  "width": 1686,
+  "height": 1473
+ },
+ {
+  "id": "vangogh_self",
+  "title": {
+   "zh": "自畫像",
+   "en": "Self-Portrait"
+  },
+  "artist": {
+   "zh": "梵谷",
+   "en": "Vincent van Gogh"
+  },
+  "artistDied": 1890,
+  "year": {
+   "zh": "1887 年",
+   "en": "1887"
+  },
+  "museum": {
+   "zh": "芝加哥藝術博物館",
+   "en": "The Art Institute of Chicago"
+  },
+  "accession": "1954.326",
+  "source": "https://www.artic.edu/artworks/80607",
+  "imageURL": "https://www.artic.edu/iiif/2/47c5bcb8-62ef-e5d7-55e7-f5121f409a30/full/1686,/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "梵谷沒錢請模特兒，就對著鏡子畫自己，一生畫了三十多幅自畫像。這幅是在巴黎畫的，他學了秀拉的點描，用一個個短小的色點排出臉和背景。",
+   "en": "Van Gogh couldn't afford models, so he painted himself in the mirror — more than thirty self-portraits in all. This one was painted in Paris, where he borrowed Seurat's dots and built the face and background from short dabs of color."
+  },
+  "width": 1607,
+  "height": 2048
+ },
+ {
+  "id": "night_watch",
+  "title": {
+   "zh": "夜巡",
+   "en": "The Night Watch"
+  },
+  "artist": {
+   "zh": "林布蘭",
+   "en": "Rembrandt van Rijn"
+  },
+  "artistDied": 1669,
+  "year": {
+   "zh": "1642 年",
+   "en": "1642"
+  },
+  "museum": {
+   "zh": "荷蘭國家博物館（阿姆斯特丹）",
+   "en": "Rijksmuseum, Amsterdam"
+  },
+  "accession": "SK-C-5",
+  "source": "https://www.rijksmuseum.nl/en/collection/SK-C-5",
+  "imageURL": "https://iiif.micr.io/PJEZO/full/!2048,2048/0/default.jpg",
+  "license": "PDM",
+  "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "about": {
+   "zh": "這是阿姆斯特丹民兵隊的團體肖像，隊長正要帶隊出發。其實畫的是白天，因為表面的亮光漆變暗，後來才被叫成《夜巡》。畫布高將近四公尺，是林布蘭最大的作品。",
+   "en": "A group portrait of an Amsterdam civic militia company, its captain about to march the men out. It is actually set in daylight; it got its name after the varnish darkened. Nearly four meters tall, it is Rembrandt's largest painting."
+  },
+  "width": 2048,
+  "height": 1700
+ },
+ {
+  "id": "milkmaid",
+  "title": {
+   "zh": "倒牛奶的女僕",
+   "en": "The Milkmaid"
+  },
+  "artist": {
+   "zh": "維梅爾",
+   "en": "Johannes Vermeer"
+  },
+  "artistDied": 1675,
+  "year": {
+   "zh": "約 1660 年",
+   "en": "c. 1660"
+  },
+  "museum": {
+   "zh": "荷蘭國家博物館（阿姆斯特丹）",
+   "en": "Rijksmuseum, Amsterdam"
+  },
+  "accession": "SK-A-2344",
+  "source": "https://www.rijksmuseum.nl/en/collection/SK-A-2344",
+  "imageURL": "https://iiif.micr.io/QkOGy/full/!2048,2048/0/default.jpg",
+  "license": "PDM",
+  "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "about": {
+   "zh": "一位女僕專心地把牛奶倒進陶碗裡，可能正在做麵包布丁。窗邊的光照亮了麵包、藍色圍裙和牆上的釘孔。平凡的廚房一角，被維梅爾畫得像時間停止了一樣。",
+   "en": "A maid carefully pours milk into an earthenware bowl, perhaps making bread pudding. Light from the window picks out the bread, her blue apron and the nail holes in the wall. Vermeer makes an ordinary kitchen corner feel as if time has stopped."
+  },
+  "width": 1839,
+  "height": 2048
+ },
+ {
+  "id": "little_street",
+  "title": {
+   "zh": "小街",
+   "en": "The Little Street"
+  },
+  "artist": {
+   "zh": "維梅爾",
+   "en": "Johannes Vermeer"
+  },
+  "artistDied": 1675,
+  "year": {
+   "zh": "約 1658 年",
+   "en": "c. 1658"
+  },
+  "museum": {
+   "zh": "荷蘭國家博物館（阿姆斯特丹）",
+   "en": "Rijksmuseum, Amsterdam"
+  },
+  "accession": "SK-A-2860",
+  "source": "https://www.rijksmuseum.nl/en/collection/SK-A-2860",
+  "imageURL": "https://iiif.micr.io/wcmnK/full/!2048,2048/0/default.jpg",
+  "license": "PDM",
+  "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "about": {
+   "zh": "維梅爾只畫過兩幅家鄉台夫特的街景，這是其中一幅。紅磚房前，有人在門口做針線活，孩子蹲在人行道上玩，巷子裡的女人正在洗衣服。",
+   "en": "Vermeer painted only two views of his hometown of Delft, and this is one. In front of the brick houses, a woman sews in a doorway, children kneel to play on the pavement, and a woman works in the alley."
+  },
+  "width": 1672,
+  "height": 2048
+ },
+ {
+  "id": "parasol",
+  "title": {
+   "zh": "撐陽傘的女人",
+   "en": "Woman with a Parasol – Madame Monet and Her Son"
+  },
+  "artist": {
+   "zh": "莫內",
+   "en": "Claude Monet"
+  },
+  "artistDied": 1926,
+  "year": {
+   "zh": "1875 年",
+   "en": "1875"
+  },
+  "museum": {
+   "zh": "美國國家藝廊（華盛頓）",
+   "en": "National Gallery of Art, Washington"
+  },
+  "accession": "61379",
+  "source": "https://www.nga.gov/collection/art-object-page.61379.html",
+  "imageURL": "https://api.nga.gov/iiif/99758d9d-c10b-4d02-a198-7e49afb1f3a6/full/!2048,2048/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "畫的是莫內的妻子卡蜜兒和兒子尚，在巴黎近郊阿讓特伊的山坡上散步。從低處往上看，風吹動白色的裙子和面紗，好像一陣風就是一瞬間。",
+   "en": "Monet's wife Camille and their son Jean out for a walk on a hillside at Argenteuil, near Paris. Seen from below, her white dress and veil ripple in the breeze, catching a single passing moment."
+  },
+  "width": 1652,
+  "height": 2048
+ },
+ {
+  "id": "ginevra",
+  "title": {
+   "zh": "吉內薇拉‧班琪",
+   "en": "Ginevra de' Benci"
+  },
+  "artist": {
+   "zh": "達文西",
+   "en": "Leonardo da Vinci"
+  },
+  "artistDied": 1519,
+  "year": {
+   "zh": "約 1474–78 年",
+   "en": "c. 1474/1478"
+  },
+  "museum": {
+   "zh": "美國國家藝廊（華盛頓）",
+   "en": "National Gallery of Art, Washington"
+  },
+  "accession": "50724",
+  "source": "https://www.nga.gov/collection/art-object-page.50724.html",
+  "imageURL": "https://api.nga.gov/iiif/8f29e3c9-a289-4d53-abf0-31a66e9e98fa/full/!2048,2048/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "這是美洲唯一一幅達文西的油畫。畫中是佛羅倫斯的少女吉內薇拉，她身後的杜松在義大利文叫 ginepro，和她的名字發音相近。畫板下方曾經被裁掉一截。",
+   "en": "This is the only painting by Leonardo in the Americas. It shows Ginevra, a young woman of Florence; the juniper behind her, ginepro in Italian, is a play on her name. The bottom of the panel was cut off at some point."
+  },
+  "width": 1985,
+  "height": 2048
+ },
+ {
+  "id": "footbridge",
+  "title": {
+   "zh": "日本橋",
+   "en": "The Japanese Footbridge"
+  },
+  "artist": {
+   "zh": "莫內",
+   "en": "Claude Monet"
+  },
+  "artistDied": 1926,
+  "year": {
+   "zh": "1899 年",
+   "en": "1899"
+  },
+  "museum": {
+   "zh": "美國國家藝廊（華盛頓）",
+   "en": "National Gallery of Art, Washington"
+  },
+  "accession": "74796",
+  "source": "https://www.nga.gov/collection/art-object-page.74796.html",
+  "imageURL": "https://api.nga.gov/iiif/0b9cefb5-1ee4-401a-8154-8d4039191a28/full/!2048,2048/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "莫內喜歡日本版畫，在吉維尼的睡蓮池上蓋了一座日本式的拱橋。綠色的橋、垂柳和睡蓮把畫面填得滿滿的，這座橋後來畫了十幾次。",
+   "en": "Monet loved Japanese prints and built a Japanese-style arched bridge over his water-lily pond at Giverny. The green bridge, the willows and the lilies fill the whole canvas; he went on to paint the bridge more than a dozen times."
+  },
+  "width": 2048,
+  "height": 1651
+ },
+ {
+  "id": "watson_shark",
+  "title": {
+   "zh": "華生與鯊魚",
+   "en": "Watson and the Shark"
+  },
+  "artist": {
+   "zh": "科普利",
+   "en": "John Singleton Copley"
+  },
+  "artistDied": 1815,
+  "year": {
+   "zh": "1778 年",
+   "en": "1778"
+  },
+  "museum": {
+   "zh": "美國國家藝廊（華盛頓）",
+   "en": "National Gallery of Art, Washington"
+  },
+  "accession": "46471",
+  "source": "https://www.nga.gov/collection/art-object-page.46471.html",
+  "imageURL": "https://api.nga.gov/iiif/b38ce693-ba56-4953-9c2c-d8139fe4b059/full/!2048,2048/0/default.jpg",
+  "license": "CC0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "about": {
+   "zh": "1749 年，十四歲的華生在古巴哈瓦那港游泳時被鯊魚攻擊，失去了一條腿。船上的人拚命拉他上船，他後來活了下來，還當上倫敦市長，請科普利把這一刻畫成畫。",
+   "en": "In 1749, fourteen-year-old Brook Watson was attacked by a shark while swimming in Havana harbor and lost a leg. The sailors fight to pull him out; he survived, later became Lord Mayor of London, and asked Copley to paint the moment."
+  },
+  "width": 2048,
+  "height": 1613
+ }
+]

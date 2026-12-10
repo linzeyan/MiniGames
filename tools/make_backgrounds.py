@@ -355,6 +355,17 @@ BACKDROPS["bg_alley"] = (768, 1664, 1,
                           "the middle, deep indigo night with warm amber lamp light, no shop signs, no signboard, "
                           f"no writing, no letters, {FLAT}, {TAIL}"))
 
+# Masterpiece Jigsaw: a small museum room whose walls the scene hangs the
+# paintings on in code, so the walls stay bare. Real paintings in the art would
+# clash with the ones the player hangs, so none are drawn.
+BACKDROPS["bg_gallery"] = (768, 1664, 1,
+                           ("portrait, inside a quiet small art museum room in the evening seen straight on, a tall bare "
+                            "wall painted deep bottle green filling almost the whole picture, a thin dark wooden picture "
+                            "rail near the top, a polished warm wooden floor and a dark baseboard along the very bottom "
+                            "edge, soft warm light pools on the wall, no paintings, no picture frames, no pictures on the "
+                            "wall, no posters, no sculptures, no benches, no people, no signs, no writing, no letters, "
+                            f"{FLAT}, {TAIL}"))
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or BACKDROPS:

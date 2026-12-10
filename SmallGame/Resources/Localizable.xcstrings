@@ -1654,6 +1654,54 @@
         }
       }
     },
+    "credits.gallery" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paintings in Masterpiece Jigsaw"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名畫拼圖的畫作"
+          }
+        }
+      }
+    },
+    "credits.gallery.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The 30 painting images come from the open-access collections of The Metropolitan Museum of Art, the Art Institute of Chicago, the Rijksmuseum and the National Gallery of Art, released under CC0 or the Public Domain Mark; every painter died more than 70 years ago. The notes on each painting are our own."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 幅畫作的圖檔來自大都會藝術博物館、芝加哥藝術博物館、荷蘭國家博物館與美國國家藝廊的開放資料，以 CC0 或公眾領域標章釋出；畫家都已過世超過 70 年。畫作介紹是我們自己寫的。"
+          }
+        }
+      }
+    },
+    "credits.gallery.list" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source and license of each painting"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每幅畫的來源與授權"
+          }
+        }
+      }
+    },
     "credits.idioms" : {
       "localizations" : {
         "en" : {
@@ -2157,6 +2205,246 @@
         }
       }
     },
+    "gallery.back" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gallery"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "美術館"
+          }
+        }
+      }
+    },
+    "gallery.borders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edges only"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只看邊框"
+          }
+        }
+      }
+    },
+    "gallery.borders.done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The border is done — turn off \"Edges only\" for the rest"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邊框都拼好了，關掉「只看邊框」拼中間"
+          }
+        }
+      }
+    },
+    "gallery.card.artist %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@"
+          }
+        }
+      }
+    },
+    "gallery.card.license %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image license: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圖檔授權：%@"
+          }
+        }
+      }
+    },
+    "gallery.choose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How many pieces?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要拼幾片？"
+          }
+        }
+      }
+    },
+    "gallery.collected %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hung %1$lld of %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏 %1$lld / %2$lld 幅"
+          }
+        }
+      }
+    },
+    "gallery.ghost" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "參考圖"
+          }
+        }
+      }
+    },
+    "gallery.pieces %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pieces"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 片"
+          }
+        }
+      }
+    },
+    "gallery.resume %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接著拼 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "gallery.tier.12" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relaxed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輕鬆"
+          }
+        }
+      }
+    },
+    "gallery.tier.30" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just right"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛好"
+          }
+        }
+      }
+    },
+    "gallery.tier.56" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Challenging"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "挑戰"
+          }
+        }
+      }
+    },
+    "gallery.tier.99" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Master"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大師"
+          }
+        }
+      }
+    },
+    "gallery.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Little Gallery"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小美術館"
+          }
+        }
+      }
+    },
     "game.alley.name" : {
       "localizations" : {
         "en" : {
@@ -2332,6 +2620,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "水果合體"
+          }
+        }
+      }
+    },
+    "game.gallery.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masterpiece Jigsaw"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名畫拼圖"
           }
         }
       }
@@ -3335,6 +3639,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 按住畫面任一處，上方的水果會跟著手指左右移動\n• 放開手指，水果就掉進箱子裡\n• 兩顆一樣的水果碰在一起，會合成更大的水果\n• 從龍眼一路合到西瓜；兩顆西瓜碰到會一起消失\n• 水果堆超過上方虛線 2 秒就結束，虛線變紅時要小心"
+          }
+        }
+      }
+    },
+    "instructions.gallery" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Tap a painting on the wall and pick how many pieces: 12, 30, 56 or 99\n• Drag pieces up from the tray into the frame; near the right spot they snap in\n• Swipe the tray sideways to see more; \"Edges only\" makes the border an easy start\n• Pinch to zoom the frame; \"Preview\" shows a faint copy of the painting\n• A finished picture is hung on the wall with a card about it; leave halfway and it waits for you"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 在牆上點一幅畫，選片數：12、30、56 或 99 片\n• 從下方托盤把拼圖片往上拖進畫框，放到正確位置附近就會吸住\n• 托盤左右滑動可以看更多片；「只看邊框」先拼外圈最容易\n• 雙指可以放大畫框；「參考圖」開關淡淡的原畫\n• 拼完就掛上牆，還有一張介紹這幅畫的卡片；拼到一半離開，下次接著拼"
           }
         }
       }
@@ -6747,6 +7067,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最高 %lld 樓"
+          }
+        }
+      }
+    },
+    "menu.hung %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hung: %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收藏 %lld 幅"
           }
         }
       }
