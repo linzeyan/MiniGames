@@ -1,0 +1,225 @@
+import SceneKit
+import SpriteKit
+
+/// The coaster through `Board3D`: blocks and supports on the lawn, beads on
+/// the spots where a block would join, a see-through preview of the move
+/// being chosen, and the car.
+final class RailsBoardNode: SKNode {
+    typealias Rules = RailsRules
+
+    private enum T {
+        static let speed: Double = 2.4
+        static let carLift: Double = 0.14
+        static let fall: TimeInterval = 1.3
+    }
+
+    let board: Board3D
+    let size: Rules.Cell
+    private let marker = SKShapeNode(circleOfRadius: 10)
+    private var anchor: Int?
+    private var shown: [Int: String] = [:]
+    private let car = RailsStyle.car()
+
+    /// The car's ride: points along the track and where each block starts.
+    private var ride: [(position: SIMD3<Double>, normal: SIMD3<Double>)] = []
+    private var rideStarts: [Int] = []
+    private var along: Double = 0
+    private var lengths: [Double] = []
+    private var finish: (() -> Void)?
+    private var falling: (velocity: SIMD3<Float>, left: TimeInterval)?
+    private(set) var isRiding = false
+    /// Called with the index of each block as the car rolls onto it.
+    var onBlock: ((Int) -> Void)?
+    private var lastBlock = -1
+
+    init(size viewport: CGSize, level: Rules.Level) {
+        size = level.size
+        var cells: [SIMD3<Float>] = []
+        for depth in 0..<level.size.z {
+            for y in 0..<level.size.y {
+                for x in 0..<level.size.x { cells.append(SIMD3(Float(x), Float(y), Float(depth))) }
+            }
+        }
+        board = Board3D(size: viewport, cells: cells, cellRadius: 0.5)
+        super.init()
+        addChild(board)
+        board.world.addChildNode(RailsStyle.lawn(level.size))
+        board.world.addChildNode(car)
+        marker.strokeColor = RailsStyle.bunting
+        marker.lineWidth = 3
+        marker.fillColor = .clear
+        marker.zPosition = 5
+        marker.isHidden = true
+        addChild(marker)
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func index(_ cell: Rules.Cell) -> Int { cell.x + size.x * (cell.y + size.y * cell.z) }
+
+    func cell(_ index: Int) -> Rules.Cell {
+        Rules.Cell(index % size.x, index / size.x % size.y, index / (size.x * size.y))
+    }
+
+    /// Blocks, supports and spot beads to match the session; a newly set block drops in.
+    func sync(_ session: Rules.Session, spots: Set<Rules.Cell>, animated: Bool) {
+        var wanted: [Int: (key: String, make: () -> SCNNode)] = [:]
+        let stations = Dictionary(session.level.stations.map { ($0.cell, $0.kind) }) { first, _ in first }
+        for piece in session.level.fixed {
+            let station = stations[piece.cell]
+            wanted[index(piece.cell)] = ("fixed-\(piece.kind)-\(piece.pose)",
+                                         { RailsStyle.block(piece, fixed: true, station: station) })
+        }
+        for piece in session.placed.values {
+            wanted[index(piece.cell)] = ("placed-\(piece.kind)-\(piece.pose)",
+                                         { RailsStyle.block(piece, fixed: false) })
+        }
+        for cell in session.level.supports { wanted[index(cell)] = ("support", RailsStyle.support) }
+        for cell in spots where wanted[index(cell)] == nil { wanted[index(cell)] = ("spot", RailsStyle.spot) }
+        for cell in Set(shown.keys).subtracting(wanted.keys) {
+            board.set(nil, at: cell)
+            shown[cell] = nil
+        }
+        for (cell, item) in wanted where shown[cell] != item.key {
+            board.set(item.make(), at: cell, animated: animated && item.key.hasPrefix("placed"))
+            shown[cell] = item.key
+        }
+    }
+
+    /// Shows `piece` see-through, with a ring on its cell.
+    func preview(_ piece: Rules.Piece?) {
+        guard let piece else {
+            anchor = nil
+            board.showPreview([:])
+            follow()
+            return
+        }
+        anchor = index(piece.cell)
+        board.showPreview([index(piece.cell): RailsStyle.block(piece, fixed: false)])
+        follow()
+    }
+
+    /// Keeps the ring on the chosen cell as the view turns.
+    func follow() {
+        guard let anchor else {
+            marker.isHidden = true
+            return
+        }
+        let seen = board.project(board.cells[anchor])
+        marker.isHidden = false
+        marker.position = seen.point
+        marker.setScale(seen.scale * 0.62 / 10)
+    }
+
+    // MARK: - The car
+
+    /// Parks the car halfway along the platform.
+    func park(_ level: Rules.Level) {
+        stop()
+        let run = Rules.run(level.loop, from: level.start, stations: [])
+        guard let first = run.steps.first else { return }
+        let path = Rules.path(of: first)
+        place(at: path[path.count / 2], toward: path[path.count / 2 + 1].position - path[path.count / 2].position)
+        car.opacity = 1
+    }
+
+    private func stop() {
+        car.removeAllActions()
+        ride = []
+        falling = nil
+        finish = nil
+        fallDone = nil
+        isRiding = false
+    }
+
+    private func place(at sample: Rules.Sample, toward ahead: SIMD3<Double>) {
+        place(position: sample.position, normal: sample.normal, ahead: ahead)
+    }
+
+    private func place(position: SIMD3<Double>, normal: SIMD3<Double>, ahead: SIMD3<Double>) {
+        let forward = simd_normalize(SIMD3<Float>(ahead))
+        let up = simd_normalize(SIMD3<Float>(normal))
+        let right = simd_normalize(simd_cross(up, forward))
+        car.simdPosition = SIMD3<Float>(position + normal * T.carLift)
+        car.simdOrientation = simd_quatf(simd_float3x3(columns: (right, simd_cross(forward, right), forward)))
+    }
+
+    /// Sends the car along `run`'s blocks; `done` is called at the end of the
+    /// ride, after a derailed car has fallen. Calm, it jumps to the end.
+    func start(_ run: Rules.Run, calm: Bool, done: @escaping () -> Void) {
+        stop()
+        car.opacity = 1
+        ride = []
+        rideStarts = []
+        for step in run.steps {
+            let samples = Rules.path(of: step, steps: 10)
+            rideStarts.append(ride.count)
+            ride += (ride.isEmpty ? samples : Array(samples.dropFirst())).map { ($0.position, $0.normal) }
+        }
+        guard ride.count > 1 else { return done() }
+        lengths = [0]
+        for (first, second) in zip(ride, ride.dropFirst()) {
+            lengths.append((lengths.last ?? 0) + simd_length(second.position - first.position))
+        }
+        along = calm ? (lengths.last ?? 0) : 0
+        lastBlock = -1
+        isRiding = true
+        fallDone = done
+        let derailed = run.outcome == .derailed
+        finish = { [weak self] in
+            guard let self else { return }
+            if derailed, !calm {
+                let last = ride[ride.count - 1].position - ride[ride.count - 2].position
+                falling = (SIMD3<Float>(simd_normalize(last) * T.speed), T.fall)
+            } else {
+                isRiding = false
+                done()
+            }
+        }
+        update(elapsed: 0)
+    }
+
+    private var fallDone: (() -> Void)?
+
+    /// Moves the car along its ride, or lets it fall off the end.
+    func update(elapsed: TimeInterval) {
+        if var fall = falling {
+            fall.velocity.y -= Float(9 * elapsed)
+            car.simdPosition += fall.velocity * Float(elapsed)
+            car.simdOrientation = simd_quatf(angle: Float(elapsed) * 5, axis: SIMD3(1, 0, 0.4)) * car.simdOrientation
+            fall.left -= elapsed
+            car.opacity = CGFloat(max(0, fall.left / T.fall))
+            falling = fall
+            if fall.left <= 0 {
+                falling = nil
+                isRiding = false
+                fallDone?()
+                fallDone = nil
+            }
+            return
+        }
+        guard isRiding, !ride.isEmpty, let total = lengths.last else { return }
+        along = min(total, along + elapsed * T.speed)
+        let index = lengths.firstIndex { $0 >= along } ?? ride.count - 1
+        let low = max(0, index - 1)
+        let span = lengths[index] - lengths[low]
+        let mix = span > 0 ? (along - lengths[low]) / span : 1
+        let position = ride[low].position + (ride[index].position - ride[low].position) * mix
+        let normal = simd_normalize(ride[low].normal + (ride[index].normal - ride[low].normal) * mix)
+        let next = max(index, 1)
+        place(position: position, normal: normal, ahead: ride[next].position - ride[next - 1].position)
+        let block = (rideStarts.lastIndex { $0 <= low }) ?? 0
+        if block != lastBlock {
+            lastBlock = block
+            onBlock?(block)
+        }
+        if along >= total {
+            let end = finish
+            finish = nil
+            end?()
+        }
+    }
+}

@@ -1114,3 +1114,39 @@ def marbles():
 
 
 write_wav("bgm_marbles", marbles())
+
+
+# --- Coaster Builder: a sunny amusement park. A calliope-like square lead over
+# an oom-pah bass in C, 124 BPM. No drums and no noise: it's for puzzling, and
+# nothing after it shifts. ---
+def rails():
+    bpm, bars = 124, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [48, 48, 53, 48, 55, 53, 48, 55]  # C C F C G F C G
+    chords = [(0, 4, 7), (0, 4, 7), (0, 4, 7), (0, 4, 7), (0, 4, 7), (0, 4, 7), (0, 4, 7), (0, 4, 7)]
+    tune = [79, None, 76, 79, 84, None, 83, 84, 81, None, 77, 81, 84, None, None, None,
+            79, 79, 76, 79, 84, 86, 84, 83, 79, None, 74, 79, 83, None, None, None,
+            81, None, 84, 81, 77, 81, 84, 81, 79, None, 83, 79, 76, 79, 83, 79,
+            77, 79, 81, 83, 84, None, 79, None, 72, None, None, None, None, None, None, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is not None:
+            length = 1
+            while index + length < len(tune) and tune[index + length] is None and (index + length) % 8 != 0:
+                length += 1
+            tone(buf, index * step, length * step * 0.9, note, vol=0.07,
+                 wave_fn=lambda t, f: square(t, f, 0.35), attack=0.006, release=0.05)
+    for bar, root in enumerate(roots):
+        for beat_index in range(4):
+            start = (bar * 4 + beat_index) * beat
+            if beat_index % 2 == 0:
+                tone(buf, start, beat * 0.7, root - 12 + (7 if beat_index == 2 else 0), vol=0.12,
+                     wave_fn=triangle, attack=0.008, release=0.08)
+            else:
+                for offset in chords[bar]:
+                    tone(buf, start, beat * 0.45, root + offset, vol=0.03,
+                         wave_fn=triangle, attack=0.005, release=0.06)
+    return buf
+
+
+write_wav("bgm_rails", rails())

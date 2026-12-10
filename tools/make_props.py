@@ -716,6 +716,14 @@ PROPS["marbles_icon"] = (1, ("a small triangular pyramid stacked from shiny roun
                              f"purple and clear marbles with swirls inside, {STYLE}"))
 
 
+# Coaster Builder: the menu icon only; the track is drawn in code. No green
+# cubes on the green screen.
+PROPS["rails_icon"] = (1, ("three smooth plain pastel pink, butter yellow and sky blue cubes without studs stacked "
+                           "together, a small roller coaster track of two thin silver rails with red cross ties running "
+                           "over the top cube and curving down its side, one red open coaster cart with two seats on "
+                           f"the track, {STYLE}"))
+
+
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])
 

@@ -2864,6 +2864,22 @@
         }
       }
     },
+    "game.rails.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coaster Builder"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雲霄軌道"
+          }
+        }
+      }
+    },
     "game.restart" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3847,6 +3863,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 按住任一處拖曳，飛機照手指移動的距離飛，射擊是自動的\n• 只有機身中央的小光點會被打中\n• 打破氣球會掉 P，P 會紅藍綠輪流變色：同色升級，不同色換武器\n• 左下角鞭炮是炸彈：清光子彈、炸傷全畫面\n• 敵人一出現就打掉，分數最多加倍\n• 每分鐘結束有大飛船，打倒後下一輪更難"
+          }
+        }
+      }
+    },
+    "instructions.rails" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some track blocks are missing from the coaster. Pick a block from the tickets below, tap a glowing spot, then tap Next until it joins the track and tap Place. When the gaps are filled, tap Go: the car must pass every station and roll back to the platform. Drag with one finger to turn the view, pinch to zoom, tap a block you placed to take it back."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雲霄飛車的軌道少了幾塊。從下方的票卡選一塊軌道，點發亮的空位，按「換一個」轉到接得上的方向，再按「放下」。缺口補好後按「發車」：車子要經過每一站、繞回月台才算過關。單指拖曳轉視角、雙指縮放，點自己放的軌道可以拿回來。"
           }
         }
       }
@@ -15541,6 +15573,262 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "注意！大飛船來襲"
+          }
+        }
+      }
+    },
+    "rails.cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
+    "rails.cleared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every station, back to the platform!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每站都到，回到月台！"
+          }
+        }
+      }
+    },
+    "rails.derailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off the track! Fill the gap and tap Go"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出軌了！補好缺口再發車"
+          }
+        }
+      }
+    },
+    "rails.go" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "發車"
+          }
+        }
+      }
+    },
+    "rails.kind.crest" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outer"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外彎"
+          }
+        }
+      }
+    },
+    "rails.kind.curve" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左右彎"
+          }
+        }
+      }
+    },
+    "rails.kind.straight" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straight"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直線"
+          }
+        }
+      }
+    },
+    "rails.kind.valley" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inner"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內彎"
+          }
+        }
+      }
+    },
+    "rails.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
+          }
+        }
+      }
+    },
+    "rails.missed %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back home, but %lld stations were skipped"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到月台了，但漏了 %lld 站"
+          }
+        }
+      }
+    },
+    "rails.next %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "換一個 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "rails.nofit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That block won't join the track here"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這塊在這裡接不上軌道"
+          }
+        }
+      }
+    },
+    "rails.pick" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a block from the tickets first"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先從下方票卡選一塊軌道"
+          }
+        }
+      }
+    },
+    "rails.place" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放下"
+          }
+        }
+      }
+    },
+    "rails.stations %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stations %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "站點 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "rails.trayEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All blocks placed. Tap Go!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "軌道都放好了，按發車！"
           }
         }
       }

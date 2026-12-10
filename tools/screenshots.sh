@@ -65,6 +65,7 @@ shoot 28-paddy    -autoplay paddy    -tutorial.seen.paddy YES -paddy.demo YES -p
 shoot 29-alley    -autoplay alley    -tutorial.seen.alley YES -alley.demo YES
 shoot 30-gallery  -autoplay gallery  -tutorial.seen.gallery YES -gallery.demo YES
 shoot 31-marbles  -autoplay marbles  -tutorial.seen.marbles YES -marbles.mode pyramid -marbles.level 40 -marbles.demo YES
-shoot 32-settings -showSettings YES
+shoot 32-rails    -autoplay rails    -tutorial.seen.rails YES -rails.level 40 -rails.demo YES
+shoot 33-settings -showSettings YES
 
 echo "Done. Review every shot before uploading — autoplay is a bot, not a demo."

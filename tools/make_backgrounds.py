@@ -377,6 +377,18 @@ BACKDROPS["bg_marbles"] = (768, 1664, 1,
                             "palette, no people, no shop signs, no price tags, no labels, no writing, no letters, "
                             f"{FLAT}, {TAIL}"))
 
+# Coaster Builder: the 3D block track sits in the middle, so the park keeps to
+# the sky and the two far edges; the middle and bottom are a bare pale plaza.
+# Signs and banners invite writing, and the game draws the track itself.
+BACKDROPS["bg_rails"] = (768, 1664, 1,
+                         ("portrait, a sunny children's amusement park seen from above the plaza, bright blue sky with "
+                          "a few soft white clouds at the top, a pastel ferris wheel and a merry-go-round far away on "
+                          "the left and right edges, strings of small pastel bunting flags and a few balloons near the "
+                          "top, a wide empty pale cream paved plaza and light grass filling the middle and the bottom, "
+                          "pastel candy colors, mint, butter yellow, strawberry red and sky blue, no roller coaster, "
+                          "no rails, no tracks, no people, no signs, no banners, no writing, no letters, no logos, "
+                          f"{FLAT}, {TAIL}"))
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or BACKDROPS:

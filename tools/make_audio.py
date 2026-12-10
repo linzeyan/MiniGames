@@ -549,3 +549,52 @@ for i in range(6):
 for i, n in enumerate((72, 76, 79, 84, 88, 91)):
     add_tone(sfx, 0.36 + i * 0.08, 0.9, midi(n), vol=0.11, wave_fn=ding, attack=0.002, release=0.55)
 write_wav("sfx_marbles_clear", sfx)
+
+# Coaster Builder: a block clicking onto its magnet, a soft tick for choosing or
+# swapping, a station bell and clattering start, a slipping slide down into a
+# soft thud, and a trumpet-and-chime fanfare. No noise(): the clatter and thud
+# use a local deterministic generator, so nothing after it shifts.
+def rails_rattle(seed=12345):
+    state = [seed]
+
+    def fn(t, _freq):
+        state[0] = (state[0] * 1664525 + 1013904223) & 0xFFFFFFFF
+        return state[0] / 0x7FFFFFFF - 1.0
+    return fn
+
+
+sfx = [0.0] * int(0.16 * SR)
+add_tone(sfx, 0, 0.04, 220, vol=0.2, wave_fn=triangle, attack=0.001, release=0.035)
+add_tone(sfx, 0, 0.03, 1500, vol=0.12, wave_fn=wood, attack=0.001, release=0.025)
+add_tone(sfx, 0.03, 0.09, midi(88), vol=0.04, wave_fn=ding, attack=0.001, release=0.07)
+write_wav("sfx_rails_place", sfx)
+
+sfx = [0.0] * int(0.1 * SR)
+add_tone(sfx, 0, 0.07, midi(79), vol=0.1, wave_fn=triangle, attack=0.001, release=0.05)
+write_wav("sfx_rails_turn", sfx)
+
+sfx = [0.0] * int(1.0 * SR)
+for i in range(3):
+    add_tone(sfx, i * 0.11, 0.3, midi(88), vol=0.1, wave_fn=ding, attack=0.002, release=0.22)
+    add_tone(sfx, i * 0.11, 0.3, midi(95), vol=0.04, wave_fn=ding, attack=0.002, release=0.22)
+rattle = rails_rattle()
+for i in range(10):
+    add_tone(sfx, 0.4 + i * 0.055, 0.025, 0, vol=0.05 + i * 0.004, wave_fn=rattle, attack=0.001, release=0.02)
+    add_tone(sfx, 0.4 + i * 0.055, 0.04, 150 + i * 6, vol=0.08, wave_fn=triangle, attack=0.001, release=0.03)
+write_wav("sfx_rails_go", lowpass(sfx, 0.7))
+
+sfx = [0.0] * int(0.8 * SR)
+slide(sfx, 0, 0.45, 520, 150, vol=0.1)
+add_tone(sfx, 0, 0.45, 260, vol=0.04, wave_fn=triangle, attack=0.02, release=0.2)
+add_tone(sfx, 0.46, 0.2, 90, vol=0.25, wave_fn=triangle, attack=0.002, release=0.18)
+rattle = rails_rattle(777)
+add_tone(sfx, 0.46, 0.08, 0, vol=0.08, wave_fn=rattle, attack=0.001, release=0.06)
+write_wav("sfx_rails_derail", lowpass(sfx, 0.4))
+
+sfx = [0.0] * int(1.5 * SR)
+for i, n in enumerate((72, 76, 79)):
+    add_tone(sfx, i * 0.1, 0.18, midi(n), vol=0.1, wave_fn=square, attack=0.005, release=0.06)
+add_tone(sfx, 0.3, 0.6, midi(84), vol=0.1, wave_fn=square, attack=0.005, release=0.3)
+for i, n in enumerate((84, 88, 91, 96)):
+    add_tone(sfx, 0.34 + i * 0.1, 1.0, midi(n), vol=0.09, wave_fn=ding, attack=0.002, release=0.6)
+write_wav("sfx_rails_clear", lowpass(sfx, 0.8))
