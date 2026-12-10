@@ -710,6 +710,12 @@ PROPS["gallery_icon"] = (1, ("a small wooden painter's easel holding a blank can
                              "puzzle pieces fitted together on it, red, yellow and blue pieces, no picture on the canvas, "
                              f"{STYLE}"))
 
+# Marble Pyramid: only the menu icon; the marbles are drawn in code. No green
+# or blue glass on the green screen.
+PROPS["marbles_icon"] = (1, ("a small triangular pyramid stacked from shiny round glass marbles, red, orange, yellow, "
+                             f"purple and clear marbles with swirls inside, {STYLE}"))
+
+
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])
 

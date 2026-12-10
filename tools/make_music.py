@@ -1084,3 +1084,33 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_alley", alley),
                             ("bgm_gallery", gallery)]:
     write_wav(track_name, builder())
+
+
+# --- Marbles: an evening in the corner shop. A music box turning over a
+# slow waltz-like sway in F, a soft triangle bass, and a xylophone tapping
+# like marbles in a jar at each phrase end. No drums and no noise: it's for
+# thinking, and nothing after it shifts. ---
+def marbles():
+    bpm, bars = 84, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [41, 45, 46, 41, 38, 46, 48, 41]  # F Am Bb F Dm Bb C F
+    tune = [77, None, 81, None, 84, None, 81, 79, 77, None, 76, None, 77, None, None, None,
+            74, None, 77, 79, 81, None, 79, None, 77, None, 72, None, 74, None, None, None,
+            77, None, 81, 84, 86, None, 84, 81, 79, None, 82, None, 81, None, 79, None,
+            77, 79, 81, None, 79, None, 76, None, 77, None, None, None, None, None, None, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is not None:
+            tone(buf, index * step, step * 1.6, note, vol=0.1, wave_fn=music_box, attack=0.003, release=0.2)
+    for bar, root in enumerate(roots):
+        for beat_index, offset in enumerate([0, 7, 12, 7]):
+            tone(buf, (bar * 4 + beat_index) * beat, beat * 0.9, root + offset - 12, vol=0.1,
+                 wave_fn=triangle, attack=0.01, release=0.15)
+        if bar % 2 == 1:
+            for tap in range(3):
+                tone(buf, (bar * 4 + 3 + tap / 3) * beat, beat * 0.25, 96 - tap * 3, vol=0.035,
+                     wave_fn=xylophone, attack=0.001, release=0.05)
+    return buf
+
+
+write_wav("bgm_marbles", marbles())

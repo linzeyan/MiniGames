@@ -1,0 +1,180 @@
+import SpriteKit
+
+/// Where balls go on screen, in ball diameters.
+enum MarblesLayout {
+    /// A flat point on the triangular grid, rows √3/2 apart.
+    static func spot(_ point: MarblesRules.Point) -> CGPoint {
+        CGPoint(x: CGFloat(point.c0) + CGFloat(point.c1) / 2, y: CGFloat(point.c1) * sqrt(3) / 2)
+    }
+
+    /// A shape's ball centers at `diameter`, centered on the origin.
+    static func spots(_ shape: MarblesRules.Shape, diameter: CGFloat) -> [CGPoint] {
+        let raw = shape.map(spot)
+        let xs = raw.map(\.x), ys = raw.map(\.y)
+        let middle = CGPoint(x: ((xs.min() ?? 0) + (xs.max() ?? 0)) / 2, y: ((ys.min() ?? 0) + (ys.max() ?? 0)) / 2)
+        return raw.map { CGPoint(x: ($0.x - middle.x) * diameter, y: ($0.y - middle.y) * diameter) }
+    }
+
+    /// The pyramid in 3D: barycentric (a, b, c, d) summing to 4 over a
+    /// tetrahedron with 4-ball edges, y up, so neighbors are 1 apart.
+    static func position(_ point: MarblesRules.Point) -> SIMD3<Float> {
+        let radius = 4 / Float(3).squareRoot()
+        let corners: [SIMD3<Float>] = [SIMD3(0, 0, -radius), SIMD3(2, 0, radius / 2), SIMD3(-2, 0, radius / 2),
+                                       SIMD3(0, 4 * (Float(2) / 3).squareRoot(), 0)]
+        let weights = [point.c0, point.c1, point.c2, point.c3].map(Float.init)
+        return zip(weights, corners).reduce(SIMD3<Float>()) { $0 + $1.0 * $1.1 } / 4
+    }
+}
+
+/// The wooden tray of 35 dimples and the pieces lying in it.
+final class MarblesFlatBoard: SKNode {
+    let diameter: CGFloat
+    private let pieces = SKNode()
+    private let ghost = SKNode()
+
+    /// Centered on its position, as large as fits in `room`.
+    init(room: CGSize) {
+        let board = MarblesRules.flatBoard
+        let spots = board.cells.map(MarblesLayout.spot)
+        let width = (spots.map(\.x).max() ?? 0) + 1, height = (spots.map(\.y).max() ?? 0) + 1
+        diameter = min(64, (room.width - 28) / width, (room.height - 28) / height)
+        super.init()
+        let frame = CGSize(width: width * diameter + 22, height: height * diameter + 22)
+        let tray = SKShapeNode(rectOf: frame, cornerRadius: 18)
+        tray.fillColor = MarblesStyle.wood
+        tray.strokeColor = MarblesStyle.woodLight
+        tray.lineWidth = 3
+        addChild(tray)
+        for cell in board.cells.indices {
+            let dimple = SKShapeNode(circleOfRadius: diameter * 0.42)
+            dimple.fillColor = MarblesStyle.dimple
+            dimple.strokeColor = UIColor(white: 1, alpha: 0.12)
+            dimple.lineWidth = 1.5
+            dimple.position = spot(cell)
+            addChild(dimple)
+        }
+        pieces.zPosition = 2
+        addChild(pieces)
+        ghost.zPosition = 3
+        addChild(ghost)
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// A cell's center in this node.
+    func spot(_ cell: Int) -> CGPoint {
+        let raw = MarblesLayout.spot(MarblesRules.flatBoard.cells[cell])
+        return CGPoint(x: (raw.x - 2.25) * diameter, y: (raw.y - 3 * sqrt(3) / 2) * diameter)
+    }
+
+    /// The dimple under `point` (in this node), if it's within a ball's reach.
+    func cell(at point: CGPoint) -> Int? {
+        let nearest = MarblesRules.flatBoard.cells.indices.min {
+            hypot(spot($0).x - point.x, spot($0).y - point.y) < hypot(spot($1).x - point.x, spot($1).y - point.y)
+        }
+        guard let nearest else { return nil }
+        return hypot(spot(nearest).x - point.x, spot(nearest).y - point.y) < diameter * 0.62 ? nearest : nil
+    }
+
+    func sync(_ session: MarblesRules.Session, hiding hidden: Int? = nil) {
+        pieces.removeAllChildren()
+        let all = session.level.fixed.merging(session.placed) { $1 }
+        for (piece, cells) in all where piece != hidden {
+            let fixed = session.isFixed(piece)
+            let node = MarblesStyle.piece(piece, spots: cells.map(spot), diameter: diameter, fixed: fixed)
+            node.name = "piece-\(piece)"
+            pieces.addChild(node)
+        }
+    }
+
+    /// A see-through stand-in: where a dragged piece would land, or a hint.
+    func showGhost(_ piece: Int?, cells: [Int] = [], pulse: Bool = false) {
+        ghost.removeAllChildren()
+        ghost.removeAllActions()
+        guard let piece else { return }
+        ghost.addChild(MarblesStyle.piece(piece, spots: cells.map(spot), diameter: diameter, fixed: false))
+        ghost.alpha = 0.45
+        guard pulse, !UIAccessibility.isReduceMotionEnabled else { return }
+        ghost.run(.repeatForever(.sequence([.fadeAlpha(to: 0.2, duration: 0.45), .fadeAlpha(to: 0.6, duration: 0.45)])))
+    }
+
+    func node(of piece: Int) -> SKNode? { pieces.childNode(withName: "piece-\(piece)") }
+
+    /// Every ball lifts a little in turn: the tray is full.
+    func celebrate() {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        for (order, node) in pieces.children.enumerated() {
+            node.run(.sequence([.wait(forDuration: 0.06 * Double(order)), .scale(to: 1.06, duration: 0.12),
+                                .scale(to: 1, duration: 0.18)]))
+        }
+    }
+}
+
+/// The shelf below the board: the loose pieces not yet placed, each in its
+/// own slot, so a piece taken back always returns to the same spot.
+final class MarblesTray: SKNode {
+    private(set) var slots: [Int: CGRect] = [:]
+    let diameter: CGFloat
+    private var nodes: [Int: SKNode] = [:]
+
+    /// Slots for `loose` pieces in up to two rows of three inside `rect`.
+    init(rect: CGRect, loose: [Int]) {
+        let perRow = 3
+        let rows = max(1, (loose.count + perRow - 1) / perRow)
+        let width = rect.width / CGFloat(perRow), height = rect.height / 2
+        diameter = min(30, width / 4.4, height / 3.3)
+        super.init()
+        let top = rect.midY + CGFloat(rows) * height / 2
+        for (order, piece) in loose.enumerated() {
+            let row = order / perRow, column = order % perRow
+            let inRow = min(perRow, loose.count - row * perRow)
+            let left = rect.midX - CGFloat(inRow) * width / 2
+            slots[piece] = CGRect(x: left + CGFloat(column) * width, y: top - CGFloat(row + 1) * height,
+                                  width: width, height: height)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func slot(at point: CGPoint) -> Int? {
+        slots.first { $0.value.contains(point) }?.key
+    }
+
+    /// Ball centers of `piece` as drawn in its slot, in the tray's parent.
+    func spots(of piece: Int, shape: MarblesRules.Shape) -> [CGPoint] {
+        guard let rect = slots[piece] else { return [] }
+        return MarblesLayout.spots(shape, diameter: diameter).map { CGPoint(x: $0.x + rect.midX, y: $0.y + rect.midY) }
+    }
+
+    func sync(showing pieces: [Int], shapes: [Int: MarblesRules.Shape], selected: Int?) {
+        removeAllChildren()
+        nodes = [:]
+        for (piece, rect) in slots {
+            let card = SKShapeNode(rect: rect.insetBy(dx: 5, dy: 5), cornerRadius: 14)
+            card.fillColor = UIColor(red: 0.12, green: 0.07, blue: 0.04, alpha: 0.42)
+            card.strokeColor = piece == selected ? MarblesStyle.amber : UIColor(white: 1, alpha: 0.1)
+            card.lineWidth = piece == selected ? 3 : 1
+            addChild(card)
+            guard pieces.contains(piece), let shape = shapes[piece] else { continue }
+            let spots = spots(of: piece, shape: shape)
+            let node = MarblesStyle.piece(piece, spots: spots, diameter: diameter, fixed: false)
+            node.zPosition = 1
+            addChild(node)
+            nodes[piece] = node
+        }
+    }
+
+    func node(of piece: Int) -> SKNode? { nodes[piece] }
+
+    /// A hinted piece nods in its slot.
+    func nudge(_ piece: Int) {
+        guard let node = nodes[piece], !UIAccessibility.isReduceMotionEnabled else { return }
+        node.run(.sequence([.moveBy(x: 0, y: 6, duration: 0.12), .moveBy(x: 0, y: -6, duration: 0.18)]))
+    }
+}

@@ -528,3 +528,24 @@ for i, n in enumerate((67, 71, 74, 79, 83)):
     add_tone(sfx, i * 0.12, 1.2, midi(n), vol=0.1, wave_fn=ding, attack=0.002, release=0.8)
 add_tone(sfx, 0.6, 1.1, midi(55), vol=0.12, wave_fn=triangle, attack=0.02, release=0.8)
 write_wav("sfx_gallery_done", sfx)
+
+# Marble Pyramid: a glass marble clicking into a wooden dimple, a light glass
+# tick as a string turns or is picked, and marbles rattling down into place
+# before a bright chime run when the board is full. No noise(): nothing after
+# it shifts.
+sfx = [0.0] * int(0.18 * SR)
+add_tone(sfx, 0, 0.05, 180, vol=0.2, wave_fn=triangle, attack=0.001, release=0.045)
+add_tone(sfx, 0.004, 0.1, midi(93), vol=0.08, wave_fn=ding, attack=0.001, release=0.08)
+add_tone(sfx, 0.05, 0.08, midi(98), vol=0.04, wave_fn=ding, attack=0.001, release=0.06)
+write_wav("sfx_marbles_place", sfx)
+
+sfx = [0.0] * int(0.09 * SR)
+add_tone(sfx, 0, 0.07, midi(100), vol=0.07, wave_fn=ding, attack=0.001, release=0.05)
+write_wav("sfx_marbles_turn", sfx)
+
+sfx = [0.0] * int(1.6 * SR)
+for i in range(6):
+    add_tone(sfx, i * 0.05, 0.08, midi(96 - i), vol=0.06, wave_fn=ding, attack=0.001, release=0.06)
+for i, n in enumerate((72, 76, 79, 84, 88, 91)):
+    add_tone(sfx, 0.36 + i * 0.08, 0.9, midi(n), vol=0.11, wave_fn=ding, attack=0.002, release=0.55)
+write_wav("sfx_marbles_clear", sfx)

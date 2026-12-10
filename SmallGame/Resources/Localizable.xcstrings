@@ -2704,6 +2704,22 @@
         }
       }
     },
+    "game.marbles.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marble Pyramid"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彈珠拼塔"
+          }
+        }
+      }
+    },
     "game.new_record" : {
       "localizations" : {
         "en" : {
@@ -3719,6 +3735,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 點一支試管拿起來，再點另一支把藥水倒過去\n• 只能倒在同顏色上，或倒進空試管\n• 一支試管裝滿同一色，就會塞上軟木塞\n• 每種顏色都塞好就過關\n• 倒錯了可以復原，也可以重來這一關"
+          }
+        }
+      }
+    },
+    "instructions.marbles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Fill the board with the strings of marbles in the tray to clear the level — any way counts\n• Strings with a gray rim are already set and stay put\n• Flat: drag a string onto the tray; tap it to turn 60°, hold it to flip; or tap one in the tray and then a dimple\n• Pyramid: tap a string in the tray, then an empty spot; Next shows other ways it fits, Place sets it down; tap a placed string to take it back\n• One finger turns the view, two fingers zoom\n• Stuck? The light bulb shows a hint, free of charge; or undo or restart\n• Flat and Pyramid each have their own levels; switch at the top"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 用托盤裡的彈珠串把盤面填滿就過關，怎麼填都算\n• 灰框的彈珠串已經放好，不能動\n• 平面：把彈珠串拖到木盤上；點一下轉 60°，按住翻面；也可以先點托盤裡的再點空位\n• 金字塔：先點托盤裡的彈珠串，再點一個空位，按「換一個」看其他擺法，按「放下」確定；點已放的彈珠串拿回來\n• 單指轉視角、雙指縮放\n• 卡住了？按燈泡看提示，不扣分；也可以復原或重來\n• 平面和金字塔各有自己的關卡，右上角切換"
           }
         }
       }
@@ -6921,6 +6953,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有能倒的了，試試復原"
+          }
+        }
+      }
+    },
+    "marbles.cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
+    "marbles.cleared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All filled!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填滿了！"
+          }
+        }
+      }
+    },
+    "marbles.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
+          }
+        }
+      }
+    },
+    "marbles.mode.flat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flat"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平面"
+          }
+        }
+      }
+    },
+    "marbles.mode.pyramid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pyramid"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "金字塔"
+          }
+        }
+      }
+    },
+    "marbles.next %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "換一個 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "marbles.nofit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It won't fit here"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡放不下"
+          }
+        }
+      }
+    },
+    "marbles.pick" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a string first"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先選一串彈珠"
+          }
+        }
+      }
+    },
+    "marbles.place" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放下"
+          }
+        }
+      }
+    },
+    "marbles.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take this one out first"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先拿掉這一串"
           }
         }
       }

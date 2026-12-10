@@ -366,6 +366,17 @@ BACKDROPS["bg_gallery"] = (768, 1664, 1,
                             "wall, no posters, no sculptures, no benches, no people, no signs, no writing, no letters, "
                             f"{FLAT}, {TAIL}"))
 
+# Marble Pyramid: the tray or the pyramid sits on the shop counter's bare
+# middle, the tray of pieces below it; jars and shelves keep to the top and
+# the edges. Shop signs and price tags invite writing, so they're ruled out.
+BACKDROPS["bg_marbles"] = (768, 1664, 1,
+                           ("portrait, inside an old Taiwanese corner grocery shop in the evening, seen from above the "
+                            "counter, glass jars full of colorful candies and glass marbles on dark wooden shelves along "
+                            "the top and the left and right edges, a warm hanging lamp glow from the top, a wide empty "
+                            "dark wooden counter top filling the middle and the bottom, warm brown, amber and teal "
+                            "palette, no people, no shop signs, no price tags, no labels, no writing, no letters, "
+                            f"{FLAT}, {TAIL}"))
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or BACKDROPS:

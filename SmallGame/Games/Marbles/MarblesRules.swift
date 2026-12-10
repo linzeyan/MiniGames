@@ -1,0 +1,385 @@
+import Foundation
+
+/// Marble Pyramid's rules: seven strings of glass marbles, every bond at 60°,
+/// fill a flat tray of 35 dimples or stack into a five-layer pyramid of 35.
+///
+/// Both boards live in one integer lattice. A point is four coordinates;
+/// neighbors differ by +1 in one coordinate and −1 in another. The flat tray
+/// uses the first three (summing to 0, the triangular lattice), the pyramid
+/// all four (each ≥ 0, summing to 4: a tetrahedron of balls, face-centered
+/// cubic packing). Turning and flipping a piece is permuting and negating
+/// coordinates.
+nonisolated enum MarblesRules {
+    enum Mode: String, CaseIterable, Codable, Sendable {
+        case flat, pyramid
+
+        var dimensions: Int { self == .flat ? 3 : 4 }
+    }
+
+    struct Point: Hashable, Comparable, Sendable {
+        var c0: Int, c1: Int, c2: Int, c3: Int
+
+        /// In the pyramid `c3` is the layer, 0 on the floor.
+        init(_ c0: Int, _ c1: Int, _ c2: Int, _ c3: Int = 0) {
+            self.c0 = c0
+            self.c1 = c1
+            self.c2 = c2
+            self.c3 = c3
+        }
+
+        /// A point of the flat tray's axial grid: `x` along a row, `y` up the rows.
+        static func axial(_ x: Int, _ y: Int) -> Point { Point(x, y, -x - y) }
+
+        subscript(_ axis: Int) -> Int {
+            switch axis {
+            case 0: c0
+            case 1: c1
+            case 2: c2
+            default: c3
+            }
+        }
+
+        static func + (lhs: Point, rhs: Point) -> Point {
+            Point(lhs.c0 + rhs.c0, lhs.c1 + rhs.c1, lhs.c2 + rhs.c2, lhs.c3 + rhs.c3)
+        }
+
+        static func - (lhs: Point, rhs: Point) -> Point {
+            Point(lhs.c0 - rhs.c0, lhs.c1 - rhs.c1, lhs.c2 - rhs.c2, lhs.c3 - rhs.c3)
+        }
+
+        static func < (lhs: Point, rhs: Point) -> Bool {
+            (lhs.c0, lhs.c1, lhs.c2, lhs.c3) < (rhs.c0, rhs.c1, rhs.c2, rhs.c3)
+        }
+
+        func isNeighbor(of other: Point) -> Bool {
+            let delta = [c0 - other.c0, c1 - other.c1, c2 - other.c2, c3 - other.c3]
+            return delta.filter { $0 == 1 }.count == 1 && delta.filter { $0 == -1 }.count == 1
+                && delta.filter { $0 == 0 }.count == 2
+        }
+    }
+
+    /// A piece's balls as axial offsets on the flat grid.
+    typealias Shape = [Point]
+
+    struct Board: Sendable {
+        let mode: Mode
+        let cells: [Point]
+        let index: [Point: Int]
+
+        init(mode: Mode, cells: [Point]) {
+            self.mode = mode
+            self.cells = cells
+            index = Dictionary(uniqueKeysWithValues: cells.enumerated().map { ($1, $0) })
+        }
+
+        var count: Int { cells.count }
+    }
+
+    static let rows = 7
+    static let columns = 5
+    static let layers = 5
+
+    /// Seven rows of five, every other row nudged half a ball right: a
+    /// rectangle of dimples on the triangular grid.
+    static let flatBoard = Board(mode: .flat, cells: (0..<rows).flatMap { y in
+        (0..<columns).map { column in Point.axial(column - y / 2, y) }
+    })
+
+    /// Bottom layer first (layer 0 is the floor, 4 the apex ball).
+    static let pyramidBoard = Board(mode: .pyramid, cells: (0..<layers).flatMap { layer in
+        let side = layers - 1 - layer
+        return (0...side).flatMap { c0 in (0...(side - c0)).map { c1 in Point(c0, c1, side - c0 - c1, layer) } }
+    })
+
+    static func board(_ mode: Mode) -> Board { mode == .flat ? flatBoard : pyramidBoard }
+
+    // MARK: - Pieces
+
+    /// The set, picked by `tools/marbles_search.swift` (hill climbing over
+    /// every 4–6-ball piece): the flat tray has 1068 fillings and the pyramid
+    /// 4632. Six pieces have no symmetry at all, one has a single mirror.
+    /// Written out here so levels never shift.
+    static let shapes: [Shape] = [
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, 0)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1)],
+        [.axial(0, 0), .axial(0, 1), .axial(1, -2), .axial(1, -1), .axial(2, -2)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1), .axial(1, 0)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, 0), .axial(1, 1)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(0, 3), .axial(1, 0), .axial(1, 1)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1), .axial(1, 0), .axial(2, -1)]
+    ]
+
+    static var pieceCount: Int { shapes.count }
+
+    /// Sorted, shifted so its smallest point is the origin: equal shapes
+    /// compare equal however they were turned.
+    static func normalized(_ shape: Shape) -> Shape {
+        let sorted = shape.sorted()
+        guard let origin = sorted.first else { return [] }
+        return sorted.map { $0 - origin }
+    }
+
+    /// Every distinct way to turn and flip `shape` in `mode`'s lattice, the
+    /// shape's own (normalized) first. The flat tray has 12 at most; in the
+    /// pyramid a flat piece can lie in any of four plane directions.
+    static func orientations(of shape: Shape, in mode: Mode) -> [Shape] {
+        var seen = Set<Shape>()
+        var result: [Shape] = []
+        for order in permutations(Array(0..<mode.dimensions)) {
+            for sign in [1, -1] {
+                let turned = normalized(shape.map { point in
+                    let axes = order.map { sign * point[$0] } + [0, 0, 0]
+                    return Point(axes[0], axes[1], axes[2], axes[3])
+                })
+                if seen.insert(turned).inserted { result.append(turned) }
+            }
+        }
+        return result
+    }
+
+    /// A flat shape turned 60° clockwise as seen on screen, balls in the same order.
+    static func turned(_ shape: Shape) -> Shape {
+        shape.map { Point(-$0.c2, -$0.c0, -$0.c1, 0) }
+    }
+
+    /// A flat shape flipped over, balls in the same order.
+    static func flipped(_ shape: Shape) -> Shape {
+        shape.map { Point($0.c1, $0.c0, $0.c2, 0) }
+    }
+
+    /// The flat cells `shape` covers with its ball `held` on `cell`, or nil
+    /// when a ball would leave the tray.
+    static func cells(of shape: Shape, holding held: Int, on cell: Int) -> [Int]? {
+        guard shape.indices.contains(held), flatBoard.cells.indices.contains(cell) else { return nil }
+        let shift = flatBoard.cells[cell] - shape[held]
+        var cells: [Int] = []
+        for point in shape {
+            guard let index = flatBoard.index[point + shift] else { return nil }
+            cells.append(index)
+        }
+        return cells
+    }
+
+    private static func permutations(_ items: [Int]) -> [[Int]] {
+        guard items.count > 1 else { return [items] }
+        return items.indices.flatMap { index in
+            var rest = items
+            let head = rest.remove(at: index)
+            return permutations(rest).map { [head] + $0 }
+        }
+    }
+
+    /// Every way `shape` sits on `board`, as sorted cell indices.
+    static func placements(of shape: Shape, on board: Board) -> [[Int]] {
+        orientations(of: shape, in: board.mode).flatMap { turned in
+            board.cells.compactMap { anchor -> [Int]? in
+                var cells: [Int] = []
+                for offset in turned {
+                    guard let cell = board.index[anchor + offset] else { return nil }
+                    cells.append(cell)
+                }
+                return cells.sorted()
+            }
+        }
+    }
+
+    private static let flatPlacements = shapes.map { placements(of: $0, on: flatBoard) }
+    private static let pyramidPlacements = shapes.map { placements(of: $0, on: pyramidBoard) }
+
+    /// Piece `piece`'s placements on `mode`'s board, computed once.
+    static func placements(_ piece: Int, in mode: Mode) -> [[Int]] {
+        mode == .flat ? flatPlacements[piece] : pyramidPlacements[piece]
+    }
+
+    // MARK: - Filling
+
+    /// One way to finish a board: piece → cells.
+    typealias Filling = [Int: [Int]]
+
+    /// How far a search goes: counting stops at `limit`, the first `keep`
+    /// fillings come back.
+    struct Counting: Sendable {
+        var limit: Int
+        var keep: Int
+
+        static let first = Counting(limit: 1, keep: 1)
+    }
+
+    /// Fills the `free` cells of `board` with each piece of `pieces` (piece →
+    /// its placements) exactly once. With `rng`, rows are shuffled first, so
+    /// the first filling found is a random one.
+    static func fill(_ board: Board, free: [Bool], pieces: [Int: [[Int]]], counting: Counting,
+                     using rng: inout SeededRandom?) -> (count: Int, fillings: [Filling]) {
+        var column = [Int](repeating: -1, count: board.count)
+        var columns = 0
+        for cell in 0..<board.count where free[cell] {
+            column[cell] = columns
+            columns += 1
+        }
+        let freeCount = columns
+        let order = pieces.keys.sorted()
+        let needed = order.reduce(0) { $0 + (pieces[$1]?.first?.count ?? 0) }
+        guard needed == freeCount else { return (0, []) }
+        var rows: [(piece: Int, cells: [Int])] = []
+        for piece in order {
+            for cells in pieces[piece] ?? [] where cells.allSatisfy({ free[$0] }) {
+                rows.append((piece, cells))
+            }
+        }
+        if var generator = rng {
+            shuffle(&rows, using: &generator)
+            rng = generator
+        }
+        let pieceColumn = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, freeCount + $0) })
+        var cover = ExactCover(columns: freeCount + order.count,
+                               rows: rows.map { row in row.cells.map { column[$0] } + [pieceColumn[row.piece] ?? 0] })
+        let found = cover.solve(limit: counting.limit, keep: counting.keep)
+        let fillings = found.solutions.map { solution in
+            Dictionary(uniqueKeysWithValues: solution.map { (rows[$0].piece, rows[$0].cells) })
+        }
+        return (found.count, fillings)
+    }
+
+    /// `fill` with the built-in pieces on `mode`'s board.
+    static func fill(_ mode: Mode, free: [Bool], pieces: [Int], counting: Counting,
+                     using rng: inout SeededRandom?) -> (count: Int, fillings: [Filling]) {
+        let table = Dictionary(uniqueKeysWithValues: pieces.map { ($0, placements($0, in: mode)) })
+        return fill(board(mode), free: free, pieces: table, counting: counting, using: &rng)
+    }
+
+    /// Fisher–Yates with our own generator: the standard library's shuffle
+    /// may change between Swift versions, and every level would change with it.
+    static func shuffle<Element>(_ items: inout [Element], using rng: inout SeededRandom) {
+        guard items.count > 1 else { return }
+        for index in stride(from: items.count - 1, to: 0, by: -1) {
+            let other = Int(rng.next() % UInt64(index + 1))
+            items.swapAt(index, other)
+        }
+    }
+}
+
+/// Knuth's Algorithm X on dancing links: which rows cover every column
+/// exactly once. Columns are numbered from 0; node 0 is the root and
+/// column `k`'s header is node `k + 1`.
+nonisolated struct ExactCover {
+    private var left: [Int] = []
+    private var right: [Int] = []
+    private var up: [Int] = []
+    private var down: [Int] = []
+    private var header: [Int] = []
+    private var rowOf: [Int] = []
+    private var size: [Int]
+
+    init(columns: Int, rows: [[Int]]) {
+        let headers = columns + 1
+        size = [Int](repeating: 0, count: headers)
+        for node in 0..<headers {
+            left.append((node + headers - 1) % headers)
+            right.append((node + 1) % headers)
+            up.append(node)
+            down.append(node)
+            header.append(node)
+            rowOf.append(-1)
+        }
+        for (row, cols) in rows.enumerated() {
+            var first = -1
+            for col in cols {
+                let node = up.count
+                let top = col + 1
+                header.append(top)
+                rowOf.append(row)
+                up.append(up[top])
+                down.append(top)
+                down[up[top]] = node
+                up[top] = node
+                size[top] += 1
+                if first < 0 {
+                    first = node
+                    left.append(node)
+                    right.append(node)
+                } else {
+                    left.append(left[first])
+                    right.append(first)
+                    right[left[first]] = node
+                    left[first] = node
+                }
+            }
+        }
+    }
+
+    /// Counts exact covers up to `limit`, keeping the first `keep` (as row numbers).
+    mutating func solve(limit: Int, keep: Int) -> (count: Int, solutions: [[Int]]) {
+        var partial: [Int] = []
+        var count = 0
+        var kept: [[Int]] = []
+        search(&partial, &count, &kept, limit: limit, keep: keep)
+        return (count, kept)
+    }
+
+    private mutating func search(_ partial: inout [Int], _ count: inout Int, _ kept: inout [[Int]],
+                                 limit: Int, keep: Int) {
+        if right[0] == 0 {
+            count += 1
+            if kept.count < keep { kept.append(partial.map { rowOf[$0] }) }
+            return
+        }
+        var best = right[0]
+        var col = right[best]
+        while col != 0 {
+            if size[col] < size[best] { best = col }
+            col = right[col]
+        }
+        guard size[best] > 0 else { return }
+        cover(best)
+        var row = down[best]
+        while row != best, count < limit {
+            partial.append(row)
+            var node = right[row]
+            while node != row {
+                cover(header[node])
+                node = right[node]
+            }
+            search(&partial, &count, &kept, limit: limit, keep: keep)
+            node = left[row]
+            while node != row {
+                uncover(header[node])
+                node = left[node]
+            }
+            partial.removeLast()
+            row = down[row]
+        }
+        uncover(best)
+    }
+
+    private mutating func cover(_ col: Int) {
+        right[left[col]] = right[col]
+        left[right[col]] = left[col]
+        var row = down[col]
+        while row != col {
+            var node = right[row]
+            while node != row {
+                down[up[node]] = down[node]
+                up[down[node]] = up[node]
+                size[header[node]] -= 1
+                node = right[node]
+            }
+            row = down[row]
+        }
+    }
+
+    private mutating func uncover(_ col: Int) {
+        var row = up[col]
+        while row != col {
+            var node = left[row]
+            while node != row {
+                size[header[node]] += 1
+                down[up[node]] = node
+                up[down[node]] = node
+                node = left[node]
+            }
+            row = up[row]
+        }
+        right[left[col]] = col
+        left[right[col]] = col
+    }
+}

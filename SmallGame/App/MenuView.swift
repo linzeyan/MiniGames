@@ -153,6 +153,8 @@ struct MenuView: View {
             case .alley: AlleyScene(size: size, level: UserDefaults.standard.integer(forKey: "alley.level"))
             // Reads the wall and the boards on the easel from its own save.
             case .gallery: GalleryScene(size: size)
+            // Two lines of levels, flat and pyramid; it reads both from its own save.
+            case .marbles: MarblesScene(size: size)
             }
         }
     }
@@ -273,6 +275,7 @@ extension GameID {
         case .paddy: "paddy_icon"
         case .alley: "alley_cat_a"
         case .gallery: "gallery_icon"
+        case .marbles: "marbles_icon"
         }
     }
 
@@ -308,6 +311,7 @@ extension GameID {
         case .paddy: "bg_paddy_plain.jpg"
         case .alley: "bg_alley.jpg"
         case .gallery: "bg_gallery.jpg"
+        case .marbles: "bg_marbles.jpg"
         }
     }
 
@@ -343,6 +347,7 @@ extension GameID {
         case .paddy: [Color(red: 0.62, green: 0.6, blue: 0.22), Color(red: 0.24, green: 0.36, blue: 0.14)]
         case .alley: [Color(red: 0.64, green: 0.29, blue: 0.19), Color(red: 0.12, green: 0.1, blue: 0.17)]
         case .gallery: [Color(red: 0.79, green: 0.64, blue: 0.31), Color(red: 0.07, green: 0.18, blue: 0.13)]
+        case .marbles: [Color(red: 0.2, green: 0.55, blue: 0.72), Color(red: 0.3, green: 0.17, blue: 0.1)]
         }
     }
 
@@ -355,10 +360,11 @@ extension GameID {
     /// Island Tycoon, cycles cleared; for Capsule Pals, the forms in its
     /// book; for After-School Quest, the highest stage reached; for Paddy
     /// Patrol, the highest wave reached on any map; for Masterpiece Jigsaw,
-    /// the paintings hung.
+    /// the paintings hung; for Marble Pyramid, levels
+    /// cleared on the flat tray and the pyramid together.
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
-        case .lab, .words, .idioms, .sudoku, .prism: "menu.cleared \(best)"
+        case .lab, .words, .idioms, .sudoku, .prism, .marbles: "menu.cleared \(best)"
         case .boxes, .gomoku: "menu.wins \(best)"
         case .camp: "menu.camp_level \(best)"
         case .flood: "menu.floor \(best)"
