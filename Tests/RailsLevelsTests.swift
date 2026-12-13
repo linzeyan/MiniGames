@@ -128,6 +128,34 @@ struct RailsLevelsTests {
         #expect(!removed, "nothing to take back there")
     }
 
+    /// Taking every hint from an empty board always ends in a clear ride,
+    /// so the light bulb can never lead a stuck player astray.
+    @Test func hintsFinishTheLevel() {
+        for number in [1, 12, 33, 61, 150, 260, 420] {
+            var session = Rules.Session(level: Rules.level(number))
+            var steps = 0
+            while let hint = session.hint, steps < 20 {
+                guard case .place(let piece) = hint else { break }
+                session.place(piece)
+                steps += 1
+            }
+            #expect(session.hint == nil, "level \(number)")
+            #expect(session.run.outcome == .cleared, "level \(number)")
+        }
+    }
+
+    /// A block set the wrong way in a hole's cell is the first thing to fix.
+    @Test func hintTakesBackAWrongBlock() throws {
+        let level = Rules.level(5)
+        var session = Rules.Session(level: level)
+        let hole = try #require(level.loop.first { level.holes.contains($0) })
+        let wrong = try #require(session.options(hole.kind, at: hole.cell).first { $0 != hole })
+        session.place(wrong)
+        #expect(session.hint == .remove(hole.cell))
+        session.remove(at: hole.cell)
+        #expect(session.hint == .place(hole))
+    }
+
     /// Later levels add decoys to the tray.
     @Test func decoysArriveLater() {
         #expect((150...400).contains { Rules.level($0).tray.count > Rules.level($0).holes.count })

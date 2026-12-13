@@ -326,6 +326,26 @@ extension RailsRules {
             placed = [:]
         }
 
+        enum Hint: Equatable {
+            case place(Piece)
+            case remove(Cell)
+        }
+
+        /// The next missing block of the level's own track, in ride order;
+        /// or, when a block the player set is in its way, that block.
+        var hint: Hint? {
+            guard let next = level.loop.first(where: { level.holes.contains($0) && placed[$0.cell] != $0 }) else {
+                return nil
+            }
+            if fits(next) { return .place(next) }
+            if placed[next.cell] != nil { return .remove(next.cell) }
+            let stray = placed.values.filter { !level.holes.contains($0) }
+            let blocking = stray.first {
+                $0.kind == next.kind || $0.open.contains(next.cell) || next.open.contains($0.cell)
+            }
+            return (blocking ?? stray.first).map { .remove($0.cell) }
+        }
+
         /// The car's ride over the track as it stands.
         var run: Run {
             RailsRules.run(pieces, from: level.start, stations: level.stations.map(\.cell))

@@ -23,6 +23,7 @@ extension RailsScene {
             return
         }
         if let boardNode, point.y > trayRect.maxY + T.barHeight / 2 + 22 {
+            aimView = nil
             isOrbiting = true
             boardNode.board.touchesBegan(touches) { $0.location(in: boardNode) }
         }
@@ -30,7 +31,8 @@ extension RailsScene {
 
     private func pressButton(at point: CGPoint) -> Bool {
         let actions: [(SKNode, CGFloat, () -> Void)] = [(undoButton, T.buttonReach, undo),
-                                                        (restartButton, T.buttonReach, restartLevel)]
+                                                        (restartButton, T.buttonReach, restartLevel),
+                                                        (hintButton, T.buttonReach, showHint)]
         for (button, reach, action) in actions
         where hypot(point.x - button.position.x, point.y - button.position.y) < reach {
             press(button)
@@ -96,6 +98,7 @@ extension RailsScene {
     /// spot shows the ways it joins the track there.
     private func tapBoard(_ cell: Rules.Cell?) {
         guard let cell else { return clearPreview() }
+        aimView = nil
         if session.placed[cell] != nil { return takeBack(cell) }
         let left = session.tray
         if selected == nil, left.count == 1 { selected = left.keys.first }

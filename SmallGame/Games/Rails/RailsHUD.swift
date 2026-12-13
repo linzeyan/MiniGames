@@ -171,13 +171,13 @@ enum RailsHUD {
     }
 
     /// A round HUD button showing an SF Symbol.
-    static func button(_ symbol: String) -> SKShapeNode {
-        let disc = SKShapeNode(circleOfRadius: 26)
+    static func button(_ symbol: String, radius: CGFloat = 26) -> SKShapeNode {
+        let disc = SKShapeNode(circleOfRadius: radius)
         disc.fillColor = RailsStyle.ink.withAlphaComponent(0.7)
         disc.strokeColor = UIColor(white: 1, alpha: 0.25)
         disc.lineWidth = 1
         disc.zPosition = 10
-        disc.addChild(symbolSprite(symbol, size: 20, color: .white))
+        disc.addChild(symbolSprite(symbol, size: radius * 0.77, color: .white))
         return disc
     }
 

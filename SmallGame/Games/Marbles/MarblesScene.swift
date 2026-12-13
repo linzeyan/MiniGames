@@ -158,9 +158,10 @@ final class MarblesScene: MiniGameScene {
         let top = size.height - T.boardTop
         switch mode {
         case .flat:
-            let room = CGSize(width: size.width, height: top - trayRect.maxY)
+            let bottom = trayRect.maxY + T.barHeight
+            let room = CGSize(width: size.width, height: top - bottom)
             let board = MarblesFlatBoard(room: room)
-            board.position = CGPoint(x: size.width / 2, y: trayRect.maxY + room.height / 2)
+            board.position = CGPoint(x: size.width / 2, y: bottom + room.height / 2)
             addChild(board)
             flatBoard = board
         case .pyramid:
@@ -357,10 +358,21 @@ extension MarblesScene {
         drawBar()
     }
 
-    /// Cancel, next and place under the pyramid while a move is shown.
+    /// Flat: turn and flip for the chosen tray piece. Pyramid: cancel, next
+    /// and place while a move is shown.
     func drawBar() {
         bar.removeAllChildren()
-        guard mode == .pyramid, !candidates.isEmpty else { return }
+        if mode == .flat {
+            let items = [(String(localized: "marbles.turn"), "turn"), (String(localized: "marbles.flip"), "flip")]
+            for (index, (text, name)) in items.enumerated() {
+                let tag = MarblesStyle.tag(text, width: 120, active: selected != nil)
+                tag.name = name
+                tag.position = CGPoint(x: size.width / 2 + (CGFloat(index) - 0.5) * 132, y: barY)
+                bar.addChild(tag)
+            }
+            return
+        }
+        guard !candidates.isEmpty else { return }
         let next = String(localized: "marbles.next \(choice + 1) \(candidates.count)")
         let items: [(text: String, width: CGFloat, name: String)] = [
             (String(localized: "marbles.cancel"), 84, "cancel"),
@@ -375,18 +387,5 @@ extension MarblesScene {
             bar.addChild(tag)
             x += width + 10
         }
-    }
-
-    /// Every placement of `piece` over `cell` that the pyramid has room
-    /// for, lowest first: the way a hand would set a piece down.
-    func placements(of piece: Int, covering cell: Int) -> [[Int]] {
-        let owner = session.owner
-        let height = Rules.pyramidBoard.cells.map(\.c3)
-        return Rules.placements(piece, in: .pyramid)
-            .filter { $0.contains(cell) && $0.allSatisfy { owner[$0] == nil } }
-            .sorted { first, second in
-                let low = (first.map { height[$0] }.reduce(0, +), second.map { height[$0] }.reduce(0, +))
-                return low.0 != low.1 ? low.0 < low.1 : first.lexicographicallyPrecedes(second)
-            }
     }
 }

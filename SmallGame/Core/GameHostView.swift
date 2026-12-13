@@ -147,7 +147,8 @@ struct GameHostView: View {
                     // "pause is broken".
                     Image(systemName: "pause.circle.fill")
                         .font(.title)
-                        .foregroundStyle(.white.opacity(0.7))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .black.opacity(0.4))
                         .frame(width: 56, height: 56)
                         .contentShape(Rectangle())
                 }

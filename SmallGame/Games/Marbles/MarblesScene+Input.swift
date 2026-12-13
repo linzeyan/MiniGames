@@ -54,8 +54,13 @@ extension MarblesScene {
 
     private func pressBar(at point: CGPoint) -> Bool {
         let hit = bar.children.first { $0.calculateAccumulatedFrame().insetBy(dx: -4, dy: -6).contains(point) }
-        guard let tag = hit, let selected else { return false }
+        guard let tag = hit else { return false }
         press(tag)
+        if tag.name == "turn" || tag.name == "flip" {
+            reshapeSelected(with: tag.name == "flip" ? Rules.flipped : Rules.turned)
+            return true
+        }
+        guard let selected else { return true }
         switch tag.name {
         case "cancel":
             clearPreview()
@@ -68,6 +73,19 @@ extension MarblesScene {
             if candidates.indices.contains(choice) { place(selected, on: candidates[choice]) }
         }
         return true
+    }
+
+    /// The bar's turn and flip act on the chosen tray piece.
+    private func reshapeSelected(with change: (Rules.Shape) -> Rules.Shape) {
+        guard let selected else {
+            addChild(MarblesStyle.banner(String(localized: "marbles.pick"), at: CGPoint(x: size.width / 2, y: barY),
+                                         duration: 1))
+            return
+        }
+        shapes[selected] = shapes[selected].map(change)
+        AudioManager.shared.play("sfx_marbles_turn")
+        flatBoard?.showGhost(nil)
+        refresh(animated: false)
     }
 
     /// A placed piece waits to see whether it's dragged, tapped or held; a
@@ -281,5 +299,18 @@ extension MarblesScene {
         choice = 0
         AudioManager.shared.play("sfx_marbles_turn")
         showChoice()
+    }
+
+    /// Every placement of `piece` over `cell` that the pyramid has room
+    /// for, lowest first: the way a hand would set a piece down.
+    func placements(of piece: Int, covering cell: Int) -> [[Int]] {
+        let owner = session.owner
+        let height = Rules.pyramidBoard.cells.map(\.c3)
+        return Rules.placements(piece, in: .pyramid)
+            .filter { $0.contains(cell) && $0.allSatisfy { owner[$0] == nil } }
+            .sorted { first, second in
+                let low = (first.map { height[$0] }.reduce(0, +), second.map { height[$0] }.reduce(0, +))
+                return low.0 != low.1 ? low.0 < low.1 : first.lexicographicallyPrecedes(second)
+            }
     }
 }

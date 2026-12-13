@@ -37,6 +37,8 @@ final class RailsScene: MiniGameScene {
     var isOrbiting = false
     var isClearing = false
     var spinLeft: Float = 0
+    /// Where a hint is turning the view to, until it gets there or a finger takes over.
+    var aimView: Board3D.View?
     var lastUpdate: TimeInterval = 0
     var passed: Set<Rules.Cell> = []
     var ride: Rules.Run?
@@ -45,6 +47,7 @@ final class RailsScene: MiniGameScene {
     let stationLabel = SKLabelNode(fontNamed: RailsHUD.font)
     let undoButton = RailsHUD.button("arrow.uturn.backward")
     let restartButton = RailsHUD.button("arrow.counterclockwise")
+    let hintButton = RailsHUD.button("lightbulb", radius: 22)
     let goButton = SKNode()
     let tray = SKNode()
     var ticketRects: [Rules.Kind: CGRect] = [:]
@@ -89,7 +92,8 @@ final class RailsScene: MiniGameScene {
         undoButton.position = CGPoint(x: size.width / 2 - T.buttonGap, y: T.buttonY)
         restartButton.position = CGPoint(x: size.width / 2 + T.buttonGap, y: T.buttonY)
         goButton.position = CGPoint(x: size.width / 2, y: T.buttonY)
-        [undoButton, restartButton, goButton].forEach(addChild)
+        hintButton.position = CGPoint(x: 282, y: size.height - T.hudY)
+        [undoButton, restartButton, goButton, hintButton].forEach(addChild)
         tray.zPosition = 4
         addChild(tray)
         bar.zPosition = 12
@@ -140,6 +144,7 @@ final class RailsScene: MiniGameScene {
         drawTray()
         undoButton.alpha = session.canUndo && !isRiding ? 1 : 0.35
         restartButton.alpha = session.canRestart && !isRiding ? 1 : 0.35
+        hintButton.alpha = isRiding ? 0.35 : 1
         goButton.removeAllChildren()
         goButton.addChild(RailsHUD.goButton(width: T.goSize.width, height: T.goSize.height, enabled: !isRiding))
         drawStations()
@@ -302,6 +307,14 @@ final class RailsScene: MiniGameScene {
             var view = board.view
             view.yaw += step
             board.setView(view)
+        } else if let target = aimView {
+            var view = board.view
+            let turn = remainder(target.yaw - view.yaw, 2 * .pi)
+            let rate = min(1, Float(elapsed) * 6)
+            view.yaw += turn * rate
+            view.pitch += (target.pitch - view.pitch) * rate
+            board.setView(view)
+            if abs(turn) < 0.01, abs(target.pitch - view.pitch) < 0.01 { aimView = nil }
         } else if isDemo, !isHeld {
             var view = board.view
             view.yaw += Float(elapsed) * T.demoOrbit

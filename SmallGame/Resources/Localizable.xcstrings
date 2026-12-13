@@ -3760,13 +3760,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• Fill the board with the strings of marbles in the tray to clear the level — any way counts\n• Strings with a gray rim are already set and stay put\n• Flat: drag a string onto the tray; tap it to turn 60°, hold it to flip; or tap one in the tray and then a dimple\n• Pyramid: tap a string in the tray, then an empty spot; Next shows other ways it fits, Place sets it down; tap a placed string to take it back\n• One finger turns the view, two fingers zoom\n• Stuck? The light bulb shows a hint, free of charge; or undo or restart\n• Flat and Pyramid each have their own levels; switch at the top"
+            "value" : "• Fill the board with the strings of marbles in the tray to clear the level — any way counts\n• Strings with a gray rim are already set and stay put\n• Flat: tap a string in the tray, set it with Turn 60° and Flip, then drag it onto the board or tap a dimple; on the board, tap a string to turn it, hold to flip\n• Pyramid: tap a string in the tray, then an empty spot; Next shows other ways it fits, Place sets it down; tap a placed string to take it back\n• One finger turns the view, two fingers zoom\n• Stuck? The light bulb shows a hint, free of charge; or undo or restart\n• Flat and Pyramid each have their own levels; switch at the top"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 用托盤裡的彈珠串把盤面填滿就過關，怎麼填都算\n• 灰框的彈珠串已經放好，不能動\n• 平面：把彈珠串拖到木盤上；點一下轉 60°，按住翻面；也可以先點托盤裡的再點空位\n• 金字塔：先點托盤裡的彈珠串，再點一個空位，按「換一個」看其他擺法，按「放下」確定；點已放的彈珠串拿回來\n• 單指轉視角、雙指縮放\n• 卡住了？按燈泡看提示，不扣分；也可以復原或重來\n• 平面和金字塔各有自己的關卡，右上角切換"
+            "value" : "• 用托盤裡的彈珠串把盤面填滿就過關，怎麼填都算\n• 灰框的彈珠串已經放好，不能動\n• 平面：點托盤裡的彈珠串選起來，用「轉 60°」「翻面」調方向，再拖到木盤上或點空位；盤上的點一下轉 60°、按住翻面\n• 金字塔：先點托盤裡的彈珠串，再點一個空位，按「換一個」看其他擺法，按「放下」確定；點已放的彈珠串拿回來\n• 單指轉視角、雙指縮放\n• 卡住了？按燈泡看提示，不扣分；也可以復原或重來\n• 平面和金字塔各有自己的關卡，右上角切換"
           }
         }
       }
@@ -3872,13 +3872,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some track blocks are missing from the coaster. Pick a block from the tickets below, tap a glowing spot, then tap Next until it joins the track and tap Place. When the gaps are filled, tap Go: the car must pass every station and roll back to the platform. Drag with one finger to turn the view, pinch to zoom, tap a block you placed to take it back."
+            "value" : "Some track blocks are missing from the coaster. Pick a block from the tickets below, tap a glowing spot, then tap Next until it joins the track and tap Place. When the gaps are filled, tap Go: the car must pass every station and roll back to the platform. Drag with one finger to turn the view, pinch to zoom, tap a block you placed to take it back. Stuck? The light bulb turns the view to the next gap and shows the block in place."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "雲霄飛車的軌道少了幾塊。從下方的票卡選一塊軌道，點發亮的空位，按「換一個」轉到接得上的方向，再按「放下」。缺口補好後按「發車」：車子要經過每一站、繞回月台才算過關。單指拖曳轉視角、雙指縮放，點自己放的軌道可以拿回來。"
+            "value" : "雲霄飛車的軌道少了幾塊。從下方的票卡選一塊軌道，點發亮的空位，按「換一個」轉到接得上的方向，再按「放下」。缺口補好後按「發車」：車子要經過每一站、繞回月台才算過關。單指拖曳轉視角、雙指縮放，點自己放的軌道可以拿回來。卡住了？按燈泡，畫面會轉到下一個缺口並擺好給你看。"
           }
         }
       }
@@ -7021,6 +7021,22 @@
         }
       }
     },
+    "marbles.flip" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flip"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻面"
+          }
+        }
+      }
+    },
     "marbles.level %lld" : {
       "localizations" : {
         "en" : {
@@ -7145,6 +7161,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先拿掉這一串"
+          }
+        }
+      }
+    },
+    "marbles.turn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn 60°"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉 60°"
           }
         }
       }
@@ -15637,6 +15669,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "發車"
+          }
+        }
+      }
+    },
+    "rails.hint.go" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The track is whole — tap Go"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "軌道接好了，按「發車」"
+          }
+        }
+      }
+    },
+    "rails.hint.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take this block back first"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先把這塊拿回來"
           }
         }
       }

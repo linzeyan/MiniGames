@@ -210,9 +210,21 @@ enum RailsStyle {
             let previous = Int32((index - 1) * 8), current = Int32(index * 8)
             for face in 0..<4 {
                 let first = Int32(face * 2), second = Int32(face * 2 + 1)
-                indices += [previous + first, current + first, current + second,
-                            previous + first, current + second, previous + second]
+                indices += [previous + first, current + second, current + first,
+                            previous + first, previous + second, current + second]
             }
+        }
+        for (ring, outward) in [(0, -1.0), (samples.count - 1, 1.0)] {
+            let ahead = samples[min(ring + 1, samples.count - 1)].position
+            let behind = samples[max(ring - 1, 0)].position
+            let normal = simd_normalize(ahead - behind) * outward
+            let base = Int32(vertices.count)
+            for corner in [0, 1, 3, 5] {
+                vertices.append(vertices[ring * 8 + corner])
+                normals.append(SCNVector3(Float(normal.x), Float(normal.y), Float(normal.z)))
+            }
+            indices += outward > 0 ? [base, base + 1, base + 2, base, base + 2, base + 3]
+                : [base, base + 2, base + 1, base, base + 3, base + 2]
         }
         return (vertices, normals, indices)
     }
