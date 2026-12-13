@@ -89,6 +89,31 @@ struct RailsLevelsTests {
         }
     }
 
+    /// Four blocks tall, some early levels showed one fixed camera nothing but
+    /// the backs of blocks (level 5 none of its track): each level opens on a
+    /// side where at least 30% of its track faces the camera, not behind a block.
+    @Test func earlyLevelsOpenFacingTheirTrack() {
+        for number in 1...29 {
+            let level = Rules.level(number)
+            let view = RailsBoardNode(size: CGSize(width: 402, height: 520), level: level).board.view
+            let pitch = Double(view.pitch), yaw = Double(view.yaw)
+            let eye = SIMD3<Double>(cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw))
+            let solid = level.loop.flatMap(\.solid)
+            let track = Rules.run(level.loop, from: level.start, stations: []).steps.flatMap { Rules.path(of: $0) }
+            let seen = track.filter { sample in
+                let origin = sample.position + sample.normal * 0.06
+                return (sample.normal * eye).sum() > 0.05 && !solid.contains { cell in
+                    let low = (0..<3).map { (Double(cell[$0]) - 0.5 - origin[$0]) / eye[$0] }
+                    let high = (0..<3).map { (Double(cell[$0]) + 0.5 - origin[$0]) / eye[$0] }
+                    let near = (0..<3).map { min(low[$0], high[$0]) }.max() ?? 0
+                    let far = (0..<3).map { max(low[$0], high[$0]) }.min() ?? 0
+                    return max(near, 0.0001) <= far
+                }
+            }
+            #expect(Double(seen.count) >= 0.3 * Double(track.count), "level \(number): \(seen.count)/\(track.count)")
+        }
+    }
+
     /// The first 40 levels are gentle: at most three blocks to put back, no decoys.
     @Test func theFirstFortyAreGentle() {
         for number in 1...40 {

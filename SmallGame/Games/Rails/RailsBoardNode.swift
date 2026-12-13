@@ -42,6 +42,9 @@ final class RailsBoardNode: SKNode {
         }
         board = Board3D(size: viewport, cells: cells, cellRadius: 0.5)
         super.init()
+        var view = board.view
+        view.yaw = Self.openingYaw(level, around: view)
+        board.setView(view)
         addChild(board)
         board.world.addChildNode(RailsStyle.lawn(level.size))
         board.world.addChildNode(car)
@@ -56,6 +59,36 @@ final class RailsBoardNode: SKNode {
     @available(*, unavailable)
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    private static func openingYaw(_ level: Rules.Level, around view: Board3D.View) -> Float {
+        let solid = level.loop.flatMap(\.solid)
+        let track = Rules.run(level.loop, from: level.start, stations: []).steps.flatMap { Rules.path(of: $0) }
+        let yaws = (0..<4).map { view.yaw + Float($0) * .pi / 2 }
+        let seen = yaws.map { turn in
+            let pitch = Double(view.pitch), yaw = Double(turn)
+            let eye = SIMD3<Double>(cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw))
+            return track.filter { sample in
+                let origin = sample.position + sample.normal * 0.06
+                return (sample.normal * eye).sum() > 0.05 && !solid.contains { hits($0, from: origin, toward: eye) }
+            }.count
+        }
+        return yaws[seen.indices.max { seen[$0] < seen[$1] } ?? 0]
+    }
+
+    private static func hits(_ cell: Rules.Cell, from origin: SIMD3<Double>, toward direction: SIMD3<Double>) -> Bool {
+        var near = 0.0001, far = Double.infinity
+        for axis in 0..<3 {
+            let low = Double(cell[axis]) - 0.5 - origin[axis], high = Double(cell[axis]) + 0.5 - origin[axis]
+            guard direction[axis] != 0 else {
+                if low > 0 || high < 0 { return false }
+                continue
+            }
+            let first = low / direction[axis], second = high / direction[axis]
+            near = max(near, min(first, second))
+            far = min(far, max(first, second))
+        }
+        return near <= far
     }
 
     func index(_ cell: Rules.Cell) -> Int { cell.x + size.x * (cell.y + size.y * cell.z) }
