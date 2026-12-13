@@ -58,13 +58,12 @@ extension RailsRules {
         let level = max(1, level)
         let crossing = level >= firstCrossing && level.isMultiple(of: 3)
         let width = crossing ? 8 : 6 + Int(DifficultyCurve.value(at: level, from: 0, to: 2.99))
-        let height = level < 30 ? 3 : 4
         let shortest = Int(DifficultyCurve.value(at: level, from: 10, to: 20)) + (crossing ? 4 : 0)
         let removable: [Kind] = level < 20 ? [.straight, .curve] : level < 60 ? [.straight, .curve, .valley]
             : level < 120 ? [.straight, .curve, .valley, .crest] : Kind.allCases
         return Tuning(removed: min(8, max(1, Int(DifficultyCurve.value(at: level, from: 1.5, to: 8.99)))),
                       decoys: max(0, Int(DifficultyCurve.value(at: level, from: -0.6, to: 3.4))),
-                      size: Cell(width, height, crossing ? width : width - 1), length: shortest...(shortest + 8),
+                      size: Cell(width, 4, crossing ? width : width - 1), length: shortest...(shortest + 8),
                       removable: removable, side: level >= 10, inverted: level >= 30, crossing: crossing)
     }
 
@@ -72,12 +71,31 @@ extension RailsRules {
     static func level(_ number: Int) -> Level {
         let number = max(1, number)
         let tuning = tuning(level: number)
-        var rng = SeededRandom(seed: UInt64(number) &* 0x9E37_79B9_7F4A_7C15 ^ 0x2545_F491_4F6C_DD1D)
-        while true {
-            if let grown = grow(tuning, using: &rng) {
-                return carve(trimmed(grown.loop, start: grown.start), tuning: tuning, number: number, using: &rng)
+        var rng = seed(number)
+        var grown = coaster(tuning, using: &rng)
+        if number.isMultiple(of: 2) {
+            let neighbors = [number - 1, number + 1].map { neighbor in
+                var other = seed(neighbor)
+                return outline(coaster(Self.tuning(level: neighbor), using: &other).loop)
             }
+            for _ in 0..<8 where neighbors.contains(outline(grown.loop)) { grown = coaster(tuning, using: &rng) }
         }
+        return carve(trimmed(grown.loop, start: grown.start), tuning: tuning, number: number, using: &rng)
+    }
+
+    private static func seed(_ number: Int) -> SeededRandom {
+        SeededRandom(seed: UInt64(number) &* 0x9E37_79B9_7F4A_7C15 ^ 0x2545_F491_4F6C_DD1D)
+    }
+
+    private static func coaster(_ tuning: Tuning, using rng: inout SeededRandom) -> (loop: [Piece], start: JointSide) {
+        while true {
+            if let grown = grow(tuning, using: &rng) { return grown }
+        }
+    }
+
+    private static func outline(_ loop: [Piece]) -> [[Int]] {
+        loop.filter { $0.kind != .straight }.map { [$0.kind.rawValue] + Set($0.ends.map(\.normal.y)).sorted() }
+            .sorted { $0.lexicographicallyPrecedes($1) }
     }
 
     // MARK: - Growing a coaster
@@ -118,7 +136,8 @@ extension RailsRules {
         }
 
         func fits(_ piece: Piece) -> Bool {
-            guard piece.kind != .cross, used[piece.kind.rawValue] < box[piece.kind] ?? 0 else { return false }
+            guard piece.kind != .cross, used[piece.kind.rawValue] < box[piece.kind] ?? 0,
+                  tuning.inverted || !RailsRules.hangs(piece) else { return false }
             let shape = piece.shape
             for offset in shape.solid {
                 let cell = offset &+ piece.cell

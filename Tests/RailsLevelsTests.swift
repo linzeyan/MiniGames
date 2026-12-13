@@ -71,7 +71,20 @@ struct RailsLevelsTests {
         for number in [1, 2, 40, 41, 54, 250] {
             #expect(Rules.level(number) == Rules.level(number))
         }
-        #expect(Rules.level(7) != Rules.level(8))
+    }
+
+    /// Levels 6, 7 and 8 were once one coaster give or take a straight. Two
+    /// coasters look alike when their blocks bar the straights match by kind
+    /// and by the ways their track faces, wherever they sit: never two in a row.
+    @Test func neighboringLevelsNeverLookAlike() {
+        let outlines = (1...61).map { number in
+            Rules.level(number).loop.filter { $0.kind != .straight }
+                .map { [$0.kind.rawValue] + Set($0.ends.map(\.normal.y)).sorted() }
+                .sorted { $0.lexicographicallyPrecedes($1) }
+        }
+        for number in 1...60 {
+            #expect(outlines[number - 1] != outlines[number], "levels \(number) and \(number + 1)")
+        }
     }
 
     /// The first 40 levels are gentle: at most three blocks to put back, no decoys.
@@ -104,14 +117,14 @@ struct RailsLevelsTests {
     }
 
     /// Every coaster climbs and drops; later ones also run along a side
-    /// face and hang upside down.
+    /// face, and from level 30 on, never before, hang upside down.
     @Test(arguments: sampled)
     func coastersClimbRunSidewaysAndHangUpsideDown(number: Int) {
         let level = Rules.level(number)
         let kinds = Set(level.loop.map(\.kind))
         #expect(kinds.contains(.valley) && kinds.contains(.crest))
         if number >= 10 { #expect(level.loop.contains(where: Rules.ridesSideways)) }
-        if number >= 30 { #expect(level.loop.contains { $0.ends.contains { $0.normal == Cell(0, -1, 0) } }) }
+        #expect(level.loop.contains { $0.ends.contains { $0.normal == Cell(0, -1, 0) } } == (number >= 30))
     }
 
     // MARK: - Session
