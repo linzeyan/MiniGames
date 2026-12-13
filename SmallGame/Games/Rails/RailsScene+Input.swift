@@ -60,7 +60,7 @@ extension RailsScene {
         switch tag.name {
         case "cancel":
             clearPreview()
-        case "next":
+        case "turn":
             guard candidates.count > 1 else { return true }
             choice = (choice + 1) % candidates.count
             AudioManager.shared.play("sfx_rails_turn")
@@ -84,7 +84,8 @@ extension RailsScene {
             isOrbiting = false
         }
         guard let tap, !isRiding else { return }
-        let choices = Set((session.spots.map(boardNode.index)) + session.placed.keys.map(boardNode.index))
+        let taken = session.placed.values.flatMap(\.solid)
+        let choices = Set(session.spots.map(boardNode.index) + taken.map(boardNode.index))
         tapBoard(boardNode.board.cell(at: tap, among: choices).map(boardNode.cell))
     }
 
@@ -99,7 +100,7 @@ extension RailsScene {
     private func tapBoard(_ cell: Rules.Cell?) {
         guard let cell else { return clearPreview() }
         aimView = nil
-        if session.placed[cell] != nil { return takeBack(cell) }
+        if session.placedPiece(at: cell) != nil { return takeBack(cell) }
         let left = session.tray
         if selected == nil, left.count == 1 { selected = left.keys.first }
         guard let selected else {

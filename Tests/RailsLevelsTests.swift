@@ -8,21 +8,29 @@ struct RailsLevelsTests {
 
     nonisolated private static let sampled = Array(1...60) + Array(stride(from: 64, through: 500, by: 8)) + [700, 1000]
 
-    /// The coaster as generated is a real one: blocks inside the grid, one
-    /// per cell, none sitting where another's car needs room, and the car
-    /// rides it round once past every station.
+    /// The coaster as generated is a real one: blocks inside the grid, no two
+    /// sharing a cell, none filling a cell another's car needs, no more of a
+    /// kind, decoys included, than one box holds; the car rides it round past every station,
+    /// every block once (the cross twice).
     @Test(arguments: sampled)
     func theWholeCoasterIsARealLoop(number: Int) {
         let level = Rules.level(number)
-        let cells = level.loop.map(\.cell)
-        #expect(Set(cells).count == cells.count, "one block per cell")
-        #expect(cells.allSatisfy(level.contains))
+        let solid = level.loop.flatMap(\.solid)
+        #expect(Set(solid).count == solid.count, "no two blocks share a cell")
+        #expect(solid.allSatisfy(level.contains))
         let open = Set(level.loop.flatMap(\.open))
-        #expect(open.isDisjoint(with: cells), "nothing blocks the car")
+        #expect(open.isDisjoint(with: solid), "nothing fills a cell a car needs")
         #expect(open.allSatisfy { $0.y >= 0 }, "no track rides into the ground")
+        for kind in Rules.Kind.allCases {
+            let decoys = level.tray.filter { $0 == kind }.count - level.holes.filter { $0.kind == kind }.count
+            #expect(level.loop.filter { $0.kind == kind }.count + decoys <= Rules.box[kind] ?? 0, "one box of \(kind)")
+        }
         let run = Rules.run(level.loop, from: level.start, stations: level.stations.map(\.cell))
         #expect(run.outcome == .cleared)
-        #expect(run.steps.map(\.piece) == level.loop)
+        var seen = Set<Rules.Piece>()
+        #expect(run.steps.map(\.piece).filter { seen.insert($0).inserted } == level.loop, "the loop in ride order")
+        let crosses = level.loop.filter { $0.kind == .cross }.count
+        #expect(run.steps.count == level.loop.count + crosses, "every block once, the cross twice")
         #expect(Set(level.stations.map(\.cell)).isSubset(of: Set(level.loop.map(\.cell))))
         #expect(level.stations.first?.kind == .platform && level.stations.first?.cell == level.loop.first?.cell)
     }
@@ -36,8 +44,9 @@ struct RailsLevelsTests {
         #expect(session.run.outcome == .derailed)
         #expect(!level.holes.contains { hole in level.stations.contains { $0.cell == hole.cell } })
         for hole in level.loop where level.holes.contains(hole) {
-            #expect(session.spots.contains(hole.cell), "the hole is offered as a spot")
-            #expect(session.options(hole.kind, at: hole.cell).contains(hole), "the hole's block is one of the ways")
+            let spot = session.spot(for: hole)
+            #expect(session.spots.contains(spot), "the hole is offered as a spot")
+            #expect(session.options(hole.kind, at: spot).contains(hole), "the hole's block is one of the ways")
             let placed = session.place(hole)
             #expect(placed)
         }
@@ -46,8 +55,20 @@ struct RailsLevelsTests {
         #expect(left == level.tray.count - level.holes.count, "only decoys are left")
     }
 
+    /// From level 50 every third coaster crosses itself once, on a cross the
+    /// car rides both ways across; no other coaster has a cross.
+    @Test(arguments: [50, 51, 52, 53, 54, 57, 60, 100, 120, 150, 300, 501, 927, 999])
+    func crossingCoastersRideTheCrossBothWays(number: Int) {
+        let level = Rules.level(number)
+        let crosses = level.loop.filter { $0.kind == .cross }
+        #expect(crosses.count == (number >= Rules.firstCrossing && number.isMultiple(of: 3) ? 1 : 0))
+        guard let cross = crosses.first else { return }
+        let run = Rules.run(level.loop, from: level.start, stations: [])
+        #expect(Set(run.steps.filter { $0.piece == cross }.map { $0.entry / 2 }) == [0, 1])
+    }
+
     @Test func theSameNumberIsTheSameLevel() {
-        for number in [1, 2, 40, 41, 250] {
+        for number in [1, 2, 40, 41, 54, 250] {
             #expect(Rules.level(number) == Rules.level(number))
         }
         #expect(Rules.level(7) != Rules.level(8))
@@ -62,14 +83,20 @@ struct RailsLevelsTests {
         }
     }
 
-    /// Harder means more blocks out and more decoys, never fewer.
+    /// Harder means more blocks out, more decoys and more kinds that can be
+    /// out, never fewer; rooms and loops only grow, a crossing level's room
+    /// being square and at least as wide as the plain levels around it.
     @Test func difficultyOnlyClimbs() {
         var last = Rules.tuning(level: 1)
+        var plain = last
         for number in 2...500 {
             let tuning = Rules.tuning(level: number)
-            #expect(tuning.removed >= last.removed && tuning.decoys >= last.decoys)
-            #expect(tuning.size.x >= last.size.x && tuning.size.y >= last.size.y)
-            #expect(tuning.removable.count >= last.removable.count)
+            #expect(tuning.removed >= last.removed && tuning.decoys >= last.decoys, "level \(number)")
+            #expect(tuning.removable.count >= last.removable.count, "level \(number)")
+            #expect(tuning.crossing == (number >= Rules.firstCrossing && number.isMultiple(of: 3)))
+            #expect(tuning.size.x >= plain.size.x && tuning.size.y >= plain.size.y, "level \(number)")
+            #expect(tuning.length.lowerBound >= plain.length.lowerBound, "level \(number)")
+            if !tuning.crossing { plain = tuning }
             last = tuning
         }
         #expect(Rules.tuning(level: 400).removed == 8)
@@ -84,9 +111,7 @@ struct RailsLevelsTests {
         let kinds = Set(level.loop.map(\.kind))
         #expect(kinds.contains(.valley) && kinds.contains(.crest))
         if number >= 10 { #expect(level.loop.contains(where: Rules.ridesSideways)) }
-        if number >= 30 {
-            #expect(level.loop.contains { $0.ends.contains { $0.normal == Cell(0, -1, 0) } })
-        }
+        if number >= 30 { #expect(level.loop.contains { $0.ends.contains { $0.normal == Cell(0, -1, 0) } }) }
     }
 
     // MARK: - Session
@@ -99,12 +124,38 @@ struct RailsLevelsTests {
         #expect(!session.fits(Rules.Piece(kind: hole.kind, pose: hole.pose, cell: fixed.cell)), "taken")
         #expect(!session.fits(Rules.Piece(kind: hole.kind, pose: 0, cell: Cell(-1, 0, 0))), "outside")
         let other = Rules.Kind.allCases.first { !level.tray.contains($0) }
-        if let other { #expect(session.options(other, at: hole.cell).isEmpty, "not in the tray") }
+        if let other { #expect(session.options(other, at: session.spot(for: hole)).isEmpty, "not in the tray") }
         let first = session.place(hole)
         let again = session.place(hole)
         #expect(first)
-        #expect(!again, "the cell is full now")
+        #expect(!again, "the cells are full now")
         #expect(session.isFixed(fixed.cell) && !session.isFixed(hole.cell))
+        #expect(hole.solid.allSatisfy { session.placedPiece(at: $0) == hole }, "any of its cells picks it")
+    }
+
+    /// One fixed straight on the ground: what may go round it.
+    @Test func placementKeepsEveryCarsRoom() throws {
+        func straight(_ open: Cell) throws -> Int {
+            try #require(Rules.poses[Rules.Kind.straight.rawValue].firstIndex { $0.open == [open] })
+        }
+        let flat = try straight(Rules.up), hanging = try straight(Rules.down), facingWest = try straight(Cell(-1, 0, 0))
+        let fixed = Rules.Piece(kind: .straight, pose: flat, cell: .zero)
+        let level = Rules.Level(number: 1, size: Cell(4, 3, 2), loop: [fixed], start: fixed.ends[0], stations: [],
+                                holes: [], tray: [.straight, .straight, .valley])
+        var session = Rules.Session(level: level)
+        let piece = { (kind: Rules.Kind, pose: Int, cell: Cell) in Rules.Piece(kind: kind, pose: pose, cell: cell) }
+        #expect(!session.fits(piece(.straight, flat, Cell(0, 1, 0))), "on the fixed block's track")
+        #expect(!session.fits(piece(.straight, facingWest, Cell(1, 0, 0))), "its car would hit the fixed block")
+        #expect(!session.fits(piece(.straight, hanging, Cell(2, 0, 0))), "its car would ride under the ground")
+        #expect(!session.fits(piece(.straight, flat, Cell(4, 0, 0))), "outside the grid")
+        #expect(!session.fits(piece(.valley, 0, Cell(0, 1, 0))), "on top of the fixed block")
+        #expect(!session.fits(piece(.crest, 0, Cell(2, 0, 0))), "not in the tray")
+        #expect(session.fits(piece(.straight, facingWest, Cell(2, 0, 0))))
+        #expect(session.fits(piece(.straight, hanging, Cell(2, 1, 0))))
+        #expect(session.fits(piece(.valley, 0, Cell(2, 1, 0))))
+        session.place(piece(.straight, flat, Cell(2, 0, 0)))
+        #expect(!session.fits(piece(.valley, 0, Cell(2, 1, 0))), "now it would cover that straight's track")
+        #expect(!session.fits(piece(.straight, hanging, Cell(2, 1, 0))), "and now it would sit on its track")
     }
 
     /// Undo steps back one move at a time; a restart can be undone too.
@@ -119,7 +170,7 @@ struct RailsLevelsTests {
         #expect(session.placed.isEmpty && session.canUndo)
         session.undo()
         #expect(session.placed.count == 2)
-        session.remove(at: first.cell)
+        session.remove(at: first.solid[first.solid.count - 1])
         #expect(session.placed.count == 1)
         session.undo()
         session.undo()
@@ -131,7 +182,7 @@ struct RailsLevelsTests {
     /// Taking every hint from an empty board always ends in a clear ride,
     /// so the light bulb can never lead a stuck player astray.
     @Test func hintsFinishTheLevel() {
-        for number in [1, 12, 33, 61, 150, 260, 420] {
+        for number in [1, 12, 33, 54, 61, 150, 260, 420] {
             var session = Rules.Session(level: Rules.level(number))
             var steps = 0
             while let hint = session.hint, steps < 20 {
@@ -144,15 +195,23 @@ struct RailsLevelsTests {
         }
     }
 
-    /// A block set the wrong way in a hole's cell is the first thing to fix.
-    @Test func hintTakesBackAWrongBlock() throws {
-        let level = Rules.level(5)
+    /// A block of the hole's kind set the wrong way, in the hole's cells, is
+    /// the first thing to fix.
+    @Test(arguments: [3, 5, 21, 30, 54, 150])
+    func hintTakesBackAWrongBlock(number: Int) throws {
+        let level = Rules.level(number)
         var session = Rules.Session(level: level)
         let hole = try #require(level.loop.first { level.holes.contains($0) })
-        let wrong = try #require(session.options(hole.kind, at: hole.cell).first { $0 != hole })
+        let shapes = Rules.poses[hole.kind.rawValue]
+        let overlapping = shapes.indices.flatMap { pose in
+            hole.solid.flatMap { cell in
+                shapes[pose].solid.map { Rules.Piece(kind: hole.kind, pose: pose, cell: cell &- $0) }
+            }
+        }
+        let wrong = try #require(overlapping.first { $0 != hole && session.fits($0) })
         session.place(wrong)
-        #expect(session.hint == .remove(hole.cell))
-        session.remove(at: hole.cell)
+        #expect(session.hint == .remove(wrong.cell))
+        session.remove(at: wrong.cell)
         #expect(session.hint == .place(hole))
     }
 
@@ -161,11 +220,12 @@ struct RailsLevelsTests {
         #expect((150...400).contains { Rules.level($0).tray.count > Rules.level($0).holes.count })
     }
 
-    /// Generation is fast enough to make a level on the spot.
+    /// Generation is fast enough to make a level on the spot, crossing
+    /// levels (the slowest kind) included.
     @Test func generationTime() {
         let clock = ContinuousClock()
         var slowest = Duration.zero
-        for number in [1, 30, 60, 120, 200, 300, 400, 777] {
+        for number in [1, 30, 51, 60, 120, 200, 300, 400, 777, 927] {
             let took = clock.measure { _ = Rules.level(number) }
             slowest = max(slowest, took)
         }

@@ -15,11 +15,11 @@ extension RailsScene {
             choice = 0
             refresh(animated: false)
             showChoice()
-            face(piece.cell, normal: piece.shape.rotation.apply(Rules.path(piece.kind, steps: 2)[1].normal))
+            face(piece)
         case .remove(let cell):
             clearPreview()
             addChild(RailsHUD.banner(String(localized: "rails.hint.remove"), at: middle, duration: 1.6))
-            face(cell, normal: nil)
+            if let piece = session.placedPiece(at: cell) { face(piece) }
             let blink = SCNAction.sequence([.fadeOpacity(to: 0.2, duration: 0.18), .fadeOpacity(to: 1, duration: 0.18)])
             boardNode.board.content(at: boardNode.index(cell))?.runAction(.repeat(blink, count: 3))
         case nil:
@@ -28,16 +28,17 @@ extension RailsScene {
         }
     }
 
-    /// Turns the view toward the side of `cell` its track faces: under it
-    /// for upside-down track, round the board for track on a side.
-    func face(_ cell: Rules.Cell, normal: SIMD3<Double>?) {
-        guard let board = boardNode?.board, let boardNode else { return }
-        let offset = board.cells[boardNode.index(cell)] - board.center
-        let side = normal.map { SIMD2(Float($0.x), Float($0.z)) } ?? .zero
+    /// Turns the view toward the side the middle of `piece`'s track faces:
+    /// under it for upside-down track, round the board for track on a side.
+    func face(_ piece: Rules.Piece) {
+        guard let board = boardNode?.board else { return }
+        let middle = Rules.path(of: Rules.Step(piece: piece, entry: 0), steps: 2)[1]
+        let offset = SIMD3<Float>(middle.position) - board.center
+        let side = SIMD2(Float(middle.normal.x), Float(middle.normal.z))
         let across = simd_length(side) > 0.3 ? side : SIMD2(offset.x, offset.z)
         var target = board.view
         if simd_length(across) > 0.1 { target.yaw = atan2(across.x, across.y) }
-        let up = normal?.y ?? 1
+        let up = middle.normal.y
         target.pitch = up < -0.5 ? -0.35 : up > 0.5 ? max(target.pitch, 0.6) : 0.25
         if board.isCalm {
             board.setView(target)

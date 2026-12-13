@@ -1,3 +1,5 @@
+import Metal
+import SceneKit
 import SpriteKit
 import UIKit
 
@@ -37,12 +39,14 @@ enum RailsHUD {
         tear.strokeColor = .clear
         tear.fillColor = RailsStyle.ink.withAlphaComponent(0.15)
         node.addChild(tear)
-        let art = SKSpriteNode(texture: icon(kind), size: CGSize(width: 48, height: 48))
-        art.position = CGPoint(x: 0, y: 12)
+        let art = SKSpriteNode(texture: icon(kind), size: CGSize(width: 50, height: 50))
+        art.position = CGPoint(x: 0, y: 10)
         node.addChild(art)
         let name = SKLabelNode(fontNamed: font)
         name.text = RailsStyle.name(kind)
         name.fontSize = 14
+        let room = size.width - 12
+        if name.frame.width > room { name.fontSize = max(10, (14 * room / name.frame.width).rounded(.down)) }
         name.fontColor = RailsStyle.ink
         name.verticalAlignmentMode = .center
         name.position = CGPoint(x: 0, y: -size.height / 2 + 16)
@@ -64,64 +68,20 @@ enum RailsHUD {
 
     private static var icons: [RailsRules.Kind: SKTexture] = [:]
 
-    /// A kind's block in a small isometric drawing, track in navy and white.
+    /// A kind's block as it stands on the board, rendered once for all kinds.
     static func icon(_ kind: RailsRules.Kind) -> SKTexture {
-        if let texture = icons[kind] { return texture }
-        let side: CGFloat = 96
-        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
-            let cg = context.cgContext
-            let unit: CGFloat = 26
-            let origin = CGPoint(x: side / 2, y: side * 0.56)
-            func iso(_ x: CGFloat, _ y: CGFloat, _ depth: CGFloat) -> CGPoint {
-                CGPoint(x: origin.x + (x - depth) * unit * 0.87, y: origin.y + (x + depth) * unit * 0.5 - y * unit)
-            }
-            let color = RailsStyle.color(kind)
-            let faces: [([CGPoint], UIColor)] = [
-                ([iso(-1, 1, -1), iso(1, 1, -1), iso(1, 1, 1), iso(-1, 1, 1)], RailsStyle.mix(color, .white, 0.25)),
-                ([iso(-1, 1, 1), iso(1, 1, 1), iso(1, -1, 1), iso(-1, -1, 1)], RailsStyle.mix(color, .black, 0.08)),
-                ([iso(1, 1, -1), iso(1, 1, 1), iso(1, -1, 1), iso(1, -1, -1)], RailsStyle.mix(color, .black, 0.24))
-            ]
-            for (points, fill) in faces {
-                cg.addLines(between: points)
-                cg.closePath()
-                fill.setFill()
-                cg.fillPath()
-            }
-            let track = iconTrack(kind, iso)
-            cg.setLineCap(.round)
-            cg.setLineJoin(.round)
-            cg.addLines(between: track)
-            RailsStyle.ink.setStroke()
-            cg.setLineWidth(9)
-            cg.strokePath()
-            cg.addLines(between: track)
-            UIColor.white.setStroke()
-            cg.setLineWidth(2.5)
-            cg.strokePath()
-        }
-        let texture = SKTexture(image: image)
-        icons[kind] = texture
-        return texture
-    }
-
-    private static func iconTrack(_ kind: RailsRules.Kind,
-                                  _ iso: (CGFloat, CGFloat, CGFloat) -> CGPoint) -> [CGPoint] {
-        switch kind {
-        case .straight:
-            return (0...8).map { iso(0, 1, -1 + CGFloat($0) / 4) }
-        case .curve:
-            return (0...8).map { step in
-                let angle = CGFloat(step) / 8 * .pi / 2
-                return iso(1 - cos(angle), 1, -1 + sin(angle))
-            }
-        case .crest:
-            return (0...4).map { iso(0, 1, -1 + CGFloat($0) / 2) } + (1...4).map { iso(0, 1 - CGFloat($0) / 2, 1) }
-        case .valley:
-            return (0...10).map { step in
-                let angle = CGFloat(step) / 10 * .pi / 2
-                return iso(0, 1 - 2 * cos(angle), -1 + 2 * sin(angle))
+        if icons.isEmpty, let device = MTLCreateSystemDefaultDevice() {
+            let renderer = SCNRenderer(device: device, options: nil)
+            for each in RailsRules.Kind.allCases {
+                let portrait = RailsStyle.portrait(each)
+                renderer.scene = portrait.scene
+                renderer.pointOfView = portrait.eye
+                let image = renderer.snapshot(atTime: 0, with: CGSize(width: 150, height: 150),
+                                              antialiasingMode: .multisampling4X)
+                icons[each] = SKTexture(image: image)
             }
         }
+        return icons[kind] ?? SKTexture()
     }
 
     static func pill(_ rect: CGRect) -> SKShapeNode {

@@ -3,27 +3,32 @@ import Foundation
 /// Coaster Builder's rules: track blocks stacked in a 3D grid, a car that
 /// rides on their faces — on top, up the side, upside down underneath.
 ///
-/// Cells are integer points, y up. A block fills one cell; its track lies
-/// on one face (or wraps over an edge, or scoops through the block) and
-/// meets the next block at a joint: the middle of a cube edge. Joints are
-/// kept in doubled coordinates so they stay integers. A joint side is where
-/// the car stands (the joint), which way is up for it (`normal`) and which
-/// way it's heading (`heading`); a block's two ends are joint sides facing
-/// into the block, and two blocks join when one's end is the other's end
-/// turned around.
+/// Cells are integer points, y up. A block fills one or more cells; its
+/// track lies on a face (or curves over an edge, or scoops through the
+/// block) and meets the next block at a joint: the middle of a cube edge.
+/// Joints are kept in doubled coordinates so they stay integers. A joint
+/// side is where the car stands (the joint), which way is up for it
+/// (`normal`) and which way it's heading (`heading`); a block's ends are
+/// joint sides facing into the block, in pairs the car rides between, and
+/// two blocks join when one's end is the other's end turned around.
 nonisolated enum RailsRules {
     typealias Cell = SIMD3<Int>
 
     enum Kind: Int, CaseIterable, Codable, Sendable {
         /// Across one face.
         case straight
-        /// A quarter turn on one face; left or right is the same block turned over.
+        /// Two straights crossing on one face: the car rides it twice, once each way across.
+        case cross
+        /// A 2×2 plate turning a quarter circle; left or right is the same plate turned over.
         case curve
-        /// A scooped block: from a floor up a wall (or down a wall to a floor).
+        /// A 2×2 upright block scooped out: from a floor up a wall, or down a wall to a floor.
         case valley
-        /// Over a block's edge: from its top down its side, or the other way.
+        /// Over a block's rounded edge: from its top down its side, or the other way.
         case crest
     }
+
+    /// One box of blocks: no level, decoys included, uses more of a kind than this.
+    static let box: [Kind: Int] = [.straight: 14, .cross: 1, .curve: 8, .valley: 8, .crest: 4]
 
     /// One end of a block, or where the car stands between two blocks.
     struct JointSide: Hashable, Sendable {
@@ -35,7 +40,14 @@ nonisolated enum RailsRules {
         var heading: Cell
 
         var turned: JointSide { JointSide(point: point, normal: normal, heading: Cell.zero &- heading) }
+
+        func moved(by doubled: Cell) -> JointSide {
+            JointSide(point: point &+ doubled, normal: normal, heading: heading)
+        }
     }
+
+    /// The cell a block joined at `side` begins in: past the joint, under the track.
+    static func inLine(_ side: JointSide) -> Cell { (side.point &+ side.heading &- side.normal) / 2 }
 
     /// The 24 turns of a cube, as integer matrices (rows).
     struct Rotation: Hashable, Sendable {
@@ -47,6 +59,10 @@ nonisolated enum RailsRules {
 
         func apply(_ vector: SIMD3<Double>) -> SIMD3<Double> {
             SIMD3(rows.map { Double($0.x) * vector.x + Double($0.y) * vector.y + Double($0.z) * vector.z })
+        }
+
+        func apply(_ side: JointSide) -> JointSide {
+            JointSide(point: apply(side.point), normal: apply(side.normal), heading: apply(side.heading))
         }
 
         static let all: [Rotation] = {
@@ -77,35 +93,56 @@ nonisolated enum RailsRules {
     }
 
     static let up = Cell(0, 1, 0)
+    static let down = Cell(0, -1, 0)
 
     // MARK: - Blocks
 
-    /// A kind as drawn in its own frame, the car coming in over the -z edge
-    /// of the top face heading +z: its two ends (relative to the doubled
-    /// cell) and the cells next to it that must stay open for the car.
-    private static func shape(_ kind: Kind) -> (ends: [JointSide], open: [Cell]) {
-        let entry = JointSide(point: Cell(0, 1, -1), normal: up, heading: Cell(0, 0, 1))
+    /// A kind built around its first cell, the car coming in over the -z
+    /// edge of that cell's top face heading +z: the cells it fills, the
+    /// cells next to it its car needs empty, and its ends in pairs (0–1,
+    /// and for the cross 2–3), relative to the doubled first cell.
+    struct Shape: Sendable {
+        let solid: [Cell]
+        let open: [Cell]
+        let ends: [JointSide]
+    }
+
+    static func shape(_ kind: Kind) -> Shape {
+        let ahead = Cell(0, 0, 1), aside = Cell(1, 0, 0)
+        let entry = JointSide(point: Cell(0, 1, -1), normal: up, heading: ahead)
+        let exit = JointSide(point: Cell(0, 1, 1), normal: up, heading: Cell(0, 0, -1))
         switch kind {
         case .straight:
-            return ([entry, JointSide(point: Cell(0, 1, 1), normal: up, heading: Cell(0, 0, -1))], [up])
+            return Shape(solid: [.zero], open: [up], ends: [entry, exit])
+        case .cross:
+            return Shape(solid: [.zero], open: [up],
+                         ends: [entry, exit, JointSide(point: Cell(-1, 1, 0), normal: up, heading: aside),
+                                JointSide(point: Cell(1, 1, 0), normal: up, heading: Cell(-1, 0, 0))])
         case .curve:
-            return ([entry, JointSide(point: Cell(1, 1, 0), normal: up, heading: Cell(-1, 0, 0))], [up])
+            let plate = [Cell.zero, ahead, aside, aside &+ ahead]
+            return Shape(solid: plate, open: plate.map { $0 &+ up },
+                         ends: [entry, JointSide(point: Cell(3, 1, 2), normal: up, heading: Cell(-1, 0, 0))])
         case .valley:
-            return ([JointSide(point: Cell(0, -1, -1), normal: up, heading: Cell(0, 0, 1)),
-                     JointSide(point: Cell(0, 1, 1), normal: Cell(0, 0, -1), heading: Cell(0, -1, 0))], [])
+            return Shape(solid: [.zero, down, ahead, ahead &+ down], open: [],
+                         ends: [JointSide(point: Cell(0, -1, -1), normal: up, heading: ahead),
+                                JointSide(point: Cell(0, 1, 1), normal: Cell(0, 0, -1), heading: down)])
         case .crest:
-            return ([entry, JointSide(point: Cell(0, -1, 1), normal: Cell(0, 0, 1), heading: up)],
-                    [up, Cell(0, 0, 1), Cell(0, 1, 1)])
+            return Shape(solid: [.zero], open: [up, ahead, up &+ ahead],
+                         ends: [entry, JointSide(point: Cell(0, -1, 1), normal: ahead, heading: up)])
         }
     }
 
-    /// A kind turned one way: its ends relative to the doubled cell, and the
-    /// open cells relative to the cell.
+    /// A kind turned one way, relative to its first cell (ends doubled).
     struct Pose: Hashable, Sendable {
         let kind: Kind
         let rotation: Rotation
         let ends: [JointSide]
+        let solid: [Cell]
         let open: [Cell]
+        /// The car rides a side face sideways on it.
+        let sideways: Bool
+        /// The car hangs upside down somewhere on it.
+        let hangs: Bool
     }
 
     /// Every distinct way to turn a kind (turns that only swap its ends are one pose).
@@ -114,17 +151,18 @@ nonisolated enum RailsRules {
         var seen = Set<Set<JointSide>>()
         var list: [Pose] = []
         for rotation in Rotation.all {
-            let ends = base.ends.map {
-                JointSide(point: rotation.apply($0.point), normal: rotation.apply($0.normal),
-                          heading: rotation.apply($0.heading))
-            }
+            let ends = base.ends.map(rotation.apply)
             guard seen.insert(Set(ends)).inserted else { continue }
-            list.append(Pose(kind: kind, rotation: rotation, ends: ends, open: base.open.map(rotation.apply)))
+            let flat = [.straight, .curve, .cross].contains(kind)
+            let sideways = flat && ends.allSatisfy { $0.normal.y == 0 } && ends.contains { $0.heading.y == 0 }
+            list.append(Pose(kind: kind, rotation: rotation, ends: ends, solid: base.solid.map(rotation.apply),
+                             open: base.open.map(rotation.apply), sideways: sideways,
+                             hangs: ends.contains { $0.normal == down }))
         }
         return list
     }
 
-    /// A block in the grid.
+    /// A block in the grid, by its first cell.
     struct Piece: Hashable, Sendable {
         let kind: Kind
         let pose: Int
@@ -132,44 +170,64 @@ nonisolated enum RailsRules {
 
         var shape: Pose { RailsRules.poses[kind.rawValue][pose] }
 
-        var ends: [JointSide] {
-            shape.ends.map { JointSide(point: $0.point &+ cell &* 2, normal: $0.normal, heading: $0.heading) }
-        }
+        var ends: [JointSide] { shape.ends.map { $0.moved(by: cell &* 2) } }
+
+        var solid: [Cell] { shape.solid.map { $0 &+ cell } }
 
         var open: [Cell] { shape.open.map { $0 &+ cell } }
+
+        func moved(by offset: Cell) -> Piece { Piece(kind: kind, pose: pose, cell: cell &+ offset) }
     }
 
+    /// The end the car leaves by after coming in at `end`: the other of its pair.
+    static func partner(_ end: Int) -> Int { end ^ 1 }
+
     /// Which pose, at which offset, has an end on a given joint side: the
-    /// blocks the car could roll into from there.
+    /// blocks the car could roll into from there, and the side it would
+    /// leave by (relative to the doubled first cell).
     private struct Entry: Sendable {
         let kind: Kind
         let pose: Int
         let offset: Cell
+        let exit: JointSide
     }
 
     private static let entries: [JointSide: [Entry]] = {
         var table: [JointSide: [Entry]] = [:]
         for kind in Kind.allCases {
             for (index, pose) in poses[kind.rawValue].enumerated() {
-                for end in pose.ends {
-                    let key = JointSide(point: .zero, normal: end.normal, heading: end.heading)
-                    table[key, default: []].append(Entry(kind: kind, pose: index, offset: end.point))
+                for (end, side) in pose.ends.enumerated() {
+                    let key = JointSide(point: .zero, normal: side.normal, heading: side.heading)
+                    table[key, default: []].append(Entry(kind: kind, pose: index, offset: side.point,
+                                                         exit: pose.ends[partner(end)].turned))
                 }
             }
         }
         return table
     }()
 
-    /// Blocks of `kinds` that the car heading through `side` would roll into.
-    static func pieces(entering side: JointSide, kinds: [Kind] = Kind.allCases) -> [Piece] {
+    /// Blocks of `kinds` that the car heading through `side` would roll
+    /// into, each with the side it would leave by.
+    static func moves(entering side: JointSide, kinds: [Kind] = Kind.allCases) -> [(piece: Piece, next: JointSide)] {
         let key = JointSide(point: .zero, normal: side.normal, heading: side.heading)
         return (entries[key] ?? []).compactMap { entry in
             guard kinds.contains(entry.kind) else { return nil }
             let doubled = side.point &- entry.offset
             guard doubled.x & 1 == 0, doubled.y & 1 == 0, doubled.z & 1 == 0 else { return nil }
-            return Piece(kind: entry.kind, pose: entry.pose, cell: doubled / 2)
+            return (Piece(kind: entry.kind, pose: entry.pose, cell: doubled / 2), entry.exit.moved(by: doubled))
         }
     }
+
+    /// Blocks of `kinds` that the car heading through `side` would roll into.
+    static func pieces(entering side: JointSide, kinds: [Kind] = Kind.allCases) -> [Piece] {
+        moves(entering: side, kinds: kinds).map(\.piece)
+    }
+
+    /// Whether the car rides a side face sideways here.
+    static func ridesSideways(_ piece: Piece) -> Bool { piece.shape.sideways }
+
+    /// Whether the car hangs upside down somewhere on this block.
+    static func hangs(_ piece: Piece) -> Bool { piece.shape.hangs }
 
     // MARK: - The run
 
@@ -208,7 +266,7 @@ nonisolated enum RailsRules {
         while true {
             guard let hit = table[side] else { return Run(steps: steps, outcome: .derailed) }
             steps.append(Step(piece: hit.piece, entry: hit.end))
-            let exit = hit.piece.ends[1 - hit.end].turned
+            let exit = hit.piece.ends[partner(hit.end)].turned
             if exit == start {
                 let passed = Set(steps.map(\.piece.cell))
                 let missed = stations.filter { !passed.contains($0) }
@@ -217,72 +275,6 @@ nonisolated enum RailsRules {
             guard seen.insert(exit).inserted else { return Run(steps: steps, outcome: .looped) }
             side = exit
         }
-    }
-
-    // MARK: - Shapes in space
-
-    /// A point on the track: where it is (cell units, the cell's middle at
-    /// the origin) and which way is up there.
-    struct Sample: Equatable, Sendable {
-        let position: SIMD3<Double>
-        let normal: SIMD3<Double>
-    }
-
-    /// The track's center line through a kind in its own frame, from its
-    /// first end to its second, on the block's surface.
-    static func path(_ kind: Kind, steps: Int = 12) -> [Sample] {
-        let fractions = (0...steps).map { Double($0) / Double(steps) }
-        switch kind {
-        case .straight:
-            return fractions.map { Sample(position: SIMD3(0, 0.5, $0 - 0.5), normal: SIMD3(0, 1, 0)) }
-        case .curve:
-            return fractions.map {
-                let angle = $0 * .pi / 2
-                return Sample(position: SIMD3(0.5 - 0.5 * cos(angle), 0.5, -0.5 + 0.5 * sin(angle)),
-                              normal: SIMD3(0, 1, 0))
-            }
-        case .valley:
-            return fractions.map {
-                let angle = $0 * .pi / 2
-                return Sample(position: SIMD3(0, 0.5 - cos(angle), -0.5 + sin(angle)),
-                              normal: SIMD3(0, cos(angle), -sin(angle)))
-            }
-        case .crest:
-            return crest(steps: steps)
-        }
-    }
-
-    /// The bend over a crest's edge: rounded with radius `crestRadius`.
-    static let crestRadius = 0.25
-
-    private static func crest(steps: Int) -> [Sample] {
-        let radius = crestRadius
-        let flat = 1 - radius
-        let total = 2 * flat + radius * .pi / 2
-        return (0...steps).map { step in
-            let along = Double(step) / Double(steps) * total
-            if along <= flat {
-                return Sample(position: SIMD3(0, 0.5, -0.5 + along), normal: SIMD3(0, 1, 0))
-            }
-            if along >= total - flat {
-                let down = along - (total - flat)
-                return Sample(position: SIMD3(0, 0.5 - radius - down, 0.5), normal: SIMD3(0, 0, 1))
-            }
-            let angle = (along - flat) / radius
-            return Sample(position: SIMD3(0, 0.5 - radius + radius * cos(angle), 0.5 - radius + radius * sin(angle)),
-                          normal: SIMD3(0, cos(angle), sin(angle)))
-        }
-    }
-
-    /// The track through a placed block in grid coordinates, from the end
-    /// the car came in by.
-    static func path(of step: Step, steps: Int = 12) -> [Sample] {
-        let rotation = step.piece.shape.rotation
-        let middle = SIMD3<Double>(Double(step.piece.cell.x), Double(step.piece.cell.y), Double(step.piece.cell.z))
-        let samples = path(step.piece.kind, steps: steps).map {
-            Sample(position: rotation.apply($0.position) + middle, normal: rotation.apply($0.normal))
-        }
-        return step.entry == 0 ? samples : samples.reversed()
     }
 
     /// Fisher–Yates with our own generator: the standard library's shuffle

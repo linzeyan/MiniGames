@@ -8,8 +8,8 @@ final class RailsBoardNode: SKNode {
     typealias Rules = RailsRules
 
     private enum T {
-        static let speed: Double = 2.4
-        static let carLift: Double = 0.14
+        static let speed: Double = 3.2
+        static let carLift: Double = 0.16
         static let fall: TimeInterval = 1.3
     }
 
@@ -88,15 +88,15 @@ final class RailsBoardNode: SKNode {
         }
     }
 
-    /// Shows `piece` see-through, with a ring on its cell.
-    func preview(_ piece: Rules.Piece?) {
+    /// Shows `piece` see-through, with a ring on `spot`, the cell it was chosen from.
+    func preview(_ piece: Rules.Piece?, at spot: Rules.Cell? = nil) {
         guard let piece else {
             anchor = nil
             board.showPreview([:])
             follow()
             return
         }
-        anchor = index(piece.cell)
+        anchor = index(spot ?? piece.cell)
         board.showPreview([index(piece.cell): RailsStyle.block(piece, fixed: false)])
         follow()
     }
@@ -154,7 +154,7 @@ final class RailsBoardNode: SKNode {
         ride = []
         rideStarts = []
         for step in run.steps {
-            let samples = Rules.path(of: step, steps: 10)
+            let samples = Rules.path(of: step)
             rideStarts.append(ride.count)
             ride += (ride.isEmpty ? samples : Array(samples.dropFirst())).map { ($0.position, $0.normal) }
         }

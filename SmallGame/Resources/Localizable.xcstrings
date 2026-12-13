@@ -3872,13 +3872,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some track blocks are missing from the coaster. Pick a block from the tickets below, tap a glowing spot, then tap Next until it joins the track and tap Place. When the gaps are filled, tap Go: the car must pass every station and roll back to the platform. Drag with one finger to turn the view, pinch to zoom, tap a block you placed to take it back. Stuck? The light bulb turns the view to the next gap and shows the block in place."
+            "value" : "Some track blocks are missing from the coaster. Pick a block from the tickets below, tap a glowing spot, tap Turn if it can join the track more than one way, and tap Place. When the gaps are filled, tap Go: the car must pass every station and roll back to the platform. Drag with one finger to turn the view, pinch to zoom, tap a block you placed to take it back. Stuck? The light bulb turns the view to the next gap and shows the block in place."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "雲霄飛車的軌道少了幾塊。從下方的票卡選一塊軌道，點發亮的空位，按「換一個」轉到接得上的方向，再按「放下」。缺口補好後按「發車」：車子要經過每一站、繞回月台才算過關。單指拖曳轉視角、雙指縮放，點自己放的軌道可以拿回來。卡住了？按燈泡，畫面會轉到下一個缺口並擺好給你看。"
+            "value" : "雲霄飛車的軌道少了幾塊。從下方的票卡選一塊軌道，點發亮的空位，有不只一種接法時按「轉向」換方向，再按「放下」。缺口補好後按「發車」：車子要經過每一站、繞回月台才算過關。單指拖曳轉視角、雙指縮放，點自己放的軌道可以拿回來。卡住了？按燈泡，畫面會轉到下一個缺口並擺好給你看。"
           }
         }
       }
@@ -15769,18 +15769,34 @@
         }
       }
     },
-    "rails.kind.curve" : {
+    "rails.kind.cross" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn"
+            "value" : "Cross"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左右彎"
+            "value" : "十字"
+          }
+        }
+      }
+    },
+    "rails.kind.curve" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curve"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彎道"
           }
         }
       }
@@ -15845,22 +15861,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回到月台了，但漏了 %lld 站"
-          }
-        }
-      }
-    },
-    "rails.next %lld %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next %1$lld/%2$lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "換一個 %1$lld/%2$lld"
           }
         }
       }
@@ -15941,6 +15941,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "軌道都放好了，按發車！"
+          }
+        }
+      }
+    },
+    "rails.turn %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉向 %1$lld/%2$lld"
           }
         }
       }

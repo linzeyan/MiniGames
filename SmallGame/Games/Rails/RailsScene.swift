@@ -59,6 +59,9 @@ final class RailsScene: MiniGameScene {
     let isDemo = UserDefaults.standard.bool(forKey: "rails.demo")
     var nextDemoStep: TimeInterval = 0
     var demoTried = false
+    // Debug/automation hook: `-rails.view yaw,pitch[,zoom]` (degrees; zoom
+    // above 1 comes closer) sets every level's view and stops the demo turning it.
+    let pinnedView = UserDefaults.standard.string(forKey: "rails.view")?.split(separator: ",").compactMap { Float($0) }
 
     init(size: CGSize, level: Int) {
         self.level = max(1, level)
@@ -125,6 +128,10 @@ final class RailsScene: MiniGameScene {
         let node = RailsBoardNode(size: CGSize(width: size.width, height: top - bottom), level: session.level)
         node.position = CGPoint(x: size.width / 2, y: (top + bottom) / 2)
         node.onBlock = { [weak self] block in self?.carReached(block) }
+        if let pin = pinnedView, pin.count >= 2 {
+            node.board.setView(Board3D.View(yaw: pin[0] * .pi / 180, pitch: pin[1] * .pi / 180,
+                                            distance: node.board.view.distance / max(pin.count > 2 ? pin[2] : 1, 0.1)))
+        }
         addChild(node)
         boardNode = node
         node.park(session.level)
@@ -176,7 +183,7 @@ final class RailsScene: MiniGameScene {
             tray.addChild(label)
             return
         }
-        let gap: CGFloat = 10
+        let gap: CGFloat = 8
         let width = min(96, (trayRect.width - gap * CGFloat(kinds.count - 1)) / CGFloat(kinds.count))
         let total = width * CGFloat(kinds.count) + gap * CGFloat(kinds.count - 1)
         for (order, kind) in kinds.enumerated() {
@@ -315,7 +322,7 @@ final class RailsScene: MiniGameScene {
             view.pitch += (target.pitch - view.pitch) * rate
             board.setView(view)
             if abs(turn) < 0.01, abs(target.pitch - view.pitch) < 0.01 { aimView = nil }
-        } else if isDemo, !isHeld {
+        } else if isDemo, !isHeld, pinnedView == nil {
             var view = board.view
             view.yaw += Float(elapsed) * T.demoOrbit
             board.setView(view)
@@ -362,23 +369,24 @@ extension RailsScene {
 
     func showChoice() {
         guard candidates.indices.contains(choice) else { return clearPreview() }
-        boardNode?.preview(candidates[choice])
+        let piece = candidates[choice]
+        boardNode?.preview(piece, at: session.spot(for: piece))
         drawBar()
     }
 
-    /// Cancel, next and place while a move is shown.
+    /// Cancel, turn and place while a move is shown.
     func drawBar() {
         bar.removeAllChildren()
         guard !candidates.isEmpty else { return }
-        let next = String(localized: "rails.next \(choice + 1) \(candidates.count)")
+        let turn = String(localized: "rails.turn \(choice + 1) \(candidates.count)")
         let items: [(text: String, width: CGFloat, name: String)] = [
             (String(localized: "rails.cancel"), 84, "cancel"),
-            (next, 132, "next"),
+            (turn, 132, "turn"),
             (String(localized: "rails.place"), 100, "place")
         ]
         var x = size.width / 2 - (84 + 132 + 100 + 20) / 2
         for (text, width, name) in items {
-            let tag = RailsHUD.tag(text, width: width, active: name != "next" || candidates.count > 1,
+            let tag = RailsHUD.tag(text, width: width, active: name != "turn" || candidates.count > 1,
                                    primary: name == "place")
             tag.name = name
             tag.position = CGPoint(x: x + width / 2, y: barY)

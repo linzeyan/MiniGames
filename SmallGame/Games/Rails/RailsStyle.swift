@@ -17,6 +17,7 @@ enum RailsStyle {
     static func color(_ kind: RailsRules.Kind) -> UIColor {
         switch kind {
         case .straight: sky
+        case .cross: mint
         case .curve: bunting
         case .valley: awning
         case .crest: lilac
@@ -26,6 +27,7 @@ enum RailsStyle {
     static func name(_ kind: RailsRules.Kind) -> String {
         switch kind {
         case .straight: String(localized: "rails.kind.straight")
+        case .cross: String(localized: "rails.kind.cross")
         case .curve: String(localized: "rails.kind.curve")
         case .valley: String(localized: "rails.kind.valley")
         case .crest: String(localized: "rails.kind.crest")
@@ -62,181 +64,63 @@ enum RailsStyle {
         return material(fixed ? mix(base, cream, 0.62) : base, key: "block-\(kind)-\(fixed)", shine: fixed ? 12 : 40)
     }
 
-    private static var shapes: [RailsRules.Kind: SCNGeometry] = [:]
-
-    /// A kind's block in its own frame: a cube, the crest's edge rounded
-    /// where the track bends over, the valley scooped where it bends up.
-    static func blockGeometry(_ kind: RailsRules.Kind) -> SCNGeometry {
-        if let shape = shapes[kind] { return shape }
-        let geometry: SCNGeometry
-        switch kind {
-        case .straight, .curve:
-            geometry = SCNBox(width: 0.96, height: 0.96, length: 0.96, chamferRadius: 0.08)
-        case .crest:
-            let radius = CGFloat(RailsRules.crestRadius)
-            let path = UIBezierPath()
-            path.move(to: CGPoint(x: -0.5, y: -0.5))
-            path.addLine(to: CGPoint(x: 0.5, y: -0.5))
-            path.addLine(to: CGPoint(x: 0.5, y: 0.5 - radius))
-            for step in 1...8 {
-                let angle = CGFloat(step) / 8 * .pi / 2
-                path.addLine(to: CGPoint(x: 0.5 - radius + radius * sin(.pi / 2 - angle),
-                                         y: 0.5 - radius + radius * cos(.pi / 2 - angle)))
-            }
-            path.addLine(to: CGPoint(x: -0.5, y: 0.5))
-            path.close()
-            geometry = profile(path)
-        case .valley:
-            let path = UIBezierPath()
-            path.move(to: CGPoint(x: -0.5, y: -0.5))
-            path.addLine(to: CGPoint(x: 0.5, y: -0.5))
-            path.addLine(to: CGPoint(x: 0.5, y: 0.5))
-            for step in 1...16 {
-                let angle = CGFloat(step) / 16 * .pi / 2
-                path.addLine(to: CGPoint(x: -0.5 + cos(angle), y: 0.5 - sin(angle)))
-            }
-            path.close()
-            geometry = profile(path)
-        }
-        shapes[kind] = geometry
-        return geometry
-    }
-
-    /// `path` drawn in the block's (z, y) plane, extruded across x.
-    private static func profile(_ path: UIBezierPath) -> SCNGeometry {
-        path.flatness = 0.01
-        let shape = SCNShape(path: path, extrusionDepth: 0.96)
-        shape.chamferRadius = 0.04
-        return shape
-    }
-
-    /// One block in its cell: its body, the track on it, and a station's
-    /// dressing, all turned the block's way.
+    /// One block at its first cell: its body, the track on it, and a
+    /// station's dressing, all turned the block's way.
     static func block(_ piece: RailsRules.Piece, fixed: Bool, station: RailsRules.StationKind? = nil) -> SCNNode {
         let node = SCNNode()
         let body = SCNNode(geometry: blockGeometry(piece.kind).copy() as? SCNGeometry)
         body.geometry?.firstMaterial = blockMaterial(piece.kind, fixed: fixed)
-        if piece.kind == .crest || piece.kind == .valley { body.simdEulerAngles = SIMD3(0, -.pi / 2, 0) }
         node.addChildNode(body)
         node.addChildNode(SCNNode(geometry: track(piece.kind)))
-        if let station { node.addChildNode(dressing(station)) }
+        if let station { node.addChildNode(dressing(station, on: piece.kind)) }
         let rows = piece.shape.rotation.rows
         let matrix = simd_float3x3(rows: rows.map { SIMD3<Float>(Float($0.x), Float($0.y), Float($0.z)) })
         node.simdOrientation = simd_quatf(matrix)
         return node
     }
 
-    // MARK: - Track
-
-    private static var tracks: [RailsRules.Kind: SCNGeometry] = [:]
-
-    /// A navy bed with two white rails, following the kind's path just above its surface.
-    static func track(_ kind: RailsRules.Kind) -> SCNGeometry {
-        if let geometry = tracks[kind] { return geometry }
-        let samples = RailsRules.path(kind, steps: kind == .straight ? 2 : 16)
-        let bed = sweep(samples, side: 0, lift: 0.012, halfWidth: 0.2, halfHeight: 0.012)
-        let rails = [-0.12, 0.12].map { sweep(samples, side: $0, lift: 0.045, halfWidth: 0.028, halfHeight: 0.025) }
-        let parts = [bed] + rails
-        var vertices: [SCNVector3] = []
-        var normals: [SCNVector3] = []
-        var elements: [SCNGeometryElement] = []
-        for (vertexList, normalList, indices) in parts {
-            let base = Int32(vertices.count)
-            vertices += vertexList
-            normals += normalList
-            elements.append(SCNGeometryElement(indices: indices.map { $0 + base }, primitiveType: .triangles))
-        }
-        let sources = [SCNGeometrySource(vertices: vertices), SCNGeometrySource(normals: normals)]
-        let geometry = SCNGeometry(sources: sources, elements: elements)
-        geometry.materials = [material(ink, key: "bed", shine: 10),
-                              material(UIColor(white: 0.97, alpha: 1), key: "rail", shine: 80),
-                              material(UIColor(white: 0.97, alpha: 1), key: "rail", shine: 80)]
-        tracks[kind] = geometry
-        return geometry
-    }
-
-    /// A box-section bar along `samples`, `side` across and `lift` above the surface.
-    private static func sweep(_ samples: [RailsRules.Sample], side: Double, lift: Double, halfWidth: Double,
-                              halfHeight: Double) -> ([SCNVector3], [SCNVector3], [Int32]) {
-        var vertices: [SCNVector3] = []
-        var normals: [SCNVector3] = []
-        var indices: [Int32] = []
-        for (index, sample) in samples.enumerated() {
-            let ahead = samples[min(index + 1, samples.count - 1)].position
-            let behind = samples[max(index - 1, 0)].position
-            let tangent = simd_normalize(ahead - behind)
-            let up = sample.normal
-            let across = simd_normalize(simd_cross(tangent, up))
-            let middle = sample.position + up * (lift + halfHeight) + across * side
-            let corners: [(SIMD3<Double>, SIMD3<Double>)] = [
-                (middle + up * halfHeight - across * halfWidth, up),
-                (middle + up * halfHeight + across * halfWidth, up),
-                (middle + up * halfHeight + across * halfWidth, across),
-                (middle - up * halfHeight + across * halfWidth, across),
-                (middle - up * halfHeight + across * halfWidth, -up),
-                (middle - up * halfHeight - across * halfWidth, -up),
-                (middle - up * halfHeight - across * halfWidth, -across),
-                (middle + up * halfHeight - across * halfWidth, -across)
-            ]
-            for (point, normal) in corners {
-                vertices.append(SCNVector3(Float(point.x), Float(point.y), Float(point.z)))
-                normals.append(SCNVector3(Float(normal.x), Float(normal.y), Float(normal.z)))
-            }
-            guard index > 0 else { continue }
-            let previous = Int32((index - 1) * 8), current = Int32(index * 8)
-            for face in 0..<4 {
-                let first = Int32(face * 2), second = Int32(face * 2 + 1)
-                indices += [previous + first, current + second, current + first,
-                            previous + first, previous + second, current + second]
-            }
-        }
-        for (ring, outward) in [(0, -1.0), (samples.count - 1, 1.0)] {
-            let ahead = samples[min(ring + 1, samples.count - 1)].position
-            let behind = samples[max(ring - 1, 0)].position
-            let normal = simd_normalize(ahead - behind) * outward
-            let base = Int32(vertices.count)
-            for corner in [0, 1, 3, 5] {
-                vertices.append(vertices[ring * 8 + corner])
-                normals.append(SCNVector3(Float(normal.x), Float(normal.y), Float(normal.z)))
-            }
-            indices += outward > 0 ? [base, base + 1, base + 2, base, base + 2, base + 3]
-                : [base, base + 2, base + 1, base, base + 3, base + 2]
-        }
-        return (vertices, normals, indices)
-    }
-
     // MARK: - Stations
 
-    /// A station's dressing on top of its block, in the block's frame.
-    static func dressing(_ kind: RailsRules.StationKind) -> SCNNode {
+    /// A station's dressing at the middle of its block's track, turned along it.
+    static func dressing(_ station: RailsRules.StationKind, on kind: RailsRules.Kind) -> SCNNode {
+        let path = RailsRules.path(kind, steps: 2)
+        let along = simd_normalize(SIMD3<Float>(path[2].position - path[0].position))
+        let up = SIMD3<Float>(path[1].normal)
+        let node = dressing(station)
+        node.simdOrientation = simd_quatf(simd_float3x3(columns: (simd_cross(up, along), up, along)))
+        node.simdPosition = SIMD3<Float>(path[1].position)
+        return node
+    }
+
+    /// A station's dressing on the track: x across it, y up from its surface, z along it.
+    private static func dressing(_ kind: RailsRules.StationKind) -> SCNNode {
         let node = SCNNode()
         switch kind {
         case .platform:
             for x in [-0.42, 0.42] {
-                let post = SCNNode(geometry: SCNCylinder(radius: 0.03, height: 0.5))
+                let post = SCNNode(geometry: SCNCylinder(radius: 0.03, height: 0.54))
                 post.geometry?.firstMaterial = material(cream, key: "post")
-                post.simdPosition = SIMD3(Float(x), 0.75, 0)
+                post.simdPosition = SIMD3(Float(x), 0.23, 0)
                 node.addChildNode(post)
             }
             let roof = SCNNode(geometry: SCNBox(width: 1.02, height: 0.07, length: 0.62, chamferRadius: 0.03))
             roof.geometry?.firstMaterial = material(cream, key: "roof")
             roof.geometry?.firstMaterial?.diffuse.contents = stripes
-            roof.simdPosition = SIMD3(0, 1.02, 0)
+            roof.simdPosition = SIMD3(0, 0.52, 0)
             node.addChildNode(roof)
         case .tunnel:
-            let arch = SCNNode(geometry: SCNTube(innerRadius: 0.3, outerRadius: 0.42, height: 0.56))
+            let arch = SCNNode(geometry: SCNTube(innerRadius: 0.36, outerRadius: 0.46, height: 0.5))
             arch.geometry?.firstMaterial = material(mix(grass, ink, 0.15), key: "tunnel", shine: 6)
             arch.simdEulerAngles = SIMD3(.pi / 2, 0, 0)
-            arch.simdPosition = SIMD3(0, 0.5, 0)
             node.addChildNode(arch)
         case .photo:
-            let post = SCNNode(geometry: SCNCylinder(radius: 0.025, height: 0.5))
+            let post = SCNNode(geometry: SCNCylinder(radius: 0.025, height: 0.54))
             post.geometry?.firstMaterial = material(ink, key: "camera-post")
-            post.simdPosition = SIMD3(0.4, 0.75, -0.3)
+            post.simdPosition = SIMD3(0.4, 0.23, -0.3)
             node.addChildNode(post)
             let camera = SCNNode(geometry: SCNBox(width: 0.2, height: 0.14, length: 0.12, chamferRadius: 0.03))
             camera.geometry?.firstMaterial = material(bunting, key: "camera")
-            camera.simdPosition = SIMD3(0.4, 1.04, -0.3)
+            camera.simdPosition = SIMD3(0.4, 0.54, -0.3)
             let lens = SCNNode(geometry: SCNCylinder(radius: 0.045, height: 0.08))
             lens.geometry?.firstMaterial = material(ink, key: "lens", shine: 90)
             lens.simdEulerAngles = SIMD3(.pi / 2, 0, 0)
@@ -293,5 +177,62 @@ enum RailsStyle {
         material.diffuse.contents = bunting.withAlphaComponent(0.85)
         sphere.firstMaterial = material
         return SCNNode(geometry: sphere)
+    }
+
+    // MARK: - Ticket art
+
+    /// A kind's block on its own, seen from the side its track shows best,
+    /// framed to fill the picture and lit from the viewer's upper left.
+    static func portrait(_ kind: RailsRules.Kind) -> (scene: SCNScene, eye: SCNNode) {
+        let scene = SCNScene()
+        scene.background.contents = UIColor.clear
+        let piece = RailsRules.Piece(kind: kind, pose: 0, cell: .zero)
+        scene.rootNode.addChildNode(block(piece, fixed: false))
+        let low = SIMD3<Float>(piece.solid.reduce(piece.solid[0]) { pointwiseMin($0, $1) }) - 0.5
+        let high = SIMD3<Float>(piece.solid.reduce(piece.solid[0]) { pointwiseMax($0, $1) }) + 0.5
+        let middle = (low + high) / 2
+        let toward = simd_normalize(portraitSide(kind))
+        let right = simd_normalize(simd_cross(-toward, SIMD3<Float>(0, 1, 0)))
+        let up = simd_cross(right, -toward)
+        var reach: Float = 0
+        for corner in 0..<8 {
+            let point = SIMD3<Float>(corner & 1 == 0 ? low.x : high.x, corner & 2 == 0 ? low.y : high.y,
+                                     corner & 4 == 0 ? low.z : high.z) - middle
+            reach = max(reach, abs(simd_dot(point, right)), abs(simd_dot(point, up)))
+        }
+        let camera = SCNCamera()
+        camera.usesOrthographicProjection = true
+        camera.orthographicScale = Double(reach) * 1.04
+        camera.zNear = 1
+        camera.zFar = 40
+        let eye = SCNNode()
+        eye.camera = camera
+        eye.simdPosition = middle + toward * 16
+        eye.simdLook(at: middle)
+        scene.rootNode.addChildNode(eye)
+        let ambient = SCNNode()
+        ambient.light = SCNLight()
+        ambient.light?.type = .ambient
+        ambient.light?.intensity = 420
+        ambient.light?.color = UIColor(red: 1, green: 0.95, blue: 0.88, alpha: 1)
+        scene.rootNode.addChildNode(ambient)
+        let key = SCNNode()
+        key.light = SCNLight()
+        key.light?.type = .directional
+        key.light?.intensity = 820
+        key.simdEulerAngles = SIMD3(-0.75, -0.55, 0)
+        eye.addChildNode(key)
+        return (scene, eye)
+    }
+
+    /// Where a ticket's camera looks from, in the kind's own frame.
+    private static func portraitSide(_ kind: RailsRules.Kind) -> SIMD3<Float> {
+        switch kind {
+        case .straight: SIMD3(1, 1.1, 0.8)
+        case .cross: SIMD3(1, 1.4, 0.85)
+        case .curve: SIMD3(-0.85, 1.3, 1)
+        case .valley: SIMD3(1, 0.9, -1.1)
+        case .crest: SIMD3(1, 0.95, 1.15)
+        }
     }
 }
