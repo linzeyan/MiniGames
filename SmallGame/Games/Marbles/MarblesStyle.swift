@@ -3,7 +3,7 @@ import SpriteKit
 import UIKit
 
 /// The corner shop's palette: a dark wooden counter, cream price-tag paper,
-/// lamplight amber for what's chosen, and seven colors of glass.
+/// lamplight amber for what's chosen, and a color of glass for each piece.
 enum MarblesStyle {
     static let wood = UIColor(red: 0.36, green: 0.22, blue: 0.13, alpha: 1)
     static let woodLight = UIColor(red: 0.52, green: 0.34, blue: 0.2, alpha: 1)
@@ -21,7 +21,13 @@ enum MarblesStyle {
         UIColor(red: 0.28, green: 0.76, blue: 0.36, alpha: 1),
         UIColor(red: 0.2, green: 0.72, blue: 0.9, alpha: 1),
         UIColor(red: 0.27, green: 0.4, blue: 0.95, alpha: 1),
-        UIColor(red: 0.68, green: 0.38, blue: 0.9, alpha: 1)
+        UIColor(red: 0.68, green: 0.38, blue: 0.9, alpha: 1),
+        UIColor(red: 0.96, green: 0.46, blue: 0.7, alpha: 1),
+        UIColor(red: 0.08, green: 0.6, blue: 0.54, alpha: 1),
+        UIColor(red: 0.74, green: 0.46, blue: 0.2, alpha: 1),
+        UIColor(red: 0.94, green: 0.92, blue: 0.86, alpha: 1),
+        UIColor(red: 0.68, green: 0.87, blue: 0.2, alpha: 1),
+        UIColor(red: 0.58, green: 0.1, blue: 0.2, alpha: 1)
     ]
 
     static func color(_ piece: Int, fixed: Bool = false) -> UIColor {

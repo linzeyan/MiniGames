@@ -3760,13 +3760,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• Fill the board with the strings of marbles in the tray to clear the level — any way counts\n• Strings with a gray rim are already set and stay put\n• Flat: tap a string in the tray, set it with Turn 60° and Flip, then drag it onto the board or tap a dimple; on the board, tap a string to turn it, hold to flip\n• Pyramid: tap a string in the tray, then an empty spot; Next shows other ways it fits, Place sets it down; tap a placed string to take it back\n• One finger turns the view, two fingers zoom\n• Stuck? The light bulb shows a hint, free of charge; or undo or restart\n• Flat and Pyramid each have their own levels; switch at the top"
+            "value" : "• Fill the board with the strings of marbles in the tray to clear the level — any way counts\n• Strings with a gray rim are already set and stay put\n• Flat: tap a string in the tray, set it with Turn 60° and Flip, then drag it onto the board or tap a dimple; on the board, tap a string to turn it, hold to flip\n• Pyramid: tap a string in the tray, then an empty spot; Next shows other ways it fits, Place sets it down; tap a placed string to take it back\n• One finger turns the view, two fingers zoom\n• Stuck? The light bulb shows a hint, free of charge; or undo or restart\n• After level 40 the boards grow, with more strings and more of them to place\n• Flat and Pyramid each have their own levels; switch at the top"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 用托盤裡的彈珠串把盤面填滿就過關，怎麼填都算\n• 灰框的彈珠串已經放好，不能動\n• 平面：點托盤裡的彈珠串選起來，用「轉 60°」「翻面」調方向，再拖到木盤上或點空位；盤上的點一下轉 60°、按住翻面\n• 金字塔：先點托盤裡的彈珠串，再點一個空位，按「換一個」看其他擺法，按「放下」確定；點已放的彈珠串拿回來\n• 單指轉視角、雙指縮放\n• 卡住了？按燈泡看提示，不扣分；也可以復原或重來\n• 平面和金字塔各有自己的關卡，右上角切換"
+            "value" : "• 用托盤裡的彈珠串把盤面填滿就過關，怎麼填都算\n• 灰框的彈珠串已經放好，不能動\n• 平面：點托盤裡的彈珠串選起來，用「轉 60°」「翻面」調方向，再拖到木盤上或點空位；盤上的點一下轉 60°、按住翻面\n• 金字塔：先點托盤裡的彈珠串，再點一個空位，按「換一個」看其他擺法，按「放下」確定；點已放的彈珠串拿回來\n• 單指轉視角、雙指縮放\n• 卡住了？按燈泡看提示，不扣分；也可以復原或重來\n• 40 關之後盤面變大，彈珠串變多，要放的也更多\n• 平面和金字塔各有自己的關卡，右上角切換"
           }
         }
       }

@@ -10,12 +10,14 @@ final class MarblesPyramidNode: SKNode {
     private var shown: [Int: (piece: Int, fixed: Bool)] = [:]
     private var anchor: Int?
 
-    init(size: CGSize) {
-        let cells = MarblesRules.pyramidBoard.cells.map(MarblesLayout.position)
-        board = Board3D(size: size, cells: cells, cellRadius: 0.5)
+    let points: [MarblesRules.Point]
+
+    init(size: CGSize, board pyramid: MarblesRules.Board) {
+        points = pyramid.cells
+        board = Board3D(size: size, cells: pyramid.cells.map(MarblesLayout.position), cellRadius: 0.5)
         super.init()
         addChild(board)
-        board.world.addChildNode(Self.base())
+        board.world.addChildNode(Self.base(side: pyramid.cells.map(\.c0).max() ?? 4))
         marker.strokeColor = MarblesStyle.amber
         marker.lineWidth = 3
         marker.fillColor = .clear
@@ -29,9 +31,10 @@ final class MarblesPyramidNode: SKNode {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// A low wooden triangle under the bottom layer.
-    private static func base() -> SCNNode {
-        let corners = [MarblesRules.Point(4, 0, 0, 0), MarblesRules.Point(0, 4, 0, 0), MarblesRules.Point(0, 0, 4, 0)]
+    /// A low wooden triangle under the bottom layer, `side` balls past the first along each edge.
+    private static func base(side: Int) -> SCNNode {
+        let corners = [MarblesRules.Point(side, 0, 0, 0), MarblesRules.Point(0, side, 0, 0),
+                       MarblesRules.Point(0, 0, side, 0)]
             .map(MarblesLayout.position)
         let middle = corners.reduce(SIMD3<Float>(), +) / 3
         let path = UIBezierPath()
@@ -56,7 +59,6 @@ final class MarblesPyramidNode: SKNode {
     /// Balls and beads to match the session; a newly placed piece drops in.
     func sync(_ session: MarblesRules.Session, animated: Bool) {
         let owner = session.owner
-        let points = MarblesRules.pyramidBoard.cells
         for cell in owner.indices {
             guard let piece = owner[cell] else {
                 if shown[cell] != nil || board.content(at: cell) == nil {
@@ -83,7 +85,6 @@ final class MarblesPyramidNode: SKNode {
             follow()
             return
         }
-        let points = MarblesRules.pyramidBoard.cells
         board.showPreview(Dictionary(uniqueKeysWithValues: cells.map { cell in
             let neighbors = cells.filter { points[$0].isNeighbor(of: points[cell]) }
                 .map { MarblesLayout.position(points[$0]) - MarblesLayout.position(points[cell]) }

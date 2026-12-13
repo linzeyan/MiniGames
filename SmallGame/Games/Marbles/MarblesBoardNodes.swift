@@ -26,17 +26,22 @@ enum MarblesLayout {
     }
 }
 
-/// The wooden tray of 35 dimples and the pieces lying in it.
+/// The wooden tray of dimples and the pieces lying in it.
 final class MarblesFlatBoard: SKNode {
+    let board: MarblesRules.Board
     let diameter: CGFloat
+    private let middle: CGPoint
     private let pieces = SKNode()
     private let ghost = SKNode()
 
     /// Centered on its position, as large as fits in `room`.
-    init(room: CGSize) {
-        let board = MarblesRules.flatBoard
+    init(room: CGSize, board: MarblesRules.Board) {
+        self.board = board
         let spots = board.cells.map(MarblesLayout.spot)
-        let width = (spots.map(\.x).max() ?? 0) + 1, height = (spots.map(\.y).max() ?? 0) + 1
+        let xs = spots.map(\.x), ys = spots.map(\.y)
+        let left = xs.min() ?? 0, bottom = ys.min() ?? 0
+        let width = (xs.max() ?? 0) - left + 1, height = (ys.max() ?? 0) - bottom + 1
+        middle = CGPoint(x: left + (width - 1) / 2, y: bottom + (height - 1) / 2)
         diameter = min(64, (room.width - 28) / width, (room.height - 28) / height)
         super.init()
         let frame = CGSize(width: width * diameter + 22, height: height * diameter + 22)
@@ -66,13 +71,13 @@ final class MarblesFlatBoard: SKNode {
 
     /// A cell's center in this node.
     func spot(_ cell: Int) -> CGPoint {
-        let raw = MarblesLayout.spot(MarblesRules.flatBoard.cells[cell])
-        return CGPoint(x: (raw.x - 2.25) * diameter, y: (raw.y - 3 * sqrt(3) / 2) * diameter)
+        let raw = MarblesLayout.spot(board.cells[cell])
+        return CGPoint(x: (raw.x - middle.x) * diameter, y: (raw.y - middle.y) * diameter)
     }
 
     /// The dimple under `point` (in this node), if it's within a ball's reach.
     func cell(at point: CGPoint) -> Int? {
-        let nearest = MarblesRules.flatBoard.cells.indices.min {
+        let nearest = board.cells.indices.min {
             hypot(spot($0).x - point.x, spot($0).y - point.y) < hypot(spot($1).x - point.x, spot($1).y - point.y)
         }
         guard let nearest else { return nil }
@@ -114,20 +119,31 @@ final class MarblesFlatBoard: SKNode {
 }
 
 /// The shelf below the board: the loose pieces not yet placed, each in its
-/// own slot, so a piece taken back always returns to the same spot.
+/// own slot, so a piece taken back always returns to the same spot. Up to six
+/// slots sit in two rows of three, up to eight in two rows of four, more in
+/// three rows of four; balls are sized so every turn of every piece fits.
 final class MarblesTray: SKNode {
     private(set) var slots: [Int: CGRect] = [:]
     let diameter: CGFloat
+    private let corner: CGFloat
     private var nodes: [Int: SKNode] = [:]
 
-    /// Slots for `loose` pieces in up to two rows of three inside `rect`.
     init(rect: CGRect, loose: [Int]) {
-        let perRow = 3
-        let rows = max(1, (loose.count + perRow - 1) / perRow)
-        let width = rect.width / CGFloat(perRow), height = rect.height / 2
-        diameter = min(30, width / 4.4, height / 3.3)
+        let perRow = loose.count > 6 ? 4 : 3
+        let rows = loose.count > 8 ? 3 : 2
+        let width = rect.width / CGFloat(perRow), height = rect.height / CGFloat(rows)
+        let reach = loose.flatMap { MarblesRules.orientations(of: MarblesRules.shapes[$0], in: .flat) }
+            .reduce(CGSize(width: 1, height: 1)) { reach, shape in
+                let spots = shape.map(MarblesLayout.spot)
+                let xs = spots.map(\.x), ys = spots.map(\.y)
+                return CGSize(width: max(reach.width, (xs.max() ?? 0) - (xs.min() ?? 0) + 1),
+                              height: max(reach.height, (ys.max() ?? 0) - (ys.min() ?? 0) + 1))
+            }
+        diameter = min(30, (width - 16) / reach.width, (height - 14) / reach.height)
+        corner = min(14, height * 0.2)
         super.init()
-        let top = rect.midY + CGFloat(rows) * height / 2
+        let used = (loose.count + perRow - 1) / perRow
+        let top = rect.midY + CGFloat(used) * height / 2
         for (order, piece) in loose.enumerated() {
             let row = order / perRow, column = order % perRow
             let inRow = min(perRow, loose.count - row * perRow)
@@ -156,7 +172,7 @@ final class MarblesTray: SKNode {
         removeAllChildren()
         nodes = [:]
         for (piece, rect) in slots {
-            let card = SKShapeNode(rect: rect.insetBy(dx: 5, dy: 5), cornerRadius: 14)
+            let card = SKShapeNode(rect: rect.insetBy(dx: 5, dy: 5), cornerRadius: corner)
             card.fillColor = UIColor(red: 0.12, green: 0.07, blue: 0.04, alpha: 0.42)
             card.strokeColor = piece == selected ? MarblesStyle.amber : UIColor(white: 1, alpha: 0.1)
             card.lineWidth = piece == selected ? 3 : 1

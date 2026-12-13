@@ -114,7 +114,8 @@ extension MarblesScene {
     private func dropSelected(_ piece: Int, on cell: Int) {
         guard let shape = shapes[piece] else { return }
         for held in shape.indices {
-            if let cells = Rules.cells(of: shape, holding: held, on: cell), session.fits(piece, on: cells) {
+            if let cells = Rules.cells(of: shape, holding: held, on: cell, in: session.level.board),
+               session.fits(piece, on: cells) {
                 place(piece, on: cells)
                 return
             }
@@ -144,7 +145,7 @@ extension MarblesScene {
     /// The dimples the dragged piece would fill with its held ball at `point`.
     private func landing(at point: CGPoint) -> [Int]? {
         guard let dragging, let flatBoard, let cell = flatBoard.cell(at: convert(point, to: flatBoard)),
-              let cells = Rules.cells(of: dragging.shape, holding: dragging.held, on: cell),
+              let cells = Rules.cells(of: dragging.shape, holding: dragging.held, on: cell, in: session.level.board),
               session.fits(dragging.piece, on: cells) else { return nil }
         return cells
     }
@@ -163,7 +164,7 @@ extension MarblesScene {
         case let .board(boardPiece, cell):
             let cells = session.placed[boardPiece] ?? []
             piece = boardPiece
-            shape = cells.map { Rules.flatBoard.cells[$0] }
+            shape = cells.map { session.level.board.cells[$0] }
             held = cells.firstIndex(of: cell) ?? 0
         }
         let node = MarblesStyle.piece(piece, spots: MarblesLayout.spots(shape, diameter: flatBoard.diameter),
@@ -242,9 +243,10 @@ extension MarblesScene {
     private func reshape(_ piece: Int, around cell: Int, with change: (Rules.Shape) -> Rules.Shape) {
         let cells = session.placed[piece] ?? []
         guard let held = cells.firstIndex(of: cell) else { return }
-        let shape = change(cells.map { Rules.flatBoard.cells[$0] })
+        let shape = change(cells.map { session.level.board.cells[$0] })
         AudioManager.shared.play("sfx_marbles_turn")
-        if let moved = Rules.cells(of: shape, holding: held, on: cell), session.place(piece, on: moved) {
+        if let moved = Rules.cells(of: shape, holding: held, on: cell, in: session.level.board),
+           session.place(piece, on: moved) {
             Haptics.impact(.light)
             refresh(animated: true)
         } else {
@@ -305,8 +307,9 @@ extension MarblesScene {
     /// for, lowest first: the way a hand would set a piece down.
     func placements(of piece: Int, covering cell: Int) -> [[Int]] {
         let owner = session.owner
-        let height = Rules.pyramidBoard.cells.map(\.c3)
-        return Rules.placements(piece, in: .pyramid)
+        let board = session.level.board
+        let height = board.cells.map(\.c3)
+        return board.placements[piece]
             .filter { $0.contains(cell) && $0.allSatisfy { owner[$0] == nil } }
             .sorted { first, second in
                 let low = (first.map { height[$0] }.reduce(0, +), second.map { height[$0] }.reduce(0, +))

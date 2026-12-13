@@ -1,7 +1,8 @@
 import Foundation
 
-/// Marble Pyramid's rules: seven strings of glass marbles, every bond at 60°,
-/// fill a flat tray of 35 dimples or stack into a five-layer pyramid of 35.
+/// Marble Pyramid's rules: strings of glass marbles, every bond at 60°, fill
+/// a flat tray of dimples or stack into a pyramid. The first boards hold 35
+/// balls; later ones grow and take more strings.
 ///
 /// Both boards live in one integer lattice. A point is four coordinates;
 /// neighbors differ by +1 in one coordinate and −1 in another. The flat tray
@@ -61,44 +62,32 @@ nonisolated enum MarblesRules {
     /// A piece's balls as axial offsets on the flat grid.
     typealias Shape = [Point]
 
-    struct Board: Sendable {
+    struct Board: Sendable, Equatable {
         let mode: Mode
         let cells: [Point]
         let index: [Point: Int]
+        /// Every way each built-in piece sits on the board, as sorted cell indices.
+        let placements: [[[Int]]]
 
         init(mode: Mode, cells: [Point]) {
             self.mode = mode
             self.cells = cells
-            index = Dictionary(uniqueKeysWithValues: cells.enumerated().map { ($1, $0) })
+            let index = Dictionary(uniqueKeysWithValues: cells.enumerated().map { ($1, $0) })
+            self.index = index
+            placements = shapes.map { MarblesRules.placements(of: $0, mode: mode, cells: cells, index: index) }
         }
 
         var count: Int { cells.count }
+
+        static func == (lhs: Board, rhs: Board) -> Bool { lhs.mode == rhs.mode && lhs.cells == rhs.cells }
     }
-
-    static let rows = 7
-    static let columns = 5
-    static let layers = 5
-
-    /// Seven rows of five, every other row nudged half a ball right: a
-    /// rectangle of dimples on the triangular grid.
-    static let flatBoard = Board(mode: .flat, cells: (0..<rows).flatMap { y in
-        (0..<columns).map { column in Point.axial(column - y / 2, y) }
-    })
-
-    /// Bottom layer first (layer 0 is the floor, 4 the apex ball).
-    static let pyramidBoard = Board(mode: .pyramid, cells: (0..<layers).flatMap { layer in
-        let side = layers - 1 - layer
-        return (0...side).flatMap { c0 in (0...(side - c0)).map { c1 in Point(c0, c1, side - c0 - c1, layer) } }
-    })
-
-    static func board(_ mode: Mode) -> Board { mode == .flat ? flatBoard : pyramidBoard }
 
     // MARK: - Pieces
 
-    /// The set, picked by `tools/marbles_search.swift` (hill climbing over
-    /// every 4–6-ball piece): the flat tray has 1068 fillings and the pyramid
-    /// 4632. Six pieces have no symmetry at all, one has a single mirror.
-    /// Written out here so levels never shift.
+    /// The first seven were picked by `tools/marbles_search.swift` (hill
+    /// climbing over every 4–6-ball piece): the first boards have 1068 flat
+    /// and 4632 pyramid fillings with them. The six after them come in on the
+    /// larger boards. Written out here so levels never shift.
     static let shapes: [Shape] = [
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, 0)],
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1)],
@@ -106,10 +95,17 @@ nonisolated enum MarblesRules {
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1), .axial(1, 0)],
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, 0), .axial(1, 1)],
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(0, 3), .axial(1, 0), .axial(1, 1)],
-        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1), .axial(1, 0), .axial(2, -1)]
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1), .axial(1, 0), .axial(2, -1)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1), .axial(1, 1)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 3), .axial(1, 1), .axial(1, 2)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1), .axial(2, -1)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1), .axial(1, 1), .axial(2, -1)],
+        [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, 0), .axial(2, -1), .axial(3, -1)],
+        [.axial(0, 0), .axial(0, 1), .axial(1, -2), .axial(1, -1), .axial(1, 1), .axial(2, 0)]
     ]
 
-    static var pieceCount: Int { shapes.count }
+    /// The pieces of the first boards.
+    static let firstSet = Array(0..<7)
 
     /// Sorted, shifted so its smallest point is the origin: equal shapes
     /// compare equal however they were turned.
@@ -147,14 +143,14 @@ nonisolated enum MarblesRules {
         shape.map { Point($0.c1, $0.c0, $0.c2, 0) }
     }
 
-    /// The flat cells `shape` covers with its ball `held` on `cell`, or nil
-    /// when a ball would leave the tray.
-    static func cells(of shape: Shape, holding held: Int, on cell: Int) -> [Int]? {
-        guard shape.indices.contains(held), flatBoard.cells.indices.contains(cell) else { return nil }
-        let shift = flatBoard.cells[cell] - shape[held]
+    /// The cells of flat `board` that `shape` covers with its ball `held` on
+    /// `cell`, or nil when a ball would leave the tray.
+    static func cells(of shape: Shape, holding held: Int, on cell: Int, in board: Board) -> [Int]? {
+        guard shape.indices.contains(held), board.cells.indices.contains(cell) else { return nil }
+        let shift = board.cells[cell] - shape[held]
         var cells: [Int] = []
         for point in shape {
-            guard let index = flatBoard.index[point + shift] else { return nil }
+            guard let index = board.index[point + shift] else { return nil }
             cells.append(index)
         }
         return cells
@@ -171,24 +167,20 @@ nonisolated enum MarblesRules {
 
     /// Every way `shape` sits on `board`, as sorted cell indices.
     static func placements(of shape: Shape, on board: Board) -> [[Int]] {
-        orientations(of: shape, in: board.mode).flatMap { turned in
-            board.cells.compactMap { anchor -> [Int]? in
-                var cells: [Int] = []
-                for offset in turned {
-                    guard let cell = board.index[anchor + offset] else { return nil }
-                    cells.append(cell)
-                }
-                return cells.sorted()
-            }
-        }
+        placements(of: shape, mode: board.mode, cells: board.cells, index: board.index)
     }
 
-    private static let flatPlacements = shapes.map { placements(of: $0, on: flatBoard) }
-    private static let pyramidPlacements = shapes.map { placements(of: $0, on: pyramidBoard) }
-
-    /// Piece `piece`'s placements on `mode`'s board, computed once.
-    static func placements(_ piece: Int, in mode: Mode) -> [[Int]] {
-        mode == .flat ? flatPlacements[piece] : pyramidPlacements[piece]
+    private static func placements(of shape: Shape, mode: Mode, cells: [Point], index: [Point: Int]) -> [[Int]] {
+        orientations(of: shape, in: mode).flatMap { turned in
+            cells.compactMap { anchor -> [Int]? in
+                var covered: [Int] = []
+                for offset in turned {
+                    guard let cell = index[anchor + offset] else { return nil }
+                    covered.append(cell)
+                }
+                return covered.sorted()
+            }
+        }
     }
 
     // MARK: - Filling
@@ -197,10 +189,11 @@ nonisolated enum MarblesRules {
     typealias Filling = [Int: [Int]]
 
     /// How far a search goes: counting stops at `limit`, the first `keep`
-    /// fillings come back.
+    /// fillings come back; the search gives up after `steps` rows tried.
     struct Counting: Sendable {
         var limit: Int
         var keep: Int
+        var steps = Int.max
 
         static let first = Counting(limit: 1, keep: 1)
     }
@@ -233,18 +226,18 @@ nonisolated enum MarblesRules {
         let pieceColumn = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, freeCount + $0) })
         var cover = ExactCover(columns: freeCount + order.count,
                                rows: rows.map { row in row.cells.map { column[$0] } + [pieceColumn[row.piece] ?? 0] })
-        let found = cover.solve(limit: counting.limit, keep: counting.keep)
+        let found = cover.solve(limit: counting.limit, keep: counting.keep, steps: counting.steps)
         let fillings = found.solutions.map { solution in
             Dictionary(uniqueKeysWithValues: solution.map { (rows[$0].piece, rows[$0].cells) })
         }
         return (found.count, fillings)
     }
 
-    /// `fill` with the built-in pieces on `mode`'s board.
-    static func fill(_ mode: Mode, free: [Bool], pieces: [Int], counting: Counting,
+    /// `fill` with built-in pieces.
+    static func fill(_ board: Board, free: [Bool], pieces: [Int], counting: Counting,
                      using rng: inout SeededRandom?) -> (count: Int, fillings: [Filling]) {
-        let table = Dictionary(uniqueKeysWithValues: pieces.map { ($0, placements($0, in: mode)) })
-        return fill(board(mode), free: free, pieces: table, counting: counting, using: &rng)
+        let table = Dictionary(uniqueKeysWithValues: pieces.map { ($0, board.placements[$0]) })
+        return fill(board, free: free, pieces: table, counting: counting, using: &rng)
     }
 
     /// Fisher–Yates with our own generator: the standard library's shuffle
@@ -307,11 +300,15 @@ nonisolated struct ExactCover {
         }
     }
 
-    /// Counts exact covers up to `limit`, keeping the first `keep` (as row numbers).
-    mutating func solve(limit: Int, keep: Int) -> (count: Int, solutions: [[Int]]) {
+    private var stepsLeft = Int.max
+
+    /// Counts exact covers up to `limit`, keeping the first `keep` (as row
+    /// numbers); stops early after `steps` rows tried.
+    mutating func solve(limit: Int, keep: Int, steps: Int = .max) -> (count: Int, solutions: [[Int]]) {
         var partial: [Int] = []
         var count = 0
         var kept: [[Int]] = []
+        stepsLeft = steps
         search(&partial, &count, &kept, limit: limit, keep: keep)
         return (count, kept)
     }
@@ -332,7 +329,8 @@ nonisolated struct ExactCover {
         guard size[best] > 0 else { return }
         cover(best)
         var row = down[best]
-        while row != best, count < limit {
+        while row != best, count < limit, stepsLeft > 0 {
+            stepsLeft -= 1
             partial.append(row)
             var node = right[row]
             while node != row {

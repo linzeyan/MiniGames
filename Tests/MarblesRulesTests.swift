@@ -5,29 +5,34 @@ import Testing
 struct MarblesRulesTests {
     private typealias Rules = MarblesRules
 
-    private static let sampled = Array(1...60) + Array(stride(from: 64, through: 500, by: 8))
+    /// Levels 1-45, then every 16th to 1000, plus both sides of every stage change.
+    private static let sampled = Array(Set(Array(1...45) + Array(stride(from: 48, through: 1000, by: 16))
+            + (Rules.flatStages + Rules.pyramidStages).flatMap { [$0.from - 1, $0.from] })).sorted()
 
-    private func emptyBoard(_ mode: Rules.Mode) -> [Bool] {
-        [Bool](repeating: true, count: Rules.board(mode).count)
+    private func emptyBoard(_ board: Rules.Board) -> [Bool] {
+        [Bool](repeating: true, count: board.count)
     }
 
     // MARK: - Boards and pieces
 
-    /// Both boards hold 35 balls, and the seven pieces have exactly that
-    /// many: one set fills either board.
-    @Test func bothBoardsHoldExactlyThePieces() {
-        #expect(Rules.flatBoard.count == 35)
-        #expect(Rules.pyramidBoard.count == 35)
-        #expect(Rules.shapes.map(\.count).reduce(0, +) == 35)
+    /// The first boards hold 35 balls, exactly the first seven pieces; the
+    /// boards grow to a 9×7 tray and a six-layer pyramid.
+    @Test func boardsGrowFromThirtyFive() {
+        #expect(Rules.flatBoards.map(\.count) == [35, 42, 48, 54, 63])
+        #expect(Rules.pyramidBoards.map(\.count) == [35, 46, 52, 56])
+        #expect(Rules.firstSet.map { Rules.shapes[$0].count }.reduce(0, +) == 35)
         #expect(Rules.shapes.allSatisfy { (4...6).contains($0.count) })
-        let layers = Dictionary(grouping: Rules.pyramidBoard.cells, by: \.c3).mapValues(\.count)
+        let layers = Dictionary(grouping: Rules.pyramidBoards[0].cells, by: \.c3).mapValues(\.count)
         #expect(layers == [0: 15, 1: 10, 2: 6, 3: 3, 4: 1])
+        let largest = Dictionary(grouping: Rules.pyramidBoards[3].cells, by: \.c3).mapValues(\.count)
+        #expect(largest == [0: 21, 1: 15, 2: 10, 3: 6, 4: 3, 5: 1])
+        #expect(Set(Rules.flatBoards[4].cells.map(\.c1)).count == 9, "nine rows of seven")
     }
 
     /// The pyramid is face-centered packing: the apex rests on three balls,
     /// the one ball inside touches twelve.
     @Test func pyramidBallsTouchLikeStackedMarbles() {
-        let cells = Rules.pyramidBoard.cells
+        let cells = Rules.pyramidBoards[0].cells
         func touching(_ point: Rules.Point) -> Int { cells.filter { $0.isNeighbor(of: point) }.count }
         #expect(touching(Rules.Point(0, 0, 0, 4)) == 3)
         #expect(touching(Rules.Point(1, 1, 1, 1)) == 12)
@@ -38,43 +43,53 @@ struct MarblesRulesTests {
         }
     }
 
-    /// No piece is so symmetric it slips in every which way: six have 12
-    /// ways to lie on the flat tray, one has a mirror and 6; in the pyramid
-    /// each lies those ways in any of the four plane directions.
+    /// No piece is so symmetric it slips in every which way: all but one
+    /// have 12 ways to lie on the flat tray, one has a mirror and 6; in the
+    /// pyramid each lies those ways in any of the four plane directions.
     @Test func everyPieceHasItsFullSetOfTurns() {
         let turns = Rules.shapes.map { Rules.orientations(of: $0, in: .flat).count }
-        #expect(turns.sorted() == [6, 12, 12, 12, 12, 12, 12])
+        #expect(turns.filter { $0 == 12 }.count == Rules.shapes.count - 1)
+        #expect(turns.filter { $0 == 6 }.count == 1)
         for (shape, flat) in zip(Rules.shapes, turns) {
             #expect(Rules.orientations(of: shape, in: .pyramid).count == 4 * flat)
         }
-        #expect(Set(Rules.shapes.map { Rules.orientations(of: $0, in: .flat).min { $0.lexicographicallyPrecedes($1) } })
-            .count == 7, "seven different pieces")
     }
 
-    /// The set was picked for having many fillings, so a level with few
-    /// pieces fixed still has room to be solved more than one way.
-    @Test func bothBoardsHaveAtLeastAThousandFillings() {
+    /// However a piece is turned or flipped it never matches another one.
+    @Test func everyPieceIsDifferent() {
+        let canonical = Rules.shapes.map { shape in
+            Rules.orientations(of: shape, in: .flat).min { $0.lexicographicallyPrecedes($1) } ?? []
+        }
+        #expect(Rules.shapes.count == 13)
+        #expect(Set(canonical).count == Rules.shapes.count)
+    }
+
+    /// The first set was picked for having many fillings, so a level with
+    /// few pieces fixed still has room to be solved more than one way.
+    @Test func bothFirstBoardsHaveAtLeastAThousandFillings() {
         var rng: SeededRandom?
-        for mode in Rules.Mode.allCases {
-            let count = Rules.fill(mode, free: emptyBoard(mode), pieces: Array(0..<7),
+        for board in [Rules.flatBoards[0], Rules.pyramidBoards[0]] {
+            let count = Rules.fill(board, free: emptyBoard(board), pieces: Rules.firstSet,
                                    counting: .init(limit: 1000, keep: 0), using: &rng).count
-            #expect(count == 1000, "\(mode)")
+            #expect(count == 1000, "\(board.mode)")
         }
     }
 
     /// Every pyramid placement is a real, connected piece inside the pyramid:
     /// its balls touch the same way the piece's do.
     @Test func pyramidPlacementsStayInsideAndKeepTheirShape() {
-        let cells = Rules.pyramidBoard.cells
-        for (piece, shape) in Rules.shapes.enumerated() {
-            let bonds = bondCount(shape)
-            let placements = Rules.placements(piece, in: .pyramid)
-            #expect(!placements.isEmpty)
-            #expect(Set(placements).count == placements.count)
-            for placement in placements {
-                #expect(Set(placement).count == shape.count)
-                #expect(placement.allSatisfy { cells.indices.contains($0) })
-                #expect(bondCount(placement.map { cells[$0] }) == bonds)
+        for board in Rules.pyramidBoards {
+            let cells = board.cells
+            for (piece, shape) in Rules.shapes.enumerated() {
+                let bonds = bondCount(shape)
+                let placements = board.placements[piece]
+                #expect(!placements.isEmpty)
+                #expect(Set(placements).count == placements.count)
+                for placement in placements {
+                    #expect(Set(placement).count == shape.count)
+                    #expect(placement.allSatisfy { cells.indices.contains($0) })
+                    #expect(bondCount(placement.map { cells[$0] }) == bonds)
+                }
             }
         }
     }
@@ -93,49 +108,96 @@ struct MarblesRulesTests {
         #expect(turned == shape)
         #expect(Rules.flipped(Rules.flipped(shape)) == shape)
         #expect(Rules.normalized(Rules.turned(shape)) != Rules.normalized(shape))
-        let middle = Rules.flatBoard.index[.axial(1, 3)] ?? 0
-        let cells = Rules.cells(of: Rules.turned(shape), holding: 1, on: middle)
+        let board = Rules.flatBoards[0]
+        let middle = board.index[.axial(1, 3)] ?? 0
+        let cells = Rules.cells(of: Rules.turned(shape), holding: 1, on: middle, in: board)
         #expect(cells?[1] == middle)
     }
 
     // MARK: - Levels
 
-    /// Every sampled level of both lines is a real filling: fixed and loose
-    /// pieces cover every ball once, and each placement is the piece's own.
+    /// Every sampled level of both lines, on every board size, is a real
+    /// filling: its pieces cover every ball once, each placement is the
+    /// piece's own, and the stage's number of pieces is used.
     @Test func everyLevelIsAFillableBoard() {
         for mode in Rules.Mode.allCases {
             for number in Self.sampled {
                 let level = Rules.level(number, mode: mode)
+                let stage = Rules.stage(level: number, mode: mode)
+                #expect(level.board == stage.board)
                 let all = level.fixed.merging(level.solution) { $1 }
-                #expect(all.count == 7)
-                #expect(all.values.flatMap { $0 }.sorted() == Array(0..<35), "\(mode) \(number)")
+                #expect(all.count == stage.pieces, "\(mode) \(number)")
+                #expect(all.values.flatMap { $0 }.sorted() == Array(0..<level.board.count), "\(mode) \(number)")
                 for (piece, cells) in all {
-                    #expect(Rules.placements(piece, in: mode).contains(cells))
+                    #expect(level.board.placements[piece].contains(cells))
                 }
                 #expect(Set(level.loose) == Set(level.solution.keys))
+                #expect(level.fixed.count >= 2)
             }
         }
     }
 
+    /// Players part-way through keep the levels they knew: levels 1-40 are
+    /// the same puzzles as before the boards grew (fingerprints taken from
+    /// the generator of 0d1eba4).
+    @Test func theFirstFortyLevelsNeverChange() {
+        for (mode, pinned) in [(Rules.Mode.flat, "8ab0308b45322aa3"), (.pyramid, "fc469b29df38aa31")] {
+            var text = ""
+            for number in 1...40 {
+                text += describe(Rules.level(number, mode: mode)) + "|"
+            }
+            var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+            for byte in text.utf8 {
+                hash ^= UInt64(byte)
+                hash = hash &* 0x100_0000_01B3
+            }
+            #expect(String(hash, radix: 16) == pinned, "\(mode)")
+        }
+        #expect(describe(Rules.level(1, mode: .flat)) == "0:f15,20,21,22;1:f18,23,27,33;2:l5,10,11,16,17;"
+            + "3:l19,24,28,29,34;4:f25,26,30,31,32;5:f0,1,2,3,6,7;6:f4,8,9,12,13,14")
+        #expect(describe(Rules.level(40, mode: .pyramid)) == "0:f28,30,33,34;1:l4,8,10,11;2:l13,14,21,23,29;"
+            + "3:f5,9,12,22,24;4:f15,16,17,19,20;5:f0,1,2,3,6,7;6:l18,25,26,27,31,32")
+    }
+
+    private func describe(_ level: Rules.Level) -> String {
+        level.fixed.merging(level.solution) { $1 }.keys.sorted().map { piece in
+            let cells = level.fixed[piece] ?? level.solution[piece] ?? []
+            return "\(piece):\(level.fixed[piece] != nil ? "f" : "l")" + cells.map(String.init).joined(separator: ",")
+        }.joined(separator: ";")
+    }
+
     /// Level N is the same puzzle for everyone, and the two lines differ.
     @Test func levelsAreFixedBySeed() {
-        for number in [1, 40, 333] {
+        for number in [1, 40, 333, 777] {
             #expect(Rules.level(number, mode: .flat) == Rules.level(number, mode: .flat))
             #expect(Rules.level(number, mode: .pyramid) == Rules.level(number, mode: .pyramid))
         }
         #expect(Rules.level(7, mode: .flat).solution != Rules.level(8, mode: .flat).solution)
+        #expect(Rules.level(300, mode: .flat).solution != Rules.level(301, mode: .flat).solution)
     }
 
-    /// Anyone gets through the first 40 levels: at most three pieces to
-    /// place; then it only gets harder, never to an empty board.
-    @Test func piecesToPlaceGrowSlowly() {
-        #expect((1...40).allSatisfy { Rules.looseCount(level: $0) <= 3 })
-        #expect(Rules.looseCount(level: 1) == 2)
-        let counts = (1...600).map(Rules.looseCount)
-        #expect(zip(counts, counts.dropFirst()).allSatisfy { $0 <= $1 })
-        #expect(counts.last == 6)
+    /// Anyone gets through the first 40 levels: the 35-ball boards and at
+    /// most three pieces to place. Then the board and the pieces to place
+    /// only grow, at least two pieces always stay fixed, and late levels
+    /// leave many pieces to place.
+    @Test func boardsAndPiecesToPlaceOnlyGrow() {
         for mode in Rules.Mode.allCases {
-            #expect(Rules.level(25, mode: mode).loose.count == Rules.looseCount(level: 25))
+            #expect((1...40).allSatisfy { Rules.looseCount(level: $0, mode: mode) <= 3 })
+            #expect((1...40).allSatisfy { Rules.stage(level: $0, mode: mode).board.count == 35 })
+            #expect(Rules.stage(level: 41, mode: mode).board.count > 35)
+            #expect(Rules.looseCount(level: 1, mode: mode) == 2)
+            let counts = (1...1000).map { Rules.looseCount(level: $0, mode: mode) }
+            let sizes = (1...1000).map { Rules.stage(level: $0, mode: mode).board.count }
+            #expect(zip(counts, counts.dropFirst()).allSatisfy { $0 <= $1 })
+            #expect(zip(sizes, sizes.dropFirst()).allSatisfy { $0 <= $1 })
+            #expect((1...1000).allSatisfy {
+                Rules.looseCount(level: $0, mode: mode) <= Rules.stage(level: $0, mode: mode).pieces - 2
+            })
+            #expect(sizes.last == Rules.boards(mode).last?.count)
+            #expect((counts.last ?? 0) >= 9)
+            for number in [25, 300] {
+                #expect(Rules.level(number, mode: mode).loose.count == Rules.looseCount(level: number, mode: mode))
+            }
         }
     }
 
@@ -144,7 +206,7 @@ struct MarblesRulesTests {
     /// From an empty tray, following the hint piece by piece fills the board.
     @Test func followingHintsSolvesTheLevel() {
         for mode in Rules.Mode.allCases {
-            for number in [1, 41, 150, 260] {
+            for number in [1, 41, 150, 260, 420] {
                 var session = Rules.Session(level: Rules.level(number, mode: mode))
                 while !session.isSolved {
                     guard case let .place(piece, cells) = session.hint else {
@@ -168,7 +230,7 @@ struct MarblesRulesTests {
                 let level = Rules.level(number, mode: mode)
                 var session = Rules.Session(level: level)
                 let piece = try #require(level.loose.first)
-                let blocking = Rules.placements(piece, in: mode).first { cells in
+                let blocking = level.board.placements[piece].first { cells in
                     guard session.fits(piece, on: cells) else { return false }
                     var trial = session
                     _ = trial.place(piece, on: cells)
@@ -198,7 +260,7 @@ struct MarblesRulesTests {
         let piece = try #require(level.loose.first)
         let cells = try #require(level.solution[piece])
         let fixedCell = try #require(level.fixed.values.first?.first)
-        let overlapping = Rules.placements(piece, in: .flat).first { $0.contains(fixedCell) }
+        let overlapping = level.board.placements[piece].first { $0.contains(fixedCell) }
         let done = session.place(piece, on: try #require(overlapping))
         #expect(!done)
         #expect(!session.canUndo)

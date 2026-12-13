@@ -7,37 +7,126 @@ extension MarblesRules {
     struct Level: Equatable, Sendable {
         let mode: Mode
         let number: Int
+        let board: Board
         let fixed: Filling
         let loose: [Int]
         let solution: Filling
     }
 
-    /// Pieces left to place at `level`: 2 to start, 3 from level 35, then one
-    /// more about every 55 levels to 6 from level 198. Never all 7: an empty
-    /// board is the same puzzle every time.
-    static func looseCount(level: Int) -> Int {
-        min(6, Int(DifficultyCurve.value(at: level, from: 2.5, to: 8.4)))
+    /// `rows` of `columns`, every other row nudged half a ball right: a
+    /// rectangle of dimples on the triangular grid.
+    static func flatBoard(rows: Int, columns: Int) -> Board {
+        Board(mode: .flat, cells: (0..<rows).flatMap { y in
+            (0..<columns).map { column in Point.axial(column - y / 2, y) }
+        })
+    }
+
+    /// The bottom `layers` of a pyramid `base` balls along each floor edge,
+    /// bottom layer first (layer 0 is the floor).
+    static func pyramidBoard(base: Int, layers: Int) -> Board {
+        Board(mode: .pyramid, cells: (0..<layers).flatMap { layer in
+            let side = base - 1 - layer
+            return (0...side).flatMap { c0 in (0...(side - c0)).map { c1 in Point(c0, c1, side - c0 - c1, layer) } }
+        })
+    }
+
+    /// Smallest first; the first of each is the 35-ball board of the first levels.
+    static let flatBoards = [flatBoard(rows: 7, columns: 5), flatBoard(rows: 7, columns: 6),
+                             flatBoard(rows: 8, columns: 6), flatBoard(rows: 9, columns: 6),
+                             flatBoard(rows: 9, columns: 7)]
+    static let pyramidBoards = [pyramidBoard(base: 5, layers: 5), pyramidBoard(base: 6, layers: 3),
+                                pyramidBoard(base: 6, layers: 4), pyramidBoard(base: 6, layers: 6)]
+
+    static func boards(_ mode: Mode) -> [Board] { mode == .flat ? flatBoards : pyramidBoards }
+
+    /// A stretch of levels on one board, with `pieces` strings drawn from
+    /// the set (the first stage always uses `firstSet`).
+    struct Stage: Sendable {
+        let from: Int
+        let board: Board
+        let pieces: Int
+    }
+
+    static let flatStages = [Stage(from: 1, board: flatBoards[0], pieces: 7),
+                             Stage(from: 41, board: flatBoards[1], pieces: 8),
+                             Stage(from: 100, board: flatBoards[2], pieces: 9),
+                             Stage(from: 160, board: flatBoards[3], pieces: 10),
+                             Stage(from: 240, board: flatBoards[4], pieces: 12)]
+    static let pyramidStages = [Stage(from: 1, board: pyramidBoards[0], pieces: 7),
+                                Stage(from: 41, board: pyramidBoards[1], pieces: 9),
+                                Stage(from: 120, board: pyramidBoards[2], pieces: 10),
+                                Stage(from: 200, board: pyramidBoards[3], pieces: 11)]
+
+    static func stage(level: Int, mode: Mode) -> Stage {
+        let stages = mode == .flat ? flatStages : pyramidStages
+        return stages.last { $0.from <= level } ?? stages[0]
+    }
+
+    /// Pieces left to place at `level`: 2 to start, 3 from level 35; past
+    /// level 40 one more about every 40 levels, to 10 at level 400, but
+    /// always at least two stay fixed. Never all of them: an empty board is
+    /// the same puzzle every time.
+    static func looseCount(level: Int, mode: Mode) -> Int {
+        guard level > DifficultyCurve.easyUntil else {
+            return Int(DifficultyCurve.value(at: level, from: 2.5, to: 8.4))
+        }
+        let curve = Int(DifficultyCurve.value(at: level, from: 2.5, to: 10.4))
+        return min(stage(level: level, mode: mode).pieces - 2, curve)
     }
 
     /// Level `number` of `mode`'s line: the same for everyone, seeded by
-    /// the number. A random filling of the whole board, then all but
-    /// `looseCount` of its pieces stay where they are.
+    /// the number. The stage's pieces (drawn at random past the first
+    /// stage) fill the whole board at random, then all but `looseCount` of
+    /// them stay where they are.
     static func level(_ number: Int, mode: Mode) -> Level {
         let number = max(1, number)
+        let stage = stage(level: number, mode: mode)
         var rng: SeededRandom? = SeededRandom(seed: UInt64(number) &* 0x9E37_79B9_7F4A_7C15
             ^ (mode == .flat ? 0x5DEE_CE66 : 0xB5AD_4ECE))
-        let all = Array(0..<pieceCount)
-        let full = fill(mode, free: [Bool](repeating: true, count: board(mode).count), pieces: all,
-                        counting: .first, using: &rng)
-        guard let filling = full.fillings.first, var generator = rng else {
+        let free = [Bool](repeating: true, count: stage.board.count)
+        var pieces = firstSet
+        var filling: Filling?
+        while filling == nil {
+            if stage.from > 1, var generator = rng {
+                pieces = draw(stage.pieces, totaling: stage.board.count, using: &generator)
+                rng = generator
+            }
+            let counting = stage.from > 1 ? Counting(limit: 1, keep: 1, steps: drawSteps) : .first
+            filling = fill(stage.board, free: free, pieces: pieces, counting: counting, using: &rng).fillings.first
+        }
+        guard let filling, var generator = rng else {
             preconditionFailure("the piece set always fills the \(mode) board")
         }
-        var order = all
+        var order = pieces
         shuffle(&order, using: &generator)
-        let loose = Array(order.prefix(looseCount(level: number))).sorted()
+        let loose = Array(order.prefix(looseCount(level: number, mode: mode))).sorted()
         let fixed = filling.filter { !loose.contains($0.key) }
-        return Level(mode: mode, number: number, fixed: fixed, loose: loose,
+        return Level(mode: mode, number: number, board: stage.board, fixed: fixed, loose: loose,
                      solution: filling.filter { loose.contains($0.key) })
+    }
+
+    /// How long one drawn set gets to fill its board before another is drawn.
+    static let drawSteps = 2000
+
+    /// `count` different pieces whose balls add up to `total`: the first such
+    /// set in a shuffled order of all pieces.
+    static func draw(_ count: Int, totaling total: Int, using rng: inout SeededRandom) -> [Int] {
+        var order = Array(shapes.indices)
+        shuffle(&order, using: &rng)
+        func pick(from start: Int, left: Int, balls: Int) -> [Int]? {
+            if left == 0 { return balls == 0 ? [] : nil }
+            guard start < order.count, balls > 0 else { return nil }
+            for next in start..<order.count where shapes[order[next]].count <= balls {
+                if let rest = pick(from: next + 1, left: left - 1, balls: balls - shapes[order[next]].count) {
+                    return [order[next]] + rest
+                }
+            }
+            return nil
+        }
+        guard let set = pick(from: 0, left: count, balls: total) else {
+            preconditionFailure("no \(count) pieces make \(total) balls")
+        }
+        return set.sorted()
     }
 
     // MARK: - Hints
@@ -71,12 +160,12 @@ extension MarblesRules {
     }
 
     private static func finish(_ level: Level, placed: Filling, pieces: [Int]) -> Filling? {
-        var free = [Bool](repeating: true, count: board(level.mode).count)
+        var free = [Bool](repeating: true, count: level.board.count)
         for cells in level.fixed.values.map({ $0 }) + placed.values.map({ $0 }) {
             for cell in cells { free[cell] = false }
         }
         var rng: SeededRandom?
-        return fill(level.mode, free: free, pieces: pieces, counting: .first, using: &rng).fillings.first
+        return fill(level.board, free: free, pieces: pieces, counting: .first, using: &rng).fillings.first
     }
 
     // MARK: - Session
@@ -100,7 +189,7 @@ extension MarblesRules {
 
         /// Which piece covers each cell, fixed ones included.
         var owner: [Int?] {
-            var owner = [Int?](repeating: nil, count: board(level.mode).count)
+            var owner = [Int?](repeating: nil, count: level.board.count)
             for (piece, cells) in level.fixed.merging(placed, uniquingKeysWith: { $1 }) {
                 for cell in cells { owner[cell] = piece }
             }
@@ -114,7 +203,7 @@ extension MarblesRules {
         func fits(_ piece: Int, on cells: [Int]) -> Bool {
             guard level.loose.contains(piece) else { return false }
             let sorted = cells.sorted()
-            guard MarblesRules.placements(piece, in: level.mode).contains(sorted) else { return false }
+            guard level.board.placements[piece].contains(sorted) else { return false }
             let owner = owner
             return sorted.allSatisfy { owner[$0] == nil || owner[$0] == piece }
         }
