@@ -135,12 +135,6 @@ PAINTINGS = [
      "The sitter is Madame Gautreau, a fixture of Paris society. When the portrait was shown at the 1884 "
      "Paris Salon, one strap had slipped off her shoulder and it caused a scandal. Sargent later repainted the "
      "strap in place and soon moved to London."),
-    ("card_players", "met", "435868", 1906,
-     "玩紙牌的人", "The Card Players", "塞尚", "Paul Cézanne", "1890–92 年", "1890–92",
-     "塞尚在故鄉艾克斯找當地的農人當模特兒，前後畫了五幅玩紙牌的人。"
-     "他們專心看著手上的牌，沒有人說話，畫面安靜又穩重。",
-     "Cézanne used farmhands from around his hometown of Aix-en-Provence as models and painted five versions "
-     "of the card players. The men study their cards in silence, and the whole scene feels calm and solid."),
     ("dance_class", "met", "438817", 1917,
      "舞蹈課", "The Dance Class", "竇加", "Edgar Degas", "1874 年", "1874",
      "竇加最愛畫芭蕾舞者，不是在舞台上，而是在排練和休息的時候。拄著手杖的老師是有名的舞蹈大師佩羅。"
@@ -148,13 +142,6 @@ PAINTINGS = [
      "Degas loved to paint ballet dancers — not on stage, but rehearsing and resting. The teacher leaning on "
      "his stick is the famous ballet master Jules Perrot. Look closely: one girl scratches her back, another "
      "fixes her skirt."),
-    ("ia_orana_maria", "met", "438821", 1903,
-     "聖母頌", "Ia Orana Maria (Hail Mary)", "高更", "Paul Gauguin", "1891 年", "1891",
-     "這是高更搬到大溪地之後畫的第一幅大作品。他把聖母和聖嬰畫成穿著花布的大溪地母子，"
-     "畫名是大溪地話的「萬福瑪利亞」。左邊花叢後面還藏著一位黃翅膀的天使。",
-     "Gauguin's first major painting after he moved to Tahiti. He shows Mary and the infant Jesus as a "
-     "Tahitian mother and child in a flowered cloth; the title is Tahitian for \"Hail Mary\". An angel with "
-     "yellow wings hides behind the flowers on the left."),
     ("grande_jatte", "aic", "27992", 1891,
      "大碗島的星期天下午", "A Sunday on La Grande Jatte — 1884", "秀拉", "Georges Seurat", "1884–86 年", "1884–86",
      "大碗島是巴黎塞納河上的小島，週末大家都來這裡散步、釣魚。秀拉花了兩年，用無數個純色小點畫出這幅畫，"
@@ -197,20 +184,6 @@ PAINTINGS = [
      "Painted on the terrace of a restaurant on the Seine just outside Paris. Despite the title, the two "
      "models were not actually sisters. Renoir's quick, light brushwork brings out the flowers, the yarn and "
      "the green riverbank."),
-    ("childs_bath", "aic", "111442", 1926,
-     "孩子的沐浴", "The Child's Bath", "卡薩特", "Mary Cassatt", "1893 年", "1893",
-     "卡薩特是住在巴黎的美國畫家，也是少數和印象派一起展出的女性。她最常畫母親和孩子。"
-     "從上往下看的角度和大片的條紋布，是向日本浮世繪學的。",
-     "Cassatt was an American painter living in Paris and one of the few women who showed with the "
-     "Impressionists. Mothers and children were her favorite subject. The view from above and the bold "
-     "striped dress are lessons she took from Japanese prints."),
-    ("moulin_rouge", "aic", "61128", 1901,
-     "紅磨坊", "At the Moulin Rouge", "羅特列克", "Henri de Toulouse-Lautrec", "1892–95 年", "1892–95",
-     "紅磨坊是巴黎有名的歌舞廳，羅特列克天天在那裡畫畫。後方那個戴帽子的矮個子就是他自己，"
-     "旁邊高高的是他的表哥。右邊被燈光照成綠色的臉，讓夜晚顯得有點詭異。",
-     "The Moulin Rouge was a famous Paris dance hall, and Toulouse-Lautrec drew there almost every night. The "
-     "short man in a hat at the back is the artist himself, beside his tall cousin. The face lit green on the "
-     "right gives the night an eerie edge."),
     ("vangogh_self", "aic", "80607", 1890,
      "自畫像", "Self-Portrait", "梵谷", "Vincent van Gogh", "1887 年", "1887",
      "梵谷沒錢請模特兒，就對著鏡子畫自己，一生畫了三十多幅自畫像。這幅是在巴黎畫的，"
@@ -258,13 +231,6 @@ PAINTINGS = [
      "Monet loved Japanese prints and built a Japanese-style arched bridge over his water-lily pond at "
      "Giverny. The green bridge, the willows and the lilies fill the whole canvas; he went on to paint the "
      "bridge more than a dozen times."),
-    ("watson_shark", "nga", "46471", 1815,
-     "華生與鯊魚", "Watson and the Shark", "科普利", "John Singleton Copley", "1778 年", "1778",
-     "1749 年，十四歲的華生在古巴哈瓦那港游泳時被鯊魚攻擊，失去了一條腿。船上的人拚命拉他上船，"
-     "他後來活了下來，還當上倫敦市長，請科普利把這一刻畫成畫。",
-     "In 1749, fourteen-year-old Brook Watson was attacked by a shark while swimming in Havana harbor and lost "
-     "a leg. The sailors fight to pull him out; he survived, later became Lord Mayor of London, and asked "
-     "Copley to paint the moment."),
 ]
 
 

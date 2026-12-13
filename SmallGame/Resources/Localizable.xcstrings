@@ -1675,13 +1675,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The 30 painting images come from the open-access collections of The Metropolitan Museum of Art, the Art Institute of Chicago, the Rijksmuseum and the National Gallery of Art, released under CC0 or the Public Domain Mark; every painter died more than 70 years ago. The notes on each painting are our own."
+            "value" : "The painting images come from the open-access collections of The Metropolitan Museum of Art, the Art Institute of Chicago, the Rijksmuseum and the National Gallery of Art, released under CC0 or the Public Domain Mark; every painter died more than 70 years ago. The notes on each painting are our own."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "30 幅畫作的圖檔來自大都會藝術博物館、芝加哥藝術博物館、荷蘭國家博物館與美國國家藝廊的開放資料，以 CC0 或公眾領域標章釋出；畫家都已過世超過 70 年。畫作介紹是我們自己寫的。"
+            "value" : "畫作的圖檔來自大都會藝術博物館、芝加哥藝術博物館、荷蘭國家博物館與美國國家藝廊的開放資料，以 CC0 或公眾領域標章釋出；畫家都已過世超過 70 年。畫作介紹是我們自己寫的。"
           }
         }
       }

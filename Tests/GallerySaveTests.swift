@@ -138,9 +138,14 @@ struct GallerySaveTests {
 
     // MARK: - The paintings
 
-    @Test func thirtyPaintingsEachWithItsImagesInTheBundle() {
+    @Test func paintingsShowingNuditySmokingOrDrinkingStayOffTheWall() {
+        let takenDown: Set = ["ia_orana_maria", "watson_shark", "childs_bath", "card_players", "moulin_rouge"]
+        #expect(GalleryCatalog.ids.isDisjoint(with: takenDown))
+    }
+
+    @Test func twentyFivePaintingsEachWithItsImagesInTheBundle() {
         let paintings = GalleryCatalog.paintings
-        #expect(paintings.count == 30)
+        #expect(paintings.count == 25)
         #expect(Set(paintings.map(\.id)).count == paintings.count)
         for painting in paintings {
             #expect(Bundle.main.url(forResource: painting.imageName, withExtension: nil) != nil, "\(painting.id)")
