@@ -60,7 +60,7 @@ extension RailsStyle {
         case .straight, .cross: extrude(square, side, up, hub: .zero)
         case .crest: extrude(crestSide, side, up, hub: .zero)
         case .valley: extrude(valleySide, side, up, hub: SIMD2(1.2, -1.2))
-        case .curve: extrude(pie, right, side, hub: SIMD2(0.9, 0.1))
+        case .curve: extrude(quarterRing, right, side, hub: SIMD2(0.44, 0.56))
         }
         let body = geometry([(mesh, material(color(kind), key: "body-\(kind)"))])
         bodies[kind] = body
@@ -110,17 +110,22 @@ extension RailsStyle {
             + arc(SIMD2(near, 0.5 - reach), rounding, from: 90 + tilt, to: 180, segments: 3)
     }
 
-    /// The curve's plate seen from above, in (x, z): a quarter disc of radius
-    /// 2 round the plate's corner, the track's 1.5 running half a cell inside its rim.
-    private static var pie: [Rim] {
+    /// The curve seen from above, in (x, z): a quarter ring round the plate's
+    /// corner, radii 1 to 2, the track's 1.5 down its middle. Four make a
+    /// hollow ring; the ends are whole cell faces, like a straight's.
+    private static var quarterRing: [Rim] {
         let center = SIMD2<Double>(1.5, -0.5)
-        let radius = 2 - inset, gap = inset + rounding
-        let reach = ((radius - rounding) * (radius - rounding) - gap * gap).squareRoot()
+        let outer = 2 - inset, inner = 1 + inset, gap = inset + rounding
+        let reach = ((outer - rounding) * (outer - rounding) - gap * gap).squareRoot()
         let tilt = atan2(gap, reach) * 180 / .pi
-        return corner(1.5 - gap, -0.5 + gap, from: 270)
-            + arc(SIMD2(1.5 - gap, -0.5 + reach), rounding, from: 0, to: 90 + tilt, segments: 3)
-            + arc(center, radius, from: 90 + tilt, to: 180 - tilt, segments: 32)
+        let near = ((inner + rounding) * (inner + rounding) - gap * gap).squareRoot()
+        let nearTilt = atan2(gap, near) * 180 / .pi
+        return arc(SIMD2(1.5 - gap, -0.5 + reach), rounding, from: 0, to: 90 + tilt, segments: 3)
+            + arc(center, outer, from: 90 + tilt, to: 180 - tilt, segments: 32)
             + arc(SIMD2(1.5 - reach, -0.5 + gap), rounding, from: 180 - tilt, to: 270, segments: 3)
+            + arc(SIMD2(1.5 - near, -0.5 + gap), rounding, from: 270, to: 360 - nearTilt, segments: 3)
+            + arc(center, inner, from: 180 - nearTilt, to: 90 + nearTilt, segments: 24)
+            + arc(SIMD2(1.5 - gap, -0.5 + near), rounding, from: 270 + nearTilt, to: 360, segments: 3)
     }
 
     /// `outline`, counterclockwise in the plane of `wide` and `tall`, pushed
