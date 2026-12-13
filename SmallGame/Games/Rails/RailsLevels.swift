@@ -24,8 +24,6 @@ extension RailsRules {
         let stations: [Station]
         /// The blocks taken out: one solution.
         let holes: [Piece]
-        /// Bare blocks holding the track up.
-        let supports: [Cell]
         /// Kinds in the tray, sorted, decoys included.
         let tray: [Kind]
 
@@ -205,24 +203,7 @@ extension RailsRules {
             tray.append(tuning.removable[Int(rng.next() % UInt64(tuning.removable.count))])
         }
         return Level(number: number, size: tuning.size, loop: loop, start: start, stations: stations, holes: holes,
-                     supports: supports(under: loop), tray: tray.sorted { $0.rawValue < $1.rawValue })
-    }
-
-    /// Columns of bare blocks from each track block down to the ground,
-    /// stopping where the car needs the space.
-    private static func supports(under loop: [Piece]) -> [Cell] {
-        var blocks = Set(loop.map(\.cell))
-        let open = Set(loop.flatMap(\.open))
-        var supports: [Cell] = []
-        for piece in loop {
-            var cell = piece.cell &- up
-            while cell.y >= 0, !blocks.contains(cell), !open.contains(cell) {
-                blocks.insert(cell)
-                supports.append(cell)
-                cell = cell &- up
-            }
-        }
-        return supports
+                     tray: tray.sorted { $0.rawValue < $1.rawValue })
     }
 
     // MARK: - Session
@@ -251,7 +232,7 @@ extension RailsRules {
 
         var pieces: [Piece] { level.fixed + placed.values.sorted { "\($0.cell)" < "\($1.cell)" } }
 
-        var blocks: Set<Cell> { Set(pieces.map(\.cell) + level.supports) }
+        var blocks: Set<Cell> { Set(pieces.map(\.cell)) }
 
         func isFixed(_ cell: Cell) -> Bool { blocks.contains(cell) && placed[cell] == nil }
 

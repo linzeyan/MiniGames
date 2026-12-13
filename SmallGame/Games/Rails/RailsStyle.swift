@@ -126,30 +126,6 @@ enum RailsStyle {
         return node
     }
 
-    /// A bare support: a pale lattice cube.
-    static func support() -> SCNNode {
-        let box = SCNBox(width: 0.9, height: 1, length: 0.9, chamferRadius: 0.04)
-        box.firstMaterial = material(UIColor(white: 1, alpha: 1), key: "support", shine: 6)
-        box.firstMaterial?.diffuse.contents = lattice
-        let node = SCNNode(geometry: box)
-        return node
-    }
-
-    private static let lattice = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { context in
-        cream.setFill()
-        context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
-        let cg = context.cgContext
-        cg.setStrokeColor(mix(cream, ink, 0.25).cgColor)
-        cg.setLineWidth(5)
-        cg.stroke(CGRect(x: 2.5, y: 2.5, width: 59, height: 59))
-        cg.setLineWidth(3)
-        cg.move(to: CGPoint(x: 4, y: 4))
-        cg.addLine(to: CGPoint(x: 60, y: 60))
-        cg.move(to: CGPoint(x: 60, y: 4))
-        cg.addLine(to: CGPoint(x: 4, y: 60))
-        cg.strokePath()
-    }
-
     // MARK: - Track
 
     private static var tracks: [RailsRules.Kind: SCNGeometry] = [:]

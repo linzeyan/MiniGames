@@ -14,7 +14,7 @@ struct RailsLevelsTests {
     @Test(arguments: sampled)
     func theWholeCoasterIsARealLoop(number: Int) {
         let level = Rules.level(number)
-        let cells = level.loop.map(\.cell) + level.supports
+        let cells = level.loop.map(\.cell)
         #expect(Set(cells).count == cells.count, "one block per cell")
         #expect(cells.allSatisfy(level.contains))
         let open = Set(level.loop.flatMap(\.open))

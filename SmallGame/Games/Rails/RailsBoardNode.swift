@@ -1,7 +1,7 @@
 import SceneKit
 import SpriteKit
 
-/// The coaster through `Board3D`: blocks and supports on the lawn, beads on
+/// The coaster through `Board3D`: blocks on the lawn, beads on
 /// the spots where a block would join, a see-through preview of the move
 /// being chosen, and the car.
 final class RailsBoardNode: SKNode {
@@ -64,7 +64,7 @@ final class RailsBoardNode: SKNode {
         Rules.Cell(index % size.x, index / size.x % size.y, index / (size.x * size.y))
     }
 
-    /// Blocks, supports and spot beads to match the session; a newly set block drops in.
+    /// Blocks and spot beads to match the session; a newly set block drops in.
     func sync(_ session: Rules.Session, spots: Set<Rules.Cell>, animated: Bool) {
         var wanted: [Int: (key: String, make: () -> SCNNode)] = [:]
         let stations = Dictionary(session.level.stations.map { ($0.cell, $0.kind) }) { first, _ in first }
@@ -77,7 +77,6 @@ final class RailsBoardNode: SKNode {
             wanted[index(piece.cell)] = ("placed-\(piece.kind)-\(piece.pose)",
                                          { RailsStyle.block(piece, fixed: false) })
         }
-        for cell in session.level.supports { wanted[index(cell)] = ("support", RailsStyle.support) }
         for cell in spots where wanted[index(cell)] == nil { wanted[index(cell)] = ("spot", RailsStyle.spot) }
         for cell in Set(shown.keys).subtracting(wanted.keys) {
             board.set(nil, at: cell)
