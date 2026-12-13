@@ -5,19 +5,33 @@ import SpriteKit
 /// pieces lie, pale beads on the empty spots, and a see-through preview of
 /// the move being chosen.
 final class MarblesPyramidNode: SKNode {
+    private enum T {
+        static let squareYaw: Float = 0.22
+    }
+
     let board: Board3D
     private let marker = SKShapeNode(circleOfRadius: 10)
     private var shown: [Int: (piece: Int, fixed: Bool)] = [:]
     private var anchor: Int?
 
     let points: [MarblesRules.Point]
+    let lattice: MarblesRules.Lattice
 
     init(size: CGSize, board pyramid: MarblesRules.Board) {
         points = pyramid.cells
-        board = Board3D(size: size, cells: pyramid.cells.map(MarblesLayout.position), cellRadius: 0.5)
+        lattice = pyramid.lattice
+        board = Board3D(size: size, cells: pyramid.cells.map { MarblesLayout.position($0, in: pyramid.lattice) },
+                        cellRadius: 0.5)
         super.init()
         addChild(board)
-        board.world.addChildNode(Self.base(side: pyramid.cells.map(\.c0).max() ?? 4))
+        if lattice == .square {
+            board.world.addChildNode(Self.squareBase(side: (pyramid.cells.map(\.c0).max() ?? 8) / 2))
+            var view = board.view
+            view.yaw = T.squareYaw
+            board.setView(view)
+        } else {
+            board.world.addChildNode(Self.base(side: pyramid.cells.map(\.c0).max() ?? 4))
+        }
         marker.strokeColor = MarblesStyle.amber
         marker.lineWidth = 3
         marker.fillColor = .clear
@@ -35,7 +49,7 @@ final class MarblesPyramidNode: SKNode {
     private static func base(side: Int) -> SCNNode {
         let corners = [MarblesRules.Point(side, 0, 0, 0), MarblesRules.Point(0, side, 0, 0),
                        MarblesRules.Point(0, 0, side, 0)]
-            .map(MarblesLayout.position)
+            .map { MarblesLayout.position($0, in: .triangular) }
         let middle = corners.reduce(SIMD3<Float>(), +) / 3
         let path = UIBezierPath()
         for (index, corner) in corners.enumerated() {
@@ -44,6 +58,18 @@ final class MarblesPyramidNode: SKNode {
             if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
         }
         path.close()
+        return plank(path)
+    }
+
+    /// A low wooden square under the bottom layer, `side` balls past the first along each edge.
+    private static func squareBase(side: Int) -> SCNNode {
+        let reach = CGFloat(side) + 1.1
+        let rect = CGRect(x: -0.55, y: -CGFloat(side) - 0.55, width: reach, height: reach)
+        return plank(UIBezierPath(roundedRect: rect, cornerRadius: 0.4))
+    }
+
+    /// `path` (x along the floor's x, y along its −z) as a wooden slab just under the balls.
+    private static func plank(_ path: UIBezierPath) -> SCNNode {
         let shape = SCNShape(path: path, extrusionDepth: 0.25)
         shape.chamferRadius = 0.08
         let material = SCNMaterial()
@@ -70,9 +96,8 @@ final class MarblesPyramidNode: SKNode {
             let fixed = session.isFixed(piece)
             if let current = shown[cell], current.piece == piece, current.fixed == fixed { continue }
             let cells = (session.level.fixed[piece] ?? session.placed[piece]) ?? []
-            let neighbors = cells.filter { points[$0].isNeighbor(of: points[cell]) }
-                .map { MarblesLayout.position(points[$0]) - MarblesLayout.position(points[cell]) }
-            board.set(MarblesStyle.ball3D(piece, fixed: fixed, toward: neighbors), at: cell, animated: animated)
+            board.set(MarblesStyle.ball3D(piece, fixed: fixed, toward: bonds(of: cells, at: cell)), at: cell,
+                      animated: animated)
             shown[cell] = (piece, fixed)
         }
     }
@@ -86,11 +111,15 @@ final class MarblesPyramidNode: SKNode {
             return
         }
         board.showPreview(Dictionary(uniqueKeysWithValues: cells.map { cell in
-            let neighbors = cells.filter { points[$0].isNeighbor(of: points[cell]) }
-                .map { MarblesLayout.position(points[$0]) - MarblesLayout.position(points[cell]) }
-            return (cell, MarblesStyle.ball3D(piece, fixed: false, toward: neighbors))
+            (cell, MarblesStyle.ball3D(piece, fixed: false, toward: bonds(of: cells, at: cell)))
         }))
         follow()
+    }
+
+    /// From `cell` toward each of its neighbors among `cells`, in board space.
+    private func bonds(of cells: [Int], at cell: Int) -> [SIMD3<Float>] {
+        cells.filter { points[$0].isNeighbor(of: points[cell], in: lattice) }
+            .map { board.cells[$0] - board.cells[cell] }
     }
 
     /// Keeps the ring on the anchor as the view turns.

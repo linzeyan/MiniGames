@@ -57,7 +57,7 @@ extension MarblesScene {
         guard let tag = hit else { return false }
         press(tag)
         if tag.name == "turn" || tag.name == "flip" {
-            reshapeSelected(with: tag.name == "flip" ? Rules.flipped : Rules.turned)
+            reshapeSelected(with: tag.name == "flip" ? flipped : turned)
             return true
         }
         guard let selected else { return true }
@@ -135,7 +135,7 @@ extension MarblesScene {
             startDrag(grab, at: grabStart)
         }
         guard let dragging, let flatBoard else { return }
-        let spots = MarblesLayout.spots(dragging.shape, diameter: flatBoard.diameter)
+        let spots = MarblesLayout.spots(dragging.shape, diameter: flatBoard.diameter, in: lattice)
         let held = CGPoint(x: point.x, y: point.y + T.lift)
         dragging.node.position = CGPoint(x: held.x - spots[dragging.held].x, y: held.y - spots[dragging.held].y)
         let target = landing(at: held)
@@ -167,8 +167,8 @@ extension MarblesScene {
             shape = cells.map { session.level.board.cells[$0] }
             held = cells.firstIndex(of: cell) ?? 0
         }
-        let node = MarblesStyle.piece(piece, spots: MarblesLayout.spots(shape, diameter: flatBoard.diameter),
-                                      diameter: flatBoard.diameter, fixed: false)
+        let spots = MarblesLayout.spots(shape, diameter: flatBoard.diameter, in: lattice)
+        let node = MarblesStyle.piece(piece, spots: spots, diameter: flatBoard.diameter, fixed: false)
         node.zPosition = 40
         node.alpha = 0.95
         addChild(node)
@@ -226,7 +226,7 @@ extension MarblesScene {
         switch grab {
         case .tray(let piece):
             if mode == .flat, selected == piece {
-                shapes[piece] = shapes[piece].map(Rules.turned)
+                shapes[piece] = shapes[piece].map(turned)
                 AudioManager.shared.play("sfx_marbles_turn")
             } else {
                 selected = selected == piece && mode == .pyramid ? nil : piece
@@ -234,7 +234,7 @@ extension MarblesScene {
             }
             refresh(animated: false)
         case let .board(piece, cell):
-            reshape(piece, around: cell, with: Rules.turned)
+            reshape(piece, around: cell, with: turned)
         }
     }
 
@@ -262,12 +262,12 @@ extension MarblesScene {
         Haptics.impact(.medium)
         switch grab {
         case .tray(let piece):
-            shapes[piece] = shapes[piece].map(Rules.flipped)
+            shapes[piece] = shapes[piece].map(flipped)
             selected = piece
             AudioManager.shared.play("sfx_marbles_turn")
             refresh(animated: false)
         case let .board(piece, cell):
-            reshape(piece, around: cell, with: Rules.flipped)
+            reshape(piece, around: cell, with: flipped)
         }
     }
 

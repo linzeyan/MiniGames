@@ -11,8 +11,8 @@ struct SettingsStoreTests {
         return defaults
     }
 
-    /// A fresh install must arrive with sound on and analog steering: these
-    /// ship enabled, so an unset key cannot mean "off".
+    /// A fresh install must arrive with sound on, analog steering and square
+    /// marbles: these ship enabled, so an unset key cannot mean "off".
     @Test func shippingDefaults() {
         let store = SettingsStore(defaults: makeDefaults(#function))
         #expect(store.isMusicEnabled)
@@ -20,14 +20,17 @@ struct SettingsStoreTests {
         #expect(store.isHapticsEnabled)
         #expect(store.isCloudSyncEnabled)
         #expect(store.usesDigitalControl == false)
+        #expect(store.marblesLattice == .square)
     }
 
     @Test func togglesPersist() {
         let store = SettingsStore(defaults: makeDefaults(#function))
         store.isMusicEnabled = false
         store.usesDigitalControl = true
+        store.marblesLattice = .triangular
         #expect(store.isMusicEnabled == false)
         #expect(store.usesDigitalControl)
+        #expect(store.marblesLattice == .triangular)
     }
 
     /// A player who muted the old build must stay muted after the upgrade —

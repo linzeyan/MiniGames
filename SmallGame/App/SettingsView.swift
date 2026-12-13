@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings sheet: audio, feedback, control style, iCloud sync, the
+/// Settings sheet: audio, feedback, control style, Marble Pyramid's layout, iCloud sync, the
 /// housekeeping actions (replay tutorials, clear records), and the sources
 /// and licenses page.
 struct SettingsView: View {
@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var isHapticsEnabled = SettingsStore().isHapticsEnabled
     @State private var isCloudSyncEnabled = SettingsStore().isCloudSyncEnabled
     @State private var usesDigitalControl = SettingsStore().usesDigitalControl
+    @State private var marblesLattice = SettingsStore().marblesLattice
     @State private var language = SettingsStore().language
     @State private var isConfirmingScoreReset = false
     @State private var didResetTutorials = false
@@ -31,6 +32,7 @@ struct SettingsView: View {
             Form {
                 audioSection
                 controlSection
+                marblesSection
                 syncSection
                 generalSection
             }
@@ -66,6 +68,20 @@ struct SettingsView: View {
             Text("settings.section.gameplay")
         } footer: {
             Text("settings.digital_control.note")
+        }
+    }
+
+    private var marblesSection: some View {
+        Section {
+            Picker("settings.marbles.lattice", selection: $marblesLattice) {
+                Text("settings.marbles.lattice.square").tag(MarblesRules.Lattice.square)
+                Text("settings.marbles.lattice.triangular").tag(MarblesRules.Lattice.triangular)
+            }
+            .onChange(of: marblesLattice) { settings.marblesLattice = marblesLattice }
+        } header: {
+            Text("game.marbles.name")
+        } footer: {
+            Text("settings.marbles.lattice.note")
         }
     }
 

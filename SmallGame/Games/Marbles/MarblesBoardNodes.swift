@@ -2,22 +2,28 @@ import SpriteKit
 
 /// Where balls go on screen, in ball diameters.
 enum MarblesLayout {
-    /// A flat point on the triangular grid, rows √3/2 apart.
-    static func spot(_ point: MarblesRules.Point) -> CGPoint {
-        CGPoint(x: CGFloat(point.c0) + CGFloat(point.c1) / 2, y: CGFloat(point.c1) * sqrt(3) / 2)
+    /// A flat point: on the triangular grid rows are √3/2 apart; square
+    /// points are in doubled coordinates.
+    static func spot(_ point: MarblesRules.Point, in lattice: MarblesRules.Lattice) -> CGPoint {
+        if lattice == .square { return CGPoint(x: CGFloat(point.c0) / 2, y: CGFloat(point.c1) / 2) }
+        return CGPoint(x: CGFloat(point.c0) + CGFloat(point.c1) / 2, y: CGFloat(point.c1) * sqrt(3) / 2)
     }
 
     /// A shape's ball centers at `diameter`, centered on the origin.
-    static func spots(_ shape: MarblesRules.Shape, diameter: CGFloat) -> [CGPoint] {
-        let raw = shape.map(spot)
+    static func spots(_ shape: MarblesRules.Shape, diameter: CGFloat, in lattice: MarblesRules.Lattice) -> [CGPoint] {
+        let raw = shape.map { spot($0, in: lattice) }
         let xs = raw.map(\.x), ys = raw.map(\.y)
         let middle = CGPoint(x: ((xs.min() ?? 0) + (xs.max() ?? 0)) / 2, y: ((ys.min() ?? 0) + (ys.max() ?? 0)) / 2)
         return raw.map { CGPoint(x: ($0.x - middle.x) * diameter, y: ($0.y - middle.y) * diameter) }
     }
 
-    /// The pyramid in 3D: barycentric (a, b, c, d) summing to 4 over a
-    /// tetrahedron with 4-ball edges, y up, so neighbors are 1 apart.
-    static func position(_ point: MarblesRules.Point) -> SIMD3<Float> {
+    /// The pyramid in 3D, y up, neighbors 1 apart. At 60° barycentric
+    /// (a, b, c, d) summing to 4 over a tetrahedron with 4-ball edges; a
+    /// square point sits at (c0 / 2, layer / √2, c1 / 2).
+    static func position(_ point: MarblesRules.Point, in lattice: MarblesRules.Lattice) -> SIMD3<Float> {
+        if lattice == .square {
+            return SIMD3(Float(point.c0) / 2, Float(point.c3) / Float(2).squareRoot(), Float(point.c1) / 2)
+        }
         let radius = 4 / Float(3).squareRoot()
         let corners: [SIMD3<Float>] = [SIMD3(0, 0, -radius), SIMD3(2, 0, radius / 2), SIMD3(-2, 0, radius / 2),
                                        SIMD3(0, 4 * (Float(2) / 3).squareRoot(), 0)]
@@ -37,7 +43,7 @@ final class MarblesFlatBoard: SKNode {
     /// Centered on its position, as large as fits in `room`.
     init(room: CGSize, board: MarblesRules.Board) {
         self.board = board
-        let spots = board.cells.map(MarblesLayout.spot)
+        let spots = board.cells.map { MarblesLayout.spot($0, in: board.lattice) }
         let xs = spots.map(\.x), ys = spots.map(\.y)
         let left = xs.min() ?? 0, bottom = ys.min() ?? 0
         let width = (xs.max() ?? 0) - left + 1, height = (ys.max() ?? 0) - bottom + 1
@@ -51,7 +57,10 @@ final class MarblesFlatBoard: SKNode {
         tray.lineWidth = 3
         addChild(tray)
         for cell in board.cells.indices {
-            let dimple = SKShapeNode(circleOfRadius: diameter * 0.42)
+            let dimple = board.lattice == .square
+                ? SKShapeNode(rectOf: CGSize(width: diameter * 0.86, height: diameter * 0.86),
+                              cornerRadius: diameter * 0.2)
+                : SKShapeNode(circleOfRadius: diameter * 0.42)
             dimple.fillColor = MarblesStyle.dimple
             dimple.strokeColor = UIColor(white: 1, alpha: 0.12)
             dimple.lineWidth = 1.5
@@ -71,7 +80,7 @@ final class MarblesFlatBoard: SKNode {
 
     /// A cell's center in this node.
     func spot(_ cell: Int) -> CGPoint {
-        let raw = MarblesLayout.spot(board.cells[cell])
+        let raw = MarblesLayout.spot(board.cells[cell], in: board.lattice)
         return CGPoint(x: (raw.x - middle.x) * diameter, y: (raw.y - middle.y) * diameter)
     }
 
@@ -125,22 +134,26 @@ final class MarblesFlatBoard: SKNode {
 final class MarblesTray: SKNode {
     private(set) var slots: [Int: CGRect] = [:]
     let diameter: CGFloat
+    let lattice: MarblesRules.Lattice
     private let corner: CGFloat
     private var nodes: [Int: SKNode] = [:]
 
-    init(rect: CGRect, loose: [Int]) {
+    init(rect: CGRect, loose: [Int], lattice: MarblesRules.Lattice) {
         let perRow = loose.count > 6 ? 4 : 3
         let rows = loose.count > 8 ? 3 : 2
         let width = rect.width / CGFloat(perRow), height = rect.height / CGFloat(rows)
-        let reach = loose.flatMap { MarblesRules.orientations(of: MarblesRules.shapes[$0], in: .flat) }
+        let reach = loose.flatMap {
+            MarblesRules.orientations(of: MarblesRules.shapes(lattice)[$0], in: .flat, lattice: lattice)
+        }
             .reduce(CGSize(width: 1, height: 1)) { reach, shape in
-                let spots = shape.map(MarblesLayout.spot)
+                let spots = shape.map { MarblesLayout.spot($0, in: lattice) }
                 let xs = spots.map(\.x), ys = spots.map(\.y)
                 return CGSize(width: max(reach.width, (xs.max() ?? 0) - (xs.min() ?? 0) + 1),
                               height: max(reach.height, (ys.max() ?? 0) - (ys.min() ?? 0) + 1))
             }
         diameter = min(30, (width - 16) / reach.width, (height - 14) / reach.height)
         corner = min(14, height * 0.2)
+        self.lattice = lattice
         super.init()
         let used = (loose.count + perRow - 1) / perRow
         let top = rect.midY + CGFloat(used) * height / 2
@@ -165,7 +178,8 @@ final class MarblesTray: SKNode {
     /// Ball centers of `piece` as drawn in its slot, in the tray's parent.
     func spots(of piece: Int, shape: MarblesRules.Shape) -> [CGPoint] {
         guard let rect = slots[piece] else { return [] }
-        return MarblesLayout.spots(shape, diameter: diameter).map { CGPoint(x: $0.x + rect.midX, y: $0.y + rect.midY) }
+        return MarblesLayout.spots(shape, diameter: diameter, in: lattice)
+            .map { CGPoint(x: $0.x + rect.midX, y: $0.y + rect.midY) }
     }
 
     func sync(showing pieces: [Int], shapes: [Int: MarblesRules.Shape], selected: Int?) {

@@ -1,15 +1,16 @@
 import Foundation
 
-/// Marble Pyramid's rules: strings of glass marbles, every bond at 60°, fill
-/// a flat tray of dimples or stack into a pyramid. The first boards hold 35
-/// balls; later ones grow and take more strings.
+/// Marble Pyramid's rules: strings of glass marbles, fill a flat tray of
+/// dimples or stack into a pyramid. The boards grow after the first levels
+/// and take more strings. Marbles touch at 60° (`Lattice.triangular`) or on
+/// a square grid (`Lattice.square`, see `MarblesLattice.swift`).
 ///
-/// Both boards live in one integer lattice. A point is four coordinates;
-/// neighbors differ by +1 in one coordinate and −1 in another. The flat tray
-/// uses the first three (summing to 0, the triangular lattice), the pyramid
-/// all four (each ≥ 0, summing to 4: a tetrahedron of balls, face-centered
-/// cubic packing). Turning and flipping a piece is permuting and negating
-/// coordinates.
+/// At 60° both boards live in one integer lattice. A point is four
+/// coordinates; neighbors differ by +1 in one coordinate and −1 in another.
+/// The flat tray uses the first three (summing to 0, the triangular
+/// lattice), the pyramid all four (each ≥ 0, summing to 4: a tetrahedron of
+/// balls, face-centered cubic packing). Turning and flipping a piece is
+/// permuting and negating coordinates.
 nonisolated enum MarblesRules {
     enum Mode: String, CaseIterable, Codable, Sendable {
         case flat, pyramid
@@ -52,34 +53,43 @@ nonisolated enum MarblesRules {
             (lhs.c0, lhs.c1, lhs.c2, lhs.c3) < (rhs.c0, rhs.c1, rhs.c2, rhs.c3)
         }
 
-        func isNeighbor(of other: Point) -> Bool {
+        func isNeighbor(of other: Point, in lattice: Lattice) -> Bool {
             let delta = [c0 - other.c0, c1 - other.c1, c2 - other.c2, c3 - other.c3]
+            if lattice == .square {
+                return delta[2] == 0 && delta[0] * delta[0] + delta[1] * delta[1] + 2 * delta[3] * delta[3] == 4
+            }
             return delta.filter { $0 == 1 }.count == 1 && delta.filter { $0 == -1 }.count == 1
                 && delta.filter { $0 == 0 }.count == 2
         }
     }
 
-    /// A piece's balls as axial offsets on the flat grid.
+    /// A piece's balls as points of the flat grid.
     typealias Shape = [Point]
 
     struct Board: Sendable, Equatable {
         let mode: Mode
+        let lattice: Lattice
         let cells: [Point]
         let index: [Point: Int]
-        /// Every way each built-in piece sits on the board, as sorted cell indices.
+        /// Every way each of the lattice's pieces sits on the board, as sorted cell indices.
         let placements: [[[Int]]]
 
-        init(mode: Mode, cells: [Point]) {
+        init(mode: Mode, lattice: Lattice, cells: [Point]) {
             self.mode = mode
+            self.lattice = lattice
             self.cells = cells
             let index = Dictionary(uniqueKeysWithValues: cells.enumerated().map { ($1, $0) })
             self.index = index
-            placements = shapes.map { MarblesRules.placements(of: $0, mode: mode, cells: cells, index: index) }
+            placements = shapes(lattice).map {
+                MarblesRules.placements(of: $0, mode: mode, lattice: lattice, cells: cells, index: index)
+            }
         }
 
         var count: Int { cells.count }
 
-        static func == (lhs: Board, rhs: Board) -> Bool { lhs.mode == rhs.mode && lhs.cells == rhs.cells }
+        static func == (lhs: Board, rhs: Board) -> Bool {
+            lhs.mode == rhs.mode && lhs.lattice == rhs.lattice && lhs.cells == rhs.cells
+        }
     }
 
     // MARK: - Pieces
@@ -88,7 +98,7 @@ nonisolated enum MarblesRules {
     /// climbing over every 4–6-ball piece): the first boards have 1068 flat
     /// and 4632 pyramid fillings with them. The six after them come in on the
     /// larger boards. Written out here so levels never shift.
-    static let shapes: [Shape] = [
+    static let triangularShapes: [Shape] = [
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, 0)],
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1)],
         [.axial(0, 0), .axial(0, 1), .axial(1, -2), .axial(1, -1), .axial(2, -2)],
@@ -104,7 +114,7 @@ nonisolated enum MarblesRules {
         [.axial(0, 0), .axial(0, 1), .axial(1, -2), .axial(1, -1), .axial(1, 1), .axial(2, 0)]
     ]
 
-    /// The pieces of the first boards.
+    /// The 60° pieces of the first boards; the 90° levels draw theirs on every board.
     static let firstSet = Array(0..<7)
 
     /// Sorted, shifted so its smallest point is the origin: equal shapes
@@ -115,10 +125,11 @@ nonisolated enum MarblesRules {
         return sorted.map { $0 - origin }
     }
 
-    /// Every distinct way to turn and flip `shape` in `mode`'s lattice, the
-    /// shape's own (normalized) first. The flat tray has 12 at most; in the
-    /// pyramid a flat piece can lie in any of four plane directions.
-    static func orientations(of shape: Shape, in mode: Mode) -> [Shape] {
+    /// Every distinct way to turn and flip `shape` on `mode`'s board, the
+    /// shape's own (normalized) first. At 60° the flat tray has 12 at most;
+    /// in the pyramid a flat piece can lie in any of four plane directions.
+    static func orientations(of shape: Shape, in mode: Mode, lattice: Lattice) -> [Shape] {
+        if lattice == .square { return squareOrientations(of: shape, in: mode) }
         var seen = Set<Shape>()
         var result: [Shape] = []
         for order in permutations(Array(0..<mode.dimensions)) {
@@ -133,14 +144,15 @@ nonisolated enum MarblesRules {
         return result
     }
 
-    /// A flat shape turned 60° clockwise as seen on screen, balls in the same order.
-    static func turned(_ shape: Shape) -> Shape {
-        shape.map { Point(-$0.c2, -$0.c0, -$0.c1, 0) }
+    /// A flat shape turned clockwise as seen on screen (60°, or 90° on the
+    /// square grid), balls in the same order.
+    static func turned(_ shape: Shape, in lattice: Lattice) -> Shape {
+        lattice == .square ? shape.map { Point($0.c1, -$0.c0, 0, 0) } : shape.map { Point(-$0.c2, -$0.c0, -$0.c1, 0) }
     }
 
     /// A flat shape flipped over, balls in the same order.
-    static func flipped(_ shape: Shape) -> Shape {
-        shape.map { Point($0.c1, $0.c0, $0.c2, 0) }
+    static func flipped(_ shape: Shape, in lattice: Lattice) -> Shape {
+        lattice == .square ? shape.map { Point(-$0.c0, $0.c1, 0, 0) } : shape.map { Point($0.c1, $0.c0, $0.c2, 0) }
     }
 
     /// The cells of flat `board` that `shape` covers with its ball `held` on
@@ -167,11 +179,12 @@ nonisolated enum MarblesRules {
 
     /// Every way `shape` sits on `board`, as sorted cell indices.
     static func placements(of shape: Shape, on board: Board) -> [[Int]] {
-        placements(of: shape, mode: board.mode, cells: board.cells, index: board.index)
+        placements(of: shape, mode: board.mode, lattice: board.lattice, cells: board.cells, index: board.index)
     }
 
-    private static func placements(of shape: Shape, mode: Mode, cells: [Point], index: [Point: Int]) -> [[Int]] {
-        orientations(of: shape, in: mode).flatMap { turned in
+    private static func placements(of shape: Shape, mode: Mode, lattice: Lattice, cells: [Point],
+                                   index: [Point: Int]) -> [[Int]] {
+        orientations(of: shape, in: mode, lattice: lattice).flatMap { turned in
             cells.compactMap { anchor -> [Int]? in
                 var covered: [Int] = []
                 for offset in turned {

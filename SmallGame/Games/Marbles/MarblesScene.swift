@@ -6,7 +6,8 @@ import SpriteKit
 /// after level 40.
 /// Each level sets some strings down already; any way of filling the rest
 /// clears it. No timer and no losing; each board has its own line of levels
-/// and the record is the two lines' sum.
+/// for each way the marbles touch (Settings: square or 60°), and the record
+/// is all the lines' sum.
 final class MarblesScene: MiniGameScene {
     enum T {
         static let buttonY: CGFloat = 76
@@ -28,10 +29,11 @@ final class MarblesScene: MiniGameScene {
     typealias Rules = MarblesRules
 
     var save: MarblesSave
+    let lattice = SettingsStore().marblesLattice
     var mode: Rules.Mode
     var sessions: [Rules.Mode: Rules.Session] = [:]
     var session: Rules.Session {
-        get { sessions[mode] ?? Rules.Session(level: Rules.level(1, mode: mode)) }
+        get { sessions[mode] ?? Rules.Session(level: Rules.level(1, mode: mode, lattice: lattice)) }
         set { sessions[mode] = newValue }
     }
 
@@ -95,7 +97,8 @@ final class MarblesScene: MiniGameScene {
         self.mode = mode
         super.init(size: size)
         let pinned = UserDefaults.standard.integer(forKey: "marbles.level")
-        sessions[mode] = Rules.Session(level: Rules.level(pinned > 0 ? pinned : save.cleared(mode) + 1, mode: mode))
+        let number = pinned > 0 ? pinned : save.cleared(mode, lattice: lattice) + 1
+        sessions[mode] = Rules.Session(level: Rules.level(number, mode: mode, lattice: lattice))
     }
 
     @available(*, unavailable)
@@ -156,7 +159,9 @@ final class MarblesScene: MiniGameScene {
         selected = nil
         clearPreview()
         let level = session.level
-        shapes = Dictionary(uniqueKeysWithValues: level.loose.map { ($0, Rules.normalized(Rules.shapes[$0])) })
+        shapes = Dictionary(uniqueKeysWithValues: level.loose.map {
+            ($0, Rules.normalized(Rules.shapes(lattice)[$0]))
+        })
         let top = size.height - T.boardTop
         switch mode {
         case .flat:
@@ -173,7 +178,7 @@ final class MarblesScene: MiniGameScene {
             addChild(node)
             pyramid = node
         }
-        let tray = MarblesTray(rect: trayRect, loose: level.loose)
+        let tray = MarblesTray(rect: trayRect, loose: level.loose, lattice: lattice)
         tray.zPosition = 4
         addChild(tray)
         self.tray = tray
@@ -273,7 +278,8 @@ final class MarblesScene: MiniGameScene {
         save.mode = line.rawValue
         SaveStore().save(save, for: .marbles)
         if sessions[line] == nil {
-            sessions[line] = Rules.Session(level: Rules.level(save.cleared(line) + 1, mode: line))
+            sessions[line] = Rules.Session(level: Rules.level(save.cleared(line, lattice: lattice) + 1, mode: line,
+                                                              lattice: lattice))
         }
         AudioManager.shared.play("sfx_marbles_turn")
         layOut()
@@ -283,7 +289,7 @@ final class MarblesScene: MiniGameScene {
         guard !isClearing else { return }
         isClearing = true
         let level = session.level.number
-        save.clear(level, of: mode)
+        save.clear(level, of: mode, lattice: lattice)
         SaveStore().save(save, for: .marbles)
         onRecord?(save.record)
         AudioManager.shared.play("sfx_marbles_clear")
@@ -296,7 +302,7 @@ final class MarblesScene: MiniGameScene {
         addChild(MarblesStyle.banner(String(localized: "marbles.cleared"), at: middle, duration: T.clearDelay - 0.5))
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             guard let self else { return }
-            sessions[mode] = Rules.Session(level: Rules.level(level + 1, mode: mode))
+            sessions[mode] = Rules.Session(level: Rules.level(level + 1, mode: mode, lattice: lattice))
             layOut()
         }]))
     }
@@ -340,54 +346,5 @@ final class MarblesScene: MiniGameScene {
             return
         }
         place(piece, on: cells)
-    }
-}
-
-/// The pyramid's move being chosen, and the bar under it.
-extension MarblesScene {
-    func clearPreview() {
-        candidates = []
-        choice = 0
-        anchor = nil
-        pyramid?.preview(nil, cells: [], anchor: nil)
-        flatBoard?.showGhost(nil)
-        drawBar()
-    }
-
-    func showChoice() {
-        guard let selected, candidates.indices.contains(choice) else { return clearPreview() }
-        pyramid?.preview(selected, cells: candidates[choice], anchor: anchor)
-        drawBar()
-    }
-
-    /// Flat: turn and flip for the chosen tray piece. Pyramid: cancel, next
-    /// and place while a move is shown.
-    func drawBar() {
-        bar.removeAllChildren()
-        if mode == .flat {
-            let items = [(String(localized: "marbles.turn"), "turn"), (String(localized: "marbles.flip"), "flip")]
-            for (index, (text, name)) in items.enumerated() {
-                let tag = MarblesStyle.tag(text, width: 120, active: selected != nil)
-                tag.name = name
-                tag.position = CGPoint(x: size.width / 2 + (CGFloat(index) - 0.5) * 132, y: barY)
-                bar.addChild(tag)
-            }
-            return
-        }
-        guard !candidates.isEmpty else { return }
-        let next = String(localized: "marbles.next \(choice + 1) \(candidates.count)")
-        let items: [(text: String, width: CGFloat, name: String)] = [
-            (String(localized: "marbles.cancel"), 84, "cancel"),
-            (next, 132, "next"),
-            (String(localized: "marbles.place"), 100, "place")
-        ]
-        var x = size.width / 2 - (84 + 132 + 100 + 20) / 2
-        for (text, width, name) in items {
-            let tag = MarblesStyle.tag(text, width: width, active: name != "next" || candidates.count > 1)
-            tag.name = name
-            tag.position = CGPoint(x: x + width / 2, y: barY)
-            bar.addChild(tag)
-            x += width + 10
-        }
     }
 }

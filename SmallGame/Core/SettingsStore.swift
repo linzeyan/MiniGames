@@ -39,6 +39,13 @@ struct SettingsStore {
         nonmutating set { defaults.set(newValue, forKey: Key.digitalControl) }
     }
 
+    /// How Marble Pyramid's marbles touch: the square grid unless the
+    /// player picks 60°. Each has its own levels and progress.
+    var marblesLattice: MarblesRules.Lattice {
+        get { MarblesRules.Lattice(rawValue: defaults.string(forKey: Key.marblesLattice) ?? "") ?? .square }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.marblesLattice) }
+    }
+
     /// In-app language override. iOS reads `AppleLanguages` from the app's own
     /// defaults at launch, so a change here needs a relaunch to take effect —
     /// the alternative (a custom bundle swap) is far more to maintain.
@@ -113,6 +120,7 @@ struct SettingsStore {
         static let cloudSync = "settings.icloud.enabled"
         static let digitalControl = "settings.control.digital"
         static let language = "settings.language"
+        static let marblesLattice = "settings.marbles.lattice"
         static let appleLanguages = "AppleLanguages"
         static let migratedFromMuted = "settings.migratedFromMuted"
         static let legacyMuted = "settings.muted"
