@@ -72,14 +72,7 @@ extension RailsRules {
         let number = max(1, number)
         let tuning = tuning(level: number)
         var rng = seed(number)
-        var grown = coaster(tuning, using: &rng)
-        if number.isMultiple(of: 2) {
-            let neighbors = [number - 1, number + 1].map { neighbor in
-                var other = seed(neighbor)
-                return outline(coaster(Self.tuning(level: neighbor), using: &other).loop)
-            }
-            for _ in 0..<8 where neighbors.contains(outline(grown.loop)) { grown = coaster(tuning, using: &rng) }
-        }
+        let grown = coaster(number, tuning: tuning, using: &rng)
         return carve(trimmed(grown.loop, start: grown.start), tuning: tuning, number: number, using: &rng)
     }
 
@@ -87,7 +80,20 @@ extension RailsRules {
         SeededRandom(seed: UInt64(number) &* 0x9E37_79B9_7F4A_7C15 ^ 0x2545_F491_4F6C_DD1D)
     }
 
-    private static func coaster(_ tuning: Tuning, using rng: inout SeededRandom) -> (loop: [Piece], start: JointSide) {
+    private static func coaster(_ number: Int, tuning: Tuning,
+                                using rng: inout SeededRandom) -> (loop: [Piece], start: JointSide) {
+        let taken = [number - 2, number - 1, number + 1, number + 2]
+            .filter { $0 >= 1 && $0 % 3 < number % 3 && Self.tuning(level: $0).crossing == tuning.crossing }
+            .map { neighbor in
+                var other = seed(neighbor)
+                return outline(coaster(neighbor, tuning: Self.tuning(level: neighbor), using: &other).loop)
+            }
+        var grown = closed(tuning, using: &rng)
+        for _ in 0..<8 where taken.contains(outline(grown.loop)) { grown = closed(tuning, using: &rng) }
+        return grown
+    }
+
+    private static func closed(_ tuning: Tuning, using rng: inout SeededRandom) -> (loop: [Piece], start: JointSide) {
         while true {
             if let grown = grow(tuning, using: &rng) { return grown }
         }

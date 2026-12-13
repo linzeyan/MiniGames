@@ -75,15 +75,17 @@ struct RailsLevelsTests {
 
     /// Levels 6, 7 and 8 were once one coaster give or take a straight. Two
     /// coasters look alike when their blocks bar the straights match by kind
-    /// and by the ways their track faces, wherever they sit: never two in a row.
-    @Test func neighboringLevelsNeverLookAlike() {
-        let outlines = (1...61).map { number in
+    /// and by the ways their track faces, wherever they sit: any three levels
+    /// in a row look different.
+    @Test func threeLevelsInARowNeverLookAlike() {
+        let outlines = (1...62).map { number in
             Rules.level(number).loop.filter { $0.kind != .straight }
                 .map { [$0.kind.rawValue] + Set($0.ends.map(\.normal.y)).sorted() }
                 .sorted { $0.lexicographicallyPrecedes($1) }
         }
         for number in 1...60 {
             #expect(outlines[number - 1] != outlines[number], "levels \(number) and \(number + 1)")
+            #expect(outlines[number - 1] != outlines[number + 1], "levels \(number) and \(number + 2)")
         }
     }
 
