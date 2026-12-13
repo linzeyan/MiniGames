@@ -151,7 +151,7 @@ final class MarblesTray: SKNode {
                 return CGSize(width: max(reach.width, (xs.max() ?? 0) - (xs.min() ?? 0) + 1),
                               height: max(reach.height, (ys.max() ?? 0) - (ys.min() ?? 0) + 1))
             }
-        diameter = min(30, (width - 16) / reach.width, (height - 14) / reach.height)
+        diameter = min(24, (width - 16) / reach.width, (height - 14) / reach.height)
         corner = min(14, height * 0.2)
         self.lattice = lattice
         super.init()

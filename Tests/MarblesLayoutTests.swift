@@ -40,6 +40,25 @@ struct MarblesLayoutTests {
         }
     }
 
+    /// Ten loose pieces on a big phone still show marbles big enough to make
+    /// out; the tray grows only into room the board can spare, so the
+    /// pyramid keeps its marbles' size.
+    @Test func aFullTrayStaysReadableOnBigPhones() {
+        let rect = MarblesScene.trayRect(in: Self.phone)
+        let room = MarblesScene.boardRect(in: Self.phone).size
+        for lattice in Rules.Lattice.allCases {
+            let pieces = Array(Rules.shapes(lattice).indices)
+            for loose in [Array(pieces.prefix(10)), Array(pieces.suffix(10))] {
+                let tray = MarblesTray(rect: rect, loose: loose, lattice: lattice)
+                #expect(tray.diameter >= 15, "\(lattice): \(tray.diameter)")
+            }
+            for board in Rules.boards(.pyramid, lattice: lattice) {
+                let shown = MarblesPyramidNode(size: room, board: board).board
+                #expect(shown.project(shown.center).scale * 0.84 > 35, "\(lattice) \(board.count)")
+            }
+        }
+    }
+
     @Test func everyTurnOfEveryLoosePieceStaysInItsSlot() {
         for size in [Self.phone, Self.small] {
             let rect = MarblesScene.trayRect(in: size)

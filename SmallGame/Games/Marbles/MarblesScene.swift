@@ -15,9 +15,10 @@ final class MarblesScene: MiniGameScene {
         static let buttonReach: CGFloat = 34
         static let hudY: CGFloat = 80
         static let trayBottom: CGFloat = 114
-        static let trayHeight: ClosedRange<CGFloat> = 160...204
+        static let trayHeight: ClosedRange<CGFloat> = 180...280
         static let barHeight: CGFloat = 60
         static let boardTop: CGFloat = 112
+        static let boardRoom: CGFloat = 300
         static let lift: CGFloat = 44
         static let dragStart: CGFloat = 10
         static let longPress: TimeInterval = 0.45
@@ -141,8 +142,10 @@ final class MarblesScene: MiniGameScene {
         refresh(animated: false)
     }
 
+    /// The board keeps `T.boardRoom`; the tray takes the rest, within its bounds.
     static func trayRect(in size: CGSize) -> CGRect {
-        let height = min(max(size.height * 0.27, T.trayHeight.lowerBound), T.trayHeight.upperBound)
+        let spare = size.height - T.boardTop - T.barHeight - T.trayBottom - T.boardRoom
+        let height = min(max(spare, T.trayHeight.lowerBound), T.trayHeight.upperBound)
         return CGRect(x: 16, y: T.trayBottom, width: size.width - 32, height: height)
     }
 
