@@ -141,17 +141,8 @@ h2 { margin: 0; font-size: clamp(32px, 4.4vw, 44px); }
 .games { padding: 24px 0 56px; }
 
 h3 {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
   margin: 44px 0 20px;
   font-size: 26px;
-}
-
-h3 span {
-  color: var(--red);
-  font: 600 15px var(--body);
-  font-variant-numeric: tabular-nums;
 }
 
 .cards {
