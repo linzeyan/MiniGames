@@ -20,6 +20,8 @@ final class PrismBoardNode: SKNode {
     private let beams = SKNode()
     private let hover = SKShapeNode()
     private let picked = SKShapeNode()
+    private let needs = SKNode()
+    private var needSpots: [CGPoint] = []
     private(set) var pieces: [Int: PrismPieceNode] = [:]
     private(set) var trayPieces: [Int: PrismPieceNode] = [:]
 
@@ -50,6 +52,7 @@ final class PrismBoardNode: SKNode {
         if rows > 0 { addChild(tray(trayRect)) }
         beams.zPosition = 2
         addChild(beams)
+        addChild(needs)
         for (outline, color) in [(hover, UIColor.white), (picked, PrismStyle.amber)] {
             outline.strokeColor = color.withAlphaComponent(0.85)
             outline.lineWidth = 2
@@ -169,6 +172,32 @@ final class PrismBoardNode: SKNode {
         if animated {
             node.setScale(1.12)
             node.run(.scale(to: 1, duration: 0.14))
+        }
+    }
+
+    /// Rings what a lit board still lacks: the pieces left in the tray, or
+    /// the optics no beam reaches.
+    func showNeeds(_ shortfall: PrismRules.Shortfall?, on board: PrismRules.Board) {
+        let spots: [CGPoint]
+        let side: CGFloat
+        switch shortfall {
+        case .trayLeft:
+            spots = board.tray.indices.filter { board.tray[$0] != nil }.map { slots[$0] }
+            side = T.slot + 4
+        case .dark(let cells):
+            spots = cells.map { point(board.cell($0)) }
+            side = cell - 2
+        case nil:
+            spots = []
+            side = 0
+        }
+        guard spots != needSpots else { return }
+        needSpots = spots
+        needs.removeAllChildren()
+        for spot in spots {
+            let ring = PrismStyle.needRing(side: side)
+            ring.position = spot
+            needs.addChild(ring)
         }
     }
 

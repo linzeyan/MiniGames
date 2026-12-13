@@ -52,6 +52,12 @@ enum PrismRules {
         }
 
         var isRotatable: Bool { self == .mirror || self == .splitter || self == .prism }
+
+        /// The pieces that work the light: mirrors, half-mirrors, prisms, cellophane.
+        var isOptic: Bool {
+            if case .filter = self { return true }
+            return isRotatable
+        }
     }
 
     struct Piece: Hashable {
@@ -72,6 +78,9 @@ enum PrismRules {
         /// Pieces still to place; a placed piece leaves a hole, so the tray
         /// doesn't reshuffle under the player's thumb.
         var tray: [Piece?] = []
+        /// Lit lanterns aren't enough: every tray piece must be down and
+        /// every optic on the board in some beam.
+        var mustUseAll = false
 
         init(width: Int, height: Int) {
             self.width = width
@@ -226,9 +235,38 @@ enum PrismRules {
     }
 
     /// Every lantern glows its own color — and there's at least one.
-    static func isSolved(_ board: Board, _ trace: Trace) -> Bool {
+    static func lanternsLit(_ board: Board, _ trace: Trace) -> Bool {
         let lanterns = board.lanterns
         return !lanterns.isEmpty && lanterns.allSatisfy { trace.received[$0.index] == $0.target }
+    }
+
+    static func lanternsLit(_ board: Board) -> Bool {
+        lanternsLit(board, trace(board))
+    }
+
+    /// What a `mustUseAll` board still lacks once its lanterns glow.
+    enum Shortfall: Hashable {
+        case trayLeft
+        /// Optics no beam reaches, by cell index.
+        case dark([Int])
+    }
+
+    static func shortfall(_ board: Board, _ trace: Trace) -> Shortfall? {
+        guard board.mustUseAll else { return nil }
+        if board.tray.contains(where: { $0 != nil }) { return .trayLeft }
+        let dark = darkOptics(board, trace)
+        return dark.isEmpty ? nil : .dark(dark)
+    }
+
+    /// Optics on the board that no beam reaches.
+    static func darkOptics(_ board: Board, _ trace: Trace) -> [Int] {
+        board.cells.indices.filter { board.cells[$0]?.kind.isOptic == true && !trace.reached[$0] }
+    }
+
+    /// Every lantern glows its own color; on a `mustUseAll` board the tray
+    /// is empty and every optic is in the light as well.
+    static func isSolved(_ board: Board, _ trace: Trace) -> Bool {
+        lanternsLit(board, trace) && shortfall(board, trace) == nil
     }
 
     static func isSolved(_ board: Board) -> Bool {

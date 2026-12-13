@@ -286,11 +286,34 @@ enum PrismStyle {
         return pill
     }
 
+    /// A dashed amber ring round a piece the board still needs: in the
+    /// tray, or out of the light.
+    static func needRing(side: CGFloat) -> SKNode {
+        let rect = CGRect(x: -side / 2, y: -side / 2, width: side, height: side)
+        let path = CGPath(roundedRect: rect, cornerWidth: 12, cornerHeight: 12, transform: nil)
+        let ring = SKShapeNode(path: path.copy(dashingWithPhase: 0, lengths: [6, 4]))
+        ring.strokeColor = amber
+        ring.lineWidth = 2.5
+        ring.lineCap = .round
+        ring.zPosition = 4
+        ring.alpha = 0
+        let appear = SKAction.fadeIn(withDuration: 0.2)
+        appear.timingMode = .easeOut
+        if UIAccessibility.isReduceMotionEnabled {
+            ring.run(appear)
+        } else {
+            let pulse = SKAction.sequence([.fadeAlpha(to: 0.45, duration: 0.7), .fadeAlpha(to: 1, duration: 0.7)])
+            pulse.timingMode = .easeInEaseOut
+            ring.run(.sequence([appear, .repeatForever(pulse)]))
+        }
+        return ring
+    }
+
     /// Centered announcement on a pill.
-    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval) -> SKNode {
+    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval, size: CGFloat = 18) -> SKNode {
         let label = SKLabelNode(fontNamed: "Menlo-Bold")
         label.text = text
-        label.fontSize = 18
+        label.fontSize = size
         label.fontColor = amber
         label.verticalAlignmentMode = .center
         let width = label.frame.width + 40

@@ -8,6 +8,8 @@ extension PrismRules {
     static let prismsFrom = 25
     static let splittersFrom = 50
     static let mixesFrom = 60
+    /// From here every tray piece must go down and every optic be lit.
+    static let strictFrom = 41
     /// Deals that must meet every knob exactly before any lightable deal will do.
     private static let strictAttempts = 200
 
@@ -38,12 +40,9 @@ extension PrismRules {
         return max(1, Int(Double(lanterns(level: level)) * DifficultyCurve.value(at: level, from: 0, to: 0.6)))
     }
 
-    static func decoys(level: Int) -> Int {
-        max(0, Int(DifficultyCurve.value(at: level, from: -0.4, to: 2.99)))
-    }
-
     static func walls(level: Int) -> Int {
-        Int(DifficultyCurve.value(at: level, from: 1, to: 6.99))
+        level < strictFrom ? Int(DifficultyCurve.value(at: level, from: 1, to: 6.99))
+            : Int(DifficultyCurve.value(at: level, from: 2, to: 12.99))
     }
 
     static func size(level: Int) -> (width: Int, height: Int) {
@@ -64,14 +63,13 @@ extension PrismRules {
     /// Level `level`, seeded by its number. Built forward: flashlights on the
     /// edge, pieces dropped where the light already goes, lanterns where it
     /// ends up; then the tray's pieces are lifted off, the fixed ones turned
-    /// wrong, and walls and decoys scattered on squares the solution leaves
-    /// dark. The way it was built is the solution, and it's replayed before
-    /// the level is dealt.
+    /// wrong, and walls put on squares the solution leaves dark. The way it
+    /// was built is the solution, and it's replayed before the level is dealt.
     static func level(_ level: Int) -> Level {
         var rng = SeededRandom(seed: UInt64(level) &* 0x9E37_79B9_7F4A_7C15)
         var attempt = 0
         while true {
-            if let dealt = deal(level: level, strict: attempt < strictAttempts, using: &rng), !isSolved(dealt.board),
+            if let dealt = deal(level: level, strict: attempt < strictAttempts, using: &rng), !lanternsLit(dealt.board),
                isSolved(replay(dealt.solution, on: dealt.board)) {
                 return dealt
             }
@@ -87,6 +85,7 @@ extension PrismRules {
     private static func deal(level: Int, strict: Bool, using rng: inout SeededRandom) -> Level? {
         let size = size(level: level)
         var board = Board(width: size.width, height: size.height)
+        board.mustUseAll = level >= strictFrom
         let lanternGoal = lanterns(level: level)
         let mixGoal = mixedLanterns(level: level)
         let pieceGoal = fixedPieces(level: level) + trayPieces(level: level)
@@ -114,13 +113,12 @@ extension PrismRules {
             guard lanterns.count == lanternGoal, lanterns.filter({ $0.target.hues == 2 }).count >= mixGoal,
                   solution.count == pieceGoal else { return nil }
         }
-        return disguise(board, level: level, using: &rng)
+        return disguise(board, level: level, strict: strict, using: &rng)
     }
 
     /// Turns a lit board into the deal: the fixed pieces turned wrong, the
-    /// rest lifted into the tray with the decoys, walls on squares the
-    /// solution leaves dark.
-    private static func disguise(_ solved: Board, level: Int, using rng: inout SeededRandom) -> Level {
+    /// rest lifted into the tray, walls on squares the solution leaves dark.
+    private static func disguise(_ solved: Board, level: Int, strict: Bool, using rng: inout SeededRandom) -> Level? {
         var board = solved
         let solution = board.cells.indices.filter { board.cells[$0].map { !$0.isFixed } ?? false }
         let dark = trace(board).crossings
@@ -137,21 +135,19 @@ extension PrismRules {
             }
             board.cells[index] = piece
         }
-        var tray: [(piece: Piece, home: Int?)] = []
+        var tray: [(piece: Piece, home: Int)] = []
         for index in order.dropFirst(fixed) {
             guard let piece = board.cells[index] else { continue }
             tray.append((Piece(kind: piece.kind), index))
             board.cells[index] = nil
         }
         let open = board.cells.indices.filter { board.cells[$0] == nil && dark[$0] == 0 && !solution.contains($0) }
-        for index in pick(walls(level: level), of: open, using: &rng) {
+        let walls = board.mustUseAll
+            ? blockShortcuts(walls(level: level), of: open, solved: solved, lifted: tray.map(\.home), using: &rng)
+            : (cells: pick(walls(level: level), of: open, using: &rng), blocked: true)
+        guard walls.blocked || !strict else { return nil }
+        for index in walls.cells {
             board.cells[index] = Piece(kind: .wall, isFixed: true)
-        }
-        if level > tutorialLevels {
-            let kinds = kinds(level: level)
-            for _ in 0..<decoys(level: level) {
-                tray.append((Piece(kind: kinds[Int(rng.next() % UInt64(kinds.count))]), nil))
-            }
         }
         tray = shuffled(tray, using: &rng)
         board.tray = tray.map(\.piece)
@@ -160,10 +156,10 @@ extension PrismRules {
 
     /// The moves from `deal` to `solved`, each piece in the order the light
     /// reaches it — so a replay lights the alley up step by step.
-    private static func solutionMoves(from deal: Board, to solved: Board, homes: [Int?]) -> [Move] {
+    private static func solutionMoves(from deal: Board, to solved: Board, homes: [Int]) -> [Move] {
         var steps: [(index: Int, moves: [Move])] = []
         for (slot, home) in homes.enumerated() {
-            guard let home, let piece = solved.cells[home] else { continue }
+            guard let piece = solved.cells[home] else { continue }
             let cell = deal.cell(home)
             steps.append((home, [.place(slot: slot, at: cell)] + Array(repeating: .rotate(cell), count: piece.turn)))
         }
@@ -345,13 +341,13 @@ extension PrismRules {
         }
     }
 
-    private static func pick<T>(_ count: Int, of items: [T], using rng: inout SeededRandom) -> [T] {
+    static func pick<T>(_ count: Int, of items: [T], using rng: inout SeededRandom) -> [T] {
         Array(shuffled(items, using: &rng).prefix(count))
     }
 
     /// Fisher–Yates on our own RNG: the standard library's shuffle may change
     /// between Swift versions, and with it every level.
-    private static func shuffled<T>(_ items: [T], using rng: inout SeededRandom) -> [T] {
+    static func shuffled<T>(_ items: [T], using rng: inout SeededRandom) -> [T] {
         var items = items
         for index in stride(from: items.count - 1, to: 0, by: -1) {
             items.swapAt(index, Int(rng.next() % UInt64(index + 1)))

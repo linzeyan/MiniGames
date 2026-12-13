@@ -17,6 +17,7 @@ final class PrismScene: MiniGameScene {
         static let dragStart: CGFloat = 10
         static let clearDelay: TimeInterval = 1.8
         static let demoStep: TimeInterval = 0.55
+        static let needHold: TimeInterval = 2.6
     }
 
     private var level: Int
@@ -25,6 +26,8 @@ final class PrismScene: MiniGameScene {
     private var board: PrismRules.Board { session.board }
     private var table: PrismBoardNode?
     private var lit: Set<Int> = []
+    private var shortfall: PrismRules.Shortfall?
+    private weak var needBanner: SKNode?
 
     private enum Grab {
         case tray(Int)
@@ -51,7 +54,7 @@ final class PrismScene: MiniGameScene {
 
     init(size: CGSize, level: Int) {
         self.level = level
-        dealt = PrismRules.level(level)
+        dealt = Self.deal(level)
         session = PrismRules.Session(start: dealt.board)
         super.init(size: size)
     }
@@ -98,6 +101,8 @@ final class PrismScene: MiniGameScene {
         addChild(table)
         self.table = table
         lit = []
+        shortfall = nil
+        needBanner?.removeFromParent()
         selectedSlot = nil
         isClearing = false
         demoIndex = 0
@@ -120,7 +125,30 @@ final class PrismScene: MiniGameScene {
             Haptics.impact(.medium)
         }
         lit = nowLit
+        showNeeds(PrismRules.lanternsLit(board, trace) ? PrismRules.shortfall(board, trace) : nil)
         if solved { clearLevel() }
+    }
+
+    /// Lanterns lit but the level not cleared: say what's missing once,
+    /// and keep ringing the pieces it's about.
+    private func showNeeds(_ now: PrismRules.Shortfall?) {
+        guard let table else { return }
+        table.showNeeds(now, on: board)
+        defer { shortfall = now }
+        guard let now else {
+            needBanner?.removeFromParent()
+            return
+        }
+        switch (shortfall, now) {
+        case (.trayLeft, .trayLeft), (.dark, .dark): return
+        default: break
+        }
+        let text = now == .trayLeft ? String(localized: "prism.needs.tray") : String(localized: "prism.needs.light")
+        needBanner?.removeFromParent()
+        let banner = PrismStyle.banner(text, at: table.middle, duration: T.needHold, size: 15)
+        addChild(banner)
+        needBanner = banner
+        Haptics.notify(.warning)
     }
 
     @discardableResult
@@ -157,10 +185,28 @@ final class PrismScene: MiniGameScene {
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             guard let self else { return }
             level += 1
-            dealt = PrismRules.level(level)
+            dealt = Self.deal(level)
             session = PrismRules.Session(start: dealt.board)
             layOut()
         }]))
+    }
+
+    // Debug/automation hook: `-prism.spare YES` adds a mirror the solution
+    // doesn't need and, in the demo, sets it down in the dark once the
+    // lanterns are lit — the only way to see the "still missing" cues
+    // without touch input.
+    private static func deal(_ level: Int) -> PrismRules.Level {
+        let dealt = PrismRules.level(level)
+        guard UserDefaults.standard.bool(forKey: "prism.spare"), dealt.board.mustUseAll else { return dealt }
+        var board = dealt.board
+        board.tray.append(PrismRules.Piece(kind: .mirror))
+        let solved = PrismRules.replay(dealt.solution, on: board)
+        let lit = PrismRules.trace(solved).crossings
+        guard let dark = solved.cells.indices.first(where: { solved.cells[$0] == nil && lit[$0] == 0 }) else {
+            return dealt
+        }
+        let spare = PrismRules.Move.place(slot: board.tray.count - 1, at: board.cell(dark))
+        return PrismRules.Level(board: board, solution: dealt.solution + [spare])
     }
 
     private func undo() {
@@ -304,9 +350,9 @@ final class PrismScene: MiniGameScene {
 
     override func update(_ currentTime: TimeInterval) {
         guard isDemo, !isHeld, !isClearing, dragging == nil, currentTime >= nextDemoStep else { return }
-        nextDemoStep = currentTime + T.demoStep
         guard demoIndex < dealt.solution.count else { return }
         commit(dealt.solution[demoIndex])
+        nextDemoStep = currentTime + (shortfall == nil ? T.demoStep : T.needHold)
         demoIndex += 1
     }
 }

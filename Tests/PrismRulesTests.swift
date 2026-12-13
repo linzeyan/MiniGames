@@ -102,13 +102,18 @@ struct PrismRulesTests {
 
     // MARK: - Levels
 
+    private static let sample = Array(1...60) + Array(stride(from: 64, through: 500, by: 8))
+    private static let strictSample = sample.filter { $0 >= Rules.strictFrom }
+
     /// Every level is dealt dark, and the way it was built lights it: each
-    /// move of the solution is allowed, one after another. The first sixty in
-    /// full, then every eighth to 500.
+    /// move of the solution is allowed, one after another — and from level
+    /// 41 it also puts down every tray piece and lights every optic. The
+    /// first sixty in full, then every eighth to 500.
     @Test func everyLevelIsDealtDarkAndCanBeLit() {
-        for level in Array(1...60) + Array(stride(from: 64, through: 500, by: 8)) {
+        for level in Self.sample {
             let dealt = Rules.level(level)
-            #expect(!Rules.isSolved(dealt.board), "level \(level)")
+            #expect(dealt.board.mustUseAll == (level >= Rules.strictFrom), "level \(level)")
+            #expect(!Rules.lanternsLit(dealt.board), "level \(level)")
             var board = dealt.board
             for move in dealt.solution {
                 guard let next = Rules.apply(move, to: board) else {
@@ -139,13 +144,13 @@ struct PrismRulesTests {
         #expect(!Rules.level(Rules.tutorialLevels + 1).board.tray.isEmpty)
     }
 
-    /// Levels 1–40 are for anyone: at most three pieces to place, no decoys,
-    /// at most two lanterns and no mixed colors.
+    /// Levels 1–40 are for anyone: at most three pieces to place, lit
+    /// lanterns are enough, at most two lanterns and no mixed colors.
     @Test func theFirstFortyLevelsStaySmall() {
         for level in 1...DifficultyCurve.easyUntil {
             let board = Rules.level(level).board
             #expect(board.tray.count <= 3, "level \(level)")
-            #expect(Rules.decoys(level: level) == 0, "level \(level)")
+            #expect(!board.mustUseAll, "level \(level)")
             #expect(board.lanterns.count <= 2, "level \(level)")
             #expect(board.lanterns.allSatisfy { $0.target.hues != 2 }, "level \(level)")
         }
@@ -159,7 +164,7 @@ struct PrismRulesTests {
             let size = Rules.size(level: level)
             let pieces = Rules.trayPieces(level: level) + Rules.fixedPieces(level: level)
             return [Rules.trayPieces(level: level), pieces, Rules.lanterns(level: level),
-                    Rules.mixedLanterns(level: level), Rules.decoys(level: level), Rules.walls(level: level),
+                    Rules.mixedLanterns(level: level), Rules.walls(level: level),
                     size.width, size.height, Rules.kinds(level: level).count]
         }
         for level in 2...600 {
@@ -167,6 +172,107 @@ struct PrismRulesTests {
         }
         #expect(Rules.trayPieces(level: 400) == 7 && Rules.lanterns(level: 400) == 4)
         #expect(Rules.mixedLanterns(level: Rules.mixesFrom - 1) == 0 && Rules.mixedLanterns(level: Rules.mixesFrom) > 0)
+        #expect(Rules.walls(level: Rules.strictFrom) > Rules.walls(level: Rules.strictFrom - 1))
+    }
+
+    /// Levels 1–40 are the same boards and solutions they were before the
+    /// stricter rule: a player halfway through them meets nothing new.
+    @Test func theFirstFortyLevelsAreUnchanged() {
+        func code(_ kind: PrismRules.Kind) -> String {
+            switch kind {
+            case .wall: "W"
+            case .source: "S"
+            case .lantern(let light): "L\(light.rawValue)"
+            case .mirror: "M"
+            case .splitter: "H"
+            case .prism: "P"
+            case .filter(let light): "F\(light.rawValue)"
+            }
+        }
+        func code(_ move: PrismRules.Move) -> String {
+            switch move {
+            case let .place(slot, cell): "p\(slot)@\(cell.x).\(cell.y)"
+            case .rotate(let cell): "r\(cell.x).\(cell.y)"
+            case let .move(from, to): "m\(from.x).\(from.y)>\(to.x).\(to.y)"
+            case .takeBack(let cell): "t\(cell.x).\(cell.y)"
+            }
+        }
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for level in 1...(Rules.strictFrom - 1) {
+            let dealt = Rules.level(level)
+            let pieces = (dealt.board.cells + dealt.board.tray).map { piece in
+                piece.map { "\(code($0.kind))\($0.turn)\($0.isFixed ? 1 : 0)" } ?? "-"
+            }
+            for byte in (pieces + dealt.solution.map(code)).joined(separator: ",").utf8 {
+                hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3
+            }
+        }
+        #expect(String(hash, radix: 16) == "5a00339e0e3a884b")
+    }
+
+    // MARK: - Use every piece (level 41 on)
+
+    /// A half-mirror lights the lantern above it and sends the rest off the
+    /// board's right edge; one spare mirror in the tray.
+    private func lit(withSpare spare: Bool, strict: Bool) -> PrismRules.Board {
+        var lit = board(4, 4, [(at(0, 1), .source, 1), (at(2, 1), .splitter, 0), (at(2, 3), .lantern(.white), 0)])
+        lit.tray = spare ? [PrismRules.Piece(kind: .mirror)] : []
+        lit.mustUseAll = strict
+        return lit
+    }
+
+    /// Before level 41 lit lanterns clear the level, spare piece or not;
+    /// from 41 a piece left in the tray holds it back, and says so.
+    @Test func fromLevel41ATrayPieceLeftOverIsNotAClear() {
+        #expect(Rules.isSolved(lit(withSpare: true, strict: false)))
+        let strict = lit(withSpare: true, strict: true)
+        let trace = Rules.trace(strict)
+        #expect(Rules.lanternsLit(strict, trace) && !Rules.isSolved(strict, trace))
+        #expect(Rules.shortfall(strict, trace) == .trayLeft)
+        #expect(Rules.isSolved(lit(withSpare: false, strict: true)))
+    }
+
+    /// From 41 a piece set down in the dark holds the level back and is
+    /// named; put on a beam where it does no harm, the level clears.
+    @Test func fromLevel41EveryPieceMustBeInTheLight() {
+        var session = Rules.Session(start: lit(withSpare: true, strict: true))
+        let parked = session.apply(.place(slot: 0, at: at(0, 3)))
+        let trace = Rules.trace(session.board)
+        #expect(parked && Rules.lanternsLit(session.board, trace) && !Rules.isSolved(session.board, trace))
+        #expect(Rules.shortfall(session.board, trace) == .dark([session.board.index(at(0, 3))]))
+        let moved = session.apply(.move(from: at(0, 3), to: at(3, 1)))
+        #expect(moved && Rules.isSolved(session.board), "on the beam heading off the board it harms nothing")
+    }
+
+    /// From level 41 the tray holds exactly the solution's pieces — no
+    /// decoys — and leaving any one of them out never clears the level.
+    @Test func fromLevel41EveryTrayPieceIsNeeded() {
+        for level in Self.strictSample {
+            let dealt = Rules.level(level)
+            let placed = dealt.solution.compactMap { move -> Int? in
+                if case .place(let slot, _) = move { slot } else { nil }
+            }
+            #expect(placed.sorted() == Array(dealt.board.tray.indices), "level \(level)")
+            for slot in placed {
+                let without = dealt.solution.filter { move in
+                    if case .place(slot, _) = move { false } else { true }
+                }
+                #expect(!Rules.isSolved(Rules.replay(without, on: dealt.board)), "level \(level) slot \(slot)")
+            }
+        }
+    }
+
+    /// The pots stand where shortcuts would run: from level 41 no board one
+    /// move from the solution lights every lantern with a tray piece left
+    /// over (which would leave that piece free to park on any harmless beam).
+    @Test func fromLevel41WallsBlockOneMoveShortcuts() {
+        for level in [41, 97, 201, 313, 400] {
+            let dealt = Rules.level(level)
+            let solved = Rules.replay(dealt.solution, on: dealt.board)
+            let lifted = solved.cells.indices.filter { solved.cells[$0].map { !$0.isFixed } ?? false }
+            #expect(Rules.shortcuts(of: solved, lifted: lifted).isEmpty, "level \(level)")
+            #expect(solved.cells.filter { $0?.kind == .wall }.count == Rules.walls(level: level), "level \(level)")
+        }
     }
 
     // MARK: - Session
