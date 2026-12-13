@@ -9,6 +9,7 @@ struct MenuView: View {
     // ScoreStore is a plain UserDefaults wrapper SwiftUI can't observe, so the
     // cards read this snapshot, reloaded whenever the menu comes back into view.
     @State private var records: [GameID: Int] = [:]
+    @State private var shownSection: GameCategory?
 
     private let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
 
@@ -21,7 +22,6 @@ struct MenuView: View {
                     .ignoresSafeArea()
                 ScrollView {
                     VStack(spacing: 28) {
-                        header
                         ForEach(Self.sections, id: \.category) { section in
                             VStack(alignment: .leading, spacing: 12) {
                                 Text(section.category.titleKey)
@@ -41,9 +41,15 @@ struct MenuView: View {
                                     }
                                 }
                             }
+                            .id(section.category)
                         }
                     }
+                    .scrollTargetLayout()
                     .padding(20)
+                }
+                .scrollPosition(id: $shownSection, anchor: .top)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    MenuHeader(shownSection: $shownSection, isShowingSettings: $isShowingSettings)
                 }
                 // Debug/automation hook: `simctl launch ... -menu.end YES` opens
                 // the menu scrolled to its end.
@@ -67,6 +73,14 @@ struct MenuView: View {
                 AudioManager.shared.playMusic("bgm_menu", volume: 0.22)
                 // Debug/automation hook: `simctl launch ... -showSettings YES`
                 // opens the sheet for screenshot verification.
+                // Debug/automation hook: `simctl launch ... -menu.section versus`
+                // jumps to that section as if its chip was tapped.
+                if let raw = UserDefaults.standard.string(forKey: "menu.section"),
+                   let section = GameCategory.allCases.first(where: { "\($0)" == raw }) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        withAnimation(.easeOut(duration: 0.3)) { shownSection = section }
+                    }
+                }
                 if UserDefaults.standard.bool(forKey: "showSettings") {
                     isShowingSettings = true
                 }
@@ -79,23 +93,6 @@ struct MenuView: View {
                 }
             }
         }
-    }
-
-    private var header: some View {
-        HStack {
-            Spacer()
-            Button {
-                isShowingSettings = true
-            } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.title3)
-                    .foregroundStyle(.white)
-                    .padding(10)
-                    .background(.white.opacity(0.15), in: Circle())
-            }
-            .accessibilityLabel("settings.title")
-        }
-        .padding(.top, 12)
     }
 
     /// Sections in `GameCategory` order, games in `GameID` order; a category
