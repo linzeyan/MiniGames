@@ -21,34 +21,38 @@ struct MarblesSquareTests {
 
     // MARK: - Boards and pieces
 
-    /// Trays grow wider at five rows; pyramids go from four full layers to
-    /// flat-topped five-ball bases to the full 55.
-    @Test func boardsGrowFromThirty() {
-        #expect(Rules.squareFlatBoards.map(\.count) == [30, 40, 45, 50, 55])
-        #expect(Rules.squarePyramidBoards.map(\.count) == [30, 41, 50, 55])
-        let layers = Dictionary(grouping: Rules.squarePyramidBoards[3].cells, by: \.c3).mapValues(\.count)
+    /// Level 1 already plays on the 11×5 tray and the full five-layer
+    /// pyramid (players found the small boards' marbles too big); late
+    /// levels add a sixth row of eleven.
+    @Test func boardsAreLargeFromLevelOne() {
+        #expect(Rules.squareFlatBoards.map(\.count) == [55, 66])
+        #expect(Rules.squarePyramidBoards.map(\.count) == [55])
+        let layers = Dictionary(grouping: Rules.squarePyramidBoards[0].cells, by: \.c3).mapValues(\.count)
         #expect(layers == [0: 25, 1: 16, 2: 9, 3: 4, 4: 1])
-        #expect(Rules.squareFlatBoards.allSatisfy { Set($0.cells.map(\.c1)).count == 5 })
+        #expect(Rules.squareFlatBoards.map { Set($0.cells.map(\.c1)).count } == [5, 6])
+        #expect(Rules.squareFlatBoards.allSatisfy { Set($0.cells.map(\.c0)).count == 11 })
         #expect((Rules.squareFlatBoards + Rules.squarePyramidBoards).allSatisfy { $0.lattice == .square })
     }
 
-    /// The five shapes asked for by name are in the set: a straight five, a
-    /// plus, a small and a big L, and a 2×2 square.
+    /// The shapes asked for by name are in the set: a straight five, a plus,
+    /// a small and a big L, a 2×2 square, and the two diagonal ones, the
+    /// staircase W and the lightning N.
     @Test func theRequestedShapesAreThere() {
         let have = Set(Rules.squareShapes.map(canonical))
         let asked = [[(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)], [(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)],
                      [(0, 0), (1, 0), (2, 0), (0, 1)], [(0, 0), (1, 0), (2, 0), (3, 0), (0, 1)],
-                     [(0, 0), (1, 0), (0, 1), (1, 1)]]
+                     [(0, 0), (1, 0), (0, 1), (1, 1)], [(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)],
+                     [(0, 0), (1, 0), (2, 0), (2, 1), (3, 1)]]
         for cells in asked {
             #expect(have.contains(canonical(square(cells))), "\(cells)")
         }
     }
 
-    /// Thirteen different regular pieces of 3-5 balls, none the odd F shape;
+    /// Fifteen different regular pieces of 3-5 balls, none the odd F shape;
     /// on the tray each has the turns its symmetry allows, in the pyramid
     /// three times as many (three plane families).
     @Test func piecesAreDifferentAndRegular() {
-        #expect(Rules.squareShapes.count == 13)
+        #expect(Rules.squareShapes.count == 15)
         #expect(Set(Rules.squareShapes.map(canonical)).count == Rules.squareShapes.count)
         #expect(Rules.squareShapes.allSatisfy { (3...5).contains($0.count) })
         let odd = canonical(square([(1, 0), (2, 0), (0, 1), (1, 1), (1, 2)]))
@@ -65,7 +69,7 @@ struct MarblesSquareTests {
     /// Every ball rests on four below; neighbors in the pyramid sit one ball
     /// apart; the apex touches four.
     @Test func pyramidBallsTouchLikeStackedMarbles() {
-        let cells = Rules.squarePyramidBoards[3].cells
+        let cells = Rules.squarePyramidBoards[0].cells
         func touching(_ point: Rules.Point) -> Int { cells.filter { $0.isNeighbor(of: point, in: .square) }.count }
         #expect(touching(.square(0, 0, layer: 4)) == 4)
         #expect(touching(.square(1, 1, layer: 1)) == 12)
@@ -106,7 +110,7 @@ struct MarblesSquareTests {
             }
         }
         let straight = Rules.squareShapes.firstIndex { canonical($0) == canonical(square((0..<5).map { ($0, 0) })) }
-        #expect(straight.map { Rules.squarePyramidBoards[3].placements[$0].count } ?? 0 > 0)
+        #expect(straight.map { Rules.squarePyramidBoards[0].placements[$0].count } ?? 0 > 0)
     }
 
     private func distances(_ points: [SIMD3<Float>]) -> [Float] {
@@ -171,7 +175,7 @@ struct MarblesSquareTests {
             let counts = (1...1000).map { Rules.looseCount(level: $0, mode: mode, lattice: .square) }
             let stages = (1...1000).map { Rules.stage(level: $0, mode: mode, lattice: .square) }
             #expect(counts.prefix(40).allSatisfy { $0 <= 3 })
-            #expect(stages.prefix(40).allSatisfy { $0.board.count == 30 })
+            #expect(stages.prefix(40).allSatisfy { $0.board.count == 55 })
             #expect(zip(counts, counts.dropFirst()).allSatisfy { $0 <= $1 })
             #expect(zip(stages, stages.dropFirst()).allSatisfy {
                 $0.board.count <= $1.board.count && $0.pieces <= $1.pieces

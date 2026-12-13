@@ -18,8 +18,8 @@ nonisolated extension MarblesRules {
         lattice == .square ? squareShapes : triangularShapes
     }
 
-    /// The 90° pieces, picked by `tools/marbles_search.swift --square`; see
-    /// marbles.md for the names and the numbers behind them.
+    /// The 90° pieces: thirteen picked with `tools/marbles_search.swift
+    /// --square`, then the diagonal W5 and N5; see marbles.md for the names.
     static let squareShapes: [Shape] = [
         [.square(0, 0), .square(1, 0), .square(2, 0), .square(3, 0), .square(4, 0)],
         [.square(1, 0), .square(0, 1), .square(1, 1), .square(2, 1), .square(1, 2)],
@@ -33,7 +33,9 @@ nonisolated extension MarblesRules {
         [.square(0, 0), .square(1, 0), .square(2, 0), .square(3, 0), .square(1, 1)],
         [.square(0, 0), .square(1, 0), .square(2, 0), .square(3, 0)],
         [.square(0, 0), .square(1, 0), .square(1, 1), .square(2, 1)],
-        [.square(0, 0), .square(1, 0), .square(0, 1)]
+        [.square(0, 0), .square(1, 0), .square(0, 1)],
+        [.square(0, 0), .square(1, 0), .square(1, 1), .square(2, 1), .square(2, 2)],
+        [.square(0, 0), .square(1, 0), .square(2, 0), .square(2, 1), .square(3, 1)]
     ]
 
     /// Each plane family's two unit steps, as square-point offsets.

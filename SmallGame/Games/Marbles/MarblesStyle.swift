@@ -15,19 +15,21 @@ enum MarblesStyle {
     static let night = UIColor(red: 0.13, green: 0.08, blue: 0.06, alpha: 1)
 
     static let glass: [UIColor] = [
-        UIColor(red: 0.9, green: 0.22, blue: 0.26, alpha: 1),
-        UIColor(red: 0.98, green: 0.58, blue: 0.16, alpha: 1),
-        UIColor(red: 0.97, green: 0.84, blue: 0.22, alpha: 1),
-        UIColor(red: 0.28, green: 0.76, blue: 0.36, alpha: 1),
-        UIColor(red: 0.2, green: 0.72, blue: 0.9, alpha: 1),
-        UIColor(red: 0.27, green: 0.4, blue: 0.95, alpha: 1),
-        UIColor(red: 0.68, green: 0.38, blue: 0.9, alpha: 1),
-        UIColor(red: 0.96, green: 0.46, blue: 0.7, alpha: 1),
-        UIColor(red: 0.08, green: 0.6, blue: 0.54, alpha: 1),
-        UIColor(red: 0.74, green: 0.46, blue: 0.2, alpha: 1),
-        UIColor(red: 0.94, green: 0.92, blue: 0.86, alpha: 1),
-        UIColor(red: 0.68, green: 0.87, blue: 0.2, alpha: 1),
-        UIColor(red: 0.58, green: 0.1, blue: 0.2, alpha: 1)
+        UIColor(red: 0.92, green: 0.2, blue: 0.24, alpha: 1),
+        UIColor(red: 0.99, green: 0.6, blue: 0.12, alpha: 1),
+        UIColor(red: 1, green: 0.86, blue: 0.1, alpha: 1),
+        UIColor(red: 0.06, green: 0.58, blue: 0.55, alpha: 1),
+        UIColor(red: 0.28, green: 0.78, blue: 0.98, alpha: 1),
+        UIColor(red: 0.18, green: 0.44, blue: 0.88, alpha: 1),
+        UIColor(red: 0.62, green: 0.32, blue: 0.9, alpha: 1),
+        UIColor(red: 1, green: 0.62, blue: 0.76, alpha: 1),
+        UIColor(red: 0.22, green: 0.7, blue: 0.34, alpha: 1),
+        UIColor(red: 0.66, green: 0.4, blue: 0.2, alpha: 1),
+        UIColor(red: 0.96, green: 0.94, blue: 0.87, alpha: 1),
+        UIColor(red: 0.88, green: 0.2, blue: 0.56, alpha: 1),
+        UIColor(red: 0.68, green: 0.96, blue: 0.32, alpha: 1),
+        UIColor(red: 0.6, green: 0.95, blue: 0.8, alpha: 1),
+        UIColor(red: 0.78, green: 0.72, blue: 1, alpha: 1)
     ]
 
     static func color(_ piece: Int, fixed: Bool = false) -> UIColor {

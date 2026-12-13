@@ -7,6 +7,7 @@ import SpriteKit
 final class MarblesPyramidNode: SKNode {
     private enum T {
         static let squareYaw: Float = 0.22
+        static let largestBall: CGFloat = 36
     }
 
     let board: Board3D
@@ -24,14 +25,15 @@ final class MarblesPyramidNode: SKNode {
                         cellRadius: 0.5)
         super.init()
         addChild(board)
+        var view = board.view
         if lattice == .square {
             board.world.addChildNode(Self.squareBase(side: (pyramid.cells.map(\.c0).max() ?? 8) / 2))
-            var view = board.view
             view.yaw = T.squareYaw
-            board.setView(view)
         } else {
             board.world.addChildNode(Self.base(side: pyramid.cells.map(\.c0).max() ?? 4))
         }
+        view.distance *= Float(max(1, board.project(board.center).scale * 0.84 / T.largestBall))
+        board.setView(view)
         marker.strokeColor = MarblesStyle.amber
         marker.lineWidth = 3
         marker.fillColor = .clear

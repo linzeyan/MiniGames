@@ -1,8 +1,8 @@
 import Foundation
 
 /// Marble Pyramid's rules: strings of glass marbles, fill a flat tray of
-/// dimples or stack into a pyramid. The boards grow after the first levels
-/// and take more strings. Marbles touch at 60° (`Lattice.triangular`) or on
+/// dimples or stack into a pyramid. The boards are large from level 1, and
+/// most grow once more later on. Marbles touch at 60° (`Lattice.triangular`) or on
 /// a square grid (`Lattice.square`, see `MarblesLattice.swift`).
 ///
 /// At 60° both boards live in one integer lattice. A point is four
@@ -94,10 +94,9 @@ nonisolated enum MarblesRules {
 
     // MARK: - Pieces
 
-    /// The first seven were picked by `tools/marbles_search.swift` (hill
-    /// climbing over every 4–6-ball piece): the first boards have 1068 flat
-    /// and 4632 pyramid fillings with them. The six after them come in on the
-    /// larger boards. Written out here so levels never shift.
+    /// Picked by `tools/marbles_search.swift` (the first seven by hill
+    /// climbing over every 4–6-ball piece, the six after them from its list
+    /// of asymmetric ones); see marbles.md.
     static let triangularShapes: [Shape] = [
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, 0)],
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, -1)],
@@ -113,9 +112,6 @@ nonisolated enum MarblesRules {
         [.axial(0, 0), .axial(0, 1), .axial(0, 2), .axial(1, 0), .axial(2, -1), .axial(3, -1)],
         [.axial(0, 0), .axial(0, 1), .axial(1, -2), .axial(1, -1), .axial(1, 1), .axial(2, 0)]
     ]
-
-    /// The 60° pieces of the first boards; the 90° levels draw theirs on every board.
-    static let firstSet = Array(0..<7)
 
     /// Sorted, shifted so its smallest point is the origin: equal shapes
     /// compare equal however they were turned.
@@ -212,9 +208,11 @@ nonisolated enum MarblesRules {
     }
 
     /// Fills the `free` cells of `board` with each piece of `pieces` (piece →
-    /// its placements) exactly once. With `rng`, rows are shuffled first, so
-    /// the first filling found is a random one.
-    static func fill(_ board: Board, free: [Bool], pieces: [Int: [[Int]]], counting: Counting,
+    /// its placements) exactly once, plus `room[size]` of the `spares` of
+    /// each size. With `rng`, rows are shuffled first, so the first filling
+    /// found is a random one.
+    static func fill(_ board: Board, free: [Bool], pieces: [Int: [[Int]]], spares: [Int: [[Int]]] = [:],
+                     room: [Int: Int] = [:], counting: Counting,
                      using rng: inout SeededRandom?) -> (count: Int, fillings: [Filling]) {
         var column = [Int](repeating: -1, count: board.count)
         var columns = 0
@@ -223,12 +221,13 @@ nonisolated enum MarblesRules {
             columns += 1
         }
         let freeCount = columns
-        let order = pieces.keys.sorted()
-        let needed = order.reduce(0) { $0 + (pieces[$1]?.first?.count ?? 0) }
+        let order = pieces.keys.sorted() + spares.keys.sorted()
+        let needed = pieces.values.reduce(0) { $0 + ($1.first?.count ?? 0) } + room.reduce(0) { $0 + $1.key * $1.value }
         guard needed == freeCount else { return (0, []) }
+        let sizes = Set(spares.values.compactMap { $0.first?.count }).sorted()
         var rows: [(piece: Int, cells: [Int])] = []
         for piece in order {
-            for cells in pieces[piece] ?? [] where cells.allSatisfy({ free[$0] }) {
+            for cells in pieces[piece] ?? spares[piece] ?? [] where cells.allSatisfy({ free[$0] }) {
                 rows.append((piece, cells))
             }
         }
@@ -237,8 +236,11 @@ nonisolated enum MarblesRules {
             rng = generator
         }
         let pieceColumn = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, freeCount + $0) })
-        var cover = ExactCover(columns: freeCount + order.count,
-                               rows: rows.map { row in row.cells.map { column[$0] } + [pieceColumn[row.piece] ?? 0] })
+        var cover = ExactCover(columns: freeCount + order.count, primary: freeCount + pieces.count,
+                               rows: rows.map { row in row.cells.map { column[$0] } + [pieceColumn[row.piece] ?? 0] },
+                               groups: spares.isEmpty ? [] : rows.map {
+                                   pieces[$0.piece] == nil ? sizes.firstIndex(of: $0.cells.count) ?? -1 : -1
+                               }, room: sizes.map { room[$0] ?? 0 })
         let found = cover.solve(limit: counting.limit, keep: counting.keep, steps: counting.steps)
         let fillings = found.solutions.map { solution in
             Dictionary(uniqueKeysWithValues: solution.map { (rows[$0].piece, rows[$0].cells) })
@@ -261,136 +263,5 @@ nonisolated enum MarblesRules {
             let other = Int(rng.next() % UInt64(index + 1))
             items.swapAt(index, other)
         }
-    }
-}
-
-/// Knuth's Algorithm X on dancing links: which rows cover every column
-/// exactly once. Columns are numbered from 0; node 0 is the root and
-/// column `k`'s header is node `k + 1`.
-nonisolated struct ExactCover {
-    private var left: [Int] = []
-    private var right: [Int] = []
-    private var up: [Int] = []
-    private var down: [Int] = []
-    private var header: [Int] = []
-    private var rowOf: [Int] = []
-    private var size: [Int]
-
-    init(columns: Int, rows: [[Int]]) {
-        let headers = columns + 1
-        size = [Int](repeating: 0, count: headers)
-        for node in 0..<headers {
-            left.append((node + headers - 1) % headers)
-            right.append((node + 1) % headers)
-            up.append(node)
-            down.append(node)
-            header.append(node)
-            rowOf.append(-1)
-        }
-        for (row, cols) in rows.enumerated() {
-            var first = -1
-            for col in cols {
-                let node = up.count
-                let top = col + 1
-                header.append(top)
-                rowOf.append(row)
-                up.append(up[top])
-                down.append(top)
-                down[up[top]] = node
-                up[top] = node
-                size[top] += 1
-                if first < 0 {
-                    first = node
-                    left.append(node)
-                    right.append(node)
-                } else {
-                    left.append(left[first])
-                    right.append(first)
-                    right[left[first]] = node
-                    left[first] = node
-                }
-            }
-        }
-    }
-
-    private var stepsLeft = Int.max
-
-    /// Counts exact covers up to `limit`, keeping the first `keep` (as row
-    /// numbers); stops early after `steps` rows tried.
-    mutating func solve(limit: Int, keep: Int, steps: Int = .max) -> (count: Int, solutions: [[Int]]) {
-        var partial: [Int] = []
-        var count = 0
-        var kept: [[Int]] = []
-        stepsLeft = steps
-        search(&partial, &count, &kept, limit: limit, keep: keep)
-        return (count, kept)
-    }
-
-    private mutating func search(_ partial: inout [Int], _ count: inout Int, _ kept: inout [[Int]],
-                                 limit: Int, keep: Int) {
-        if right[0] == 0 {
-            count += 1
-            if kept.count < keep { kept.append(partial.map { rowOf[$0] }) }
-            return
-        }
-        var best = right[0]
-        var col = right[best]
-        while col != 0 {
-            if size[col] < size[best] { best = col }
-            col = right[col]
-        }
-        guard size[best] > 0 else { return }
-        cover(best)
-        var row = down[best]
-        while row != best, count < limit, stepsLeft > 0 {
-            stepsLeft -= 1
-            partial.append(row)
-            var node = right[row]
-            while node != row {
-                cover(header[node])
-                node = right[node]
-            }
-            search(&partial, &count, &kept, limit: limit, keep: keep)
-            node = left[row]
-            while node != row {
-                uncover(header[node])
-                node = left[node]
-            }
-            partial.removeLast()
-            row = down[row]
-        }
-        uncover(best)
-    }
-
-    private mutating func cover(_ col: Int) {
-        right[left[col]] = right[col]
-        left[right[col]] = left[col]
-        var row = down[col]
-        while row != col {
-            var node = right[row]
-            while node != row {
-                down[up[node]] = down[node]
-                up[down[node]] = up[node]
-                size[header[node]] -= 1
-                node = right[node]
-            }
-            row = down[row]
-        }
-    }
-
-    private mutating func uncover(_ col: Int) {
-        var row = up[col]
-        while row != col {
-            var node = left[row]
-            while node != row {
-                size[header[node]] += 1
-                down[up[node]] = node
-                up[down[node]] = node
-                node = left[node]
-            }
-            row = up[row]
-        }
-        right[left[col]] = col
-        left[right[col]] = col
     }
 }

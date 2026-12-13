@@ -51,7 +51,7 @@ final class MarblesFlatBoard: SKNode {
         diameter = min(64, (room.width - 28) / width, (room.height - 28) / height)
         super.init()
         let frame = CGSize(width: width * diameter + 22, height: height * diameter + 22)
-        let tray = SKShapeNode(rectOf: frame, cornerRadius: 18)
+        let tray = SKShapeNode(rectOf: frame, cornerRadius: 11 + diameter * (board.lattice == .square ? 0.27 : 0.5))
         tray.fillColor = MarblesStyle.wood
         tray.strokeColor = MarblesStyle.woodLight
         tray.lineWidth = 3

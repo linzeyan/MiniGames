@@ -2,8 +2,8 @@ import SceneKit
 import SpriteKit
 
 /// "Marble Pyramid" — glass marbles from the corner shop, glued into
-/// strings. Fill the wooden tray, or stack them into a pyramid; both grow
-/// after level 40.
+/// strings. Fill the wooden tray, or stack them into a pyramid; more of the
+/// strings are left to place after level 40.
 /// Each level sets some strings down already; any way of filling the rest
 /// clears it. No timer and no losing; each board has its own line of levels
 /// for each way the marbles touch (Settings: square or 60°), and the record
@@ -141,10 +141,18 @@ final class MarblesScene: MiniGameScene {
         refresh(animated: false)
     }
 
-    var trayRect: CGRect {
+    static func trayRect(in size: CGSize) -> CGRect {
         let height = min(max(size.height * 0.27, T.trayHeight.lowerBound), T.trayHeight.upperBound)
         return CGRect(x: 16, y: T.trayBottom, width: size.width - 32, height: height)
     }
+
+    /// Between the bar over the tray and the HUD.
+    static func boardRect(in size: CGSize) -> CGRect {
+        let bottom = trayRect(in: size).maxY + T.barHeight
+        return CGRect(x: 0, y: bottom, width: size.width, height: size.height - T.boardTop - bottom)
+    }
+
+    var trayRect: CGRect { Self.trayRect(in: size) }
 
     var barY: CGFloat { trayRect.maxY + T.barHeight / 2 }
 
@@ -162,19 +170,16 @@ final class MarblesScene: MiniGameScene {
         shapes = Dictionary(uniqueKeysWithValues: level.loose.map {
             ($0, Rules.normalized(Rules.shapes(lattice)[$0]))
         })
-        let top = size.height - T.boardTop
+        let room = Self.boardRect(in: size)
         switch mode {
         case .flat:
-            let bottom = trayRect.maxY + T.barHeight
-            let room = CGSize(width: size.width, height: top - bottom)
-            let board = MarblesFlatBoard(room: room, board: level.board)
-            board.position = CGPoint(x: size.width / 2, y: bottom + room.height / 2)
+            let board = MarblesFlatBoard(room: room.size, board: level.board)
+            board.position = CGPoint(x: room.midX, y: room.midY)
             addChild(board)
             flatBoard = board
         case .pyramid:
-            let bottom = trayRect.maxY + T.barHeight
-            let node = MarblesPyramidNode(size: CGSize(width: size.width, height: top - bottom), board: level.board)
-            node.position = CGPoint(x: size.width / 2, y: (top + bottom) / 2)
+            let node = MarblesPyramidNode(size: room.size, board: level.board)
+            node.position = CGPoint(x: room.midX, y: room.midY)
             addChild(node)
             pyramid = node
         }

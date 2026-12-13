@@ -1,22 +1,26 @@
-// Picks Marble Pyramid's first seven pieces: every free 4-6-ball piece on the
-// triangular grid with no symmetry at all (12 distinct turns and flips),
-// random seven-piece sets of 35 balls, kept when both 35-ball boards have at
-// least `--need` fillings. Prints each set that passes with its counts and
-// timings; the chosen set is written into `MarblesRules.triangularShapes` by hand.
-// `--square` picks the 90° set (see `squareClimb`), written into
-// `MarblesRules.squareShapes` by hand.
-// `--bench` times level generation on every board size of both lattices
-// (build it with -O, and again with -Onone, the debug build's setting).
+// Picks and checks Marble Pyramid's pieces and measures its levels.
+// Default and `--climb`: the first seven 60° pieces, from every free 4-6-ball
+// piece on the triangular grid with no symmetry (12 distinct turns and flips):
+// random seven-piece sets of 35 balls, kept when both 35-ball boards (7 rows of
+// 5, a 5-layer pyramid: the first boards back then) have at least `--need`
+// fillings; written into `MarblesRules.triangularShapes` by hand.
+// `--square` climbs the 90° set: the seven pieces asked for by name and eight
+// more (see `squareClimb`); written into `MarblesRules.squareShapes` by hand.
+// `--stages` checks every stage of both lattices: which drawn piece sets fill
+// its board, and how many ways its levels fill and finish.
+// `--bench` times level generation on every board of both lattices (build it
+// with -O, and again with -Onone, the debug build's setting).
 //
 // Usage (from the repo root):
 //   swiftc -O -parse-as-library SmallGame/Core/SeededRandom.swift SmallGame/Core/DifficultyCurve.swift \
-//     SmallGame/Games/Marbles/MarblesRules.swift SmallGame/Games/Marbles/MarblesLevels.swift \
-//     SmallGame/Games/Marbles/MarblesLattice.swift tools/marbles_search.swift -o build/marbles_search
+//     SmallGame/Games/Marbles/MarblesRules.swift SmallGame/Games/Marbles/MarblesExactCover.swift \
+//     SmallGame/Games/Marbles/MarblesLevels.swift SmallGame/Games/Marbles/MarblesLattice.swift \
+//     tools/marbles_search.swift -o build/marbles_search
 //   build/marbles_search [--seed 1] [--tries 400] [--need 1000]
 //   build/marbles_search --square [--seed 1] [--tries 4] [--draws 8]  # 90° set, hill climbing
-//   build/marbles_search --square-first  # why the 90° levels have no fixed first set
+//   build/marbles_search --stages  # every stage: drawn sets that fill, fillings of 16 levels each
 //   build/marbles_search --bench   # level generation and hint times, levels 1-60 and 64-1000 every 4
-//   build/marbles_search --check   # the built-in sets: turns and pyramid placements per piece, 60° fillings
+//   build/marbles_search --check   # the built-in sets: turns and placements per piece on every board
 
 import Foundation
 
@@ -36,8 +40,8 @@ struct MarblesSearch {
                   minTurns: option("--min-turns", 12))
             return
         }
-        if args.contains("--square-first") {
-            squareFirstSets()
+        if args.contains("--stages") {
+            stages()
             return
         }
         if args.contains("--square") {
@@ -47,16 +51,15 @@ struct MarblesSearch {
         if args.contains("--check") {
             for shape in Rules.triangularShapes {
                 print(describe(shape), "turns", Rules.orientations(of: shape, in: .flat, lattice: .triangular).count,
-                      "pyramid placements", Rules.placements(of: shape, on: Rules.pyramidBoards[0]).count)
+                      "placements", (Rules.flatBoards + Rules.pyramidBoards).map {
+                          "\($0.mode) \($0.count): \(Rules.placements(of: shape, on: $0).count)"
+                      })
             }
-            for board in [Rules.flatBoards[0], Rules.pyramidBoards[0]] {
-                let result = count(Rules.firstSet.map { Rules.triangularShapes[$0] }, on: board, need: 10_000_000)
-                print(board.mode, "fillings", result.0, String(format: "%.2f s", result.1))
-            }
-            let boards = Rules.squarePyramidBoards
             for shape in Rules.squareShapes {
                 print(describeSquare(shape), "turns", Rules.orientations(of: shape, in: .flat, lattice: .square).count,
-                      "pyramid placements", boards.map { "\($0.count): \(Rules.placements(of: shape, on: $0).count)" })
+                      "placements", (Rules.squareFlatBoards + Rules.squarePyramidBoards).map {
+                          "\($0.mode) \($0.count): \(Rules.placements(of: shape, on: $0).count)"
+                      })
             }
             return
         }
@@ -99,6 +102,10 @@ struct MarblesSearch {
         return (result.count, Date().timeIntervalSince(start))
     }
 
+    /// The 35-ball boards the first seven 60° pieces were picked for.
+    static let firstFlat = Rules.flatBoard(rows: 7, columns: 5)
+    static let firstPyramid = Rules.pyramidBoard(base: 5, layers: 5)
+
     static func describe(_ shape: Rules.Shape) -> String {
         "[" + shape.map { ".axial(\($0.c0), \($0.c1))" }.joined(separator: ", ") + "]"
     }
@@ -109,7 +116,7 @@ struct MarblesSearch {
             let all = pieces(size: size)
             let asymmetric = all.filter {
                 Rules.orientations(of: $0, in: .flat, lattice: .triangular).count >= minTurns
-                    && !Rules.placements(of: $0, on: Rules.pyramidBoards[0]).isEmpty
+                    && !Rules.placements(of: $0, on: firstPyramid).isEmpty
             }
             print("size \(size): \(all.count) free pieces, \(asymmetric.count) asymmetric that fit the pyramid")
             pool += asymmetric
@@ -130,10 +137,10 @@ struct MarblesSearch {
                 total += size
             }
             guard set.count == 7, total == 35 else { continue }
-            let flat = count(set, on: Rules.flatBoards[0], need: need)
+            let flat = count(set, on: firstFlat, need: need)
             if args.contains("--verbose") { print("try \(attempt): flat \(flat.0)") }
             guard flat.0 >= flatNeed else { continue }
-            let pyramid = count(set, on: Rules.pyramidBoards[0], need: need)
+            let pyramid = count(set, on: firstPyramid, need: need)
             print("try \(attempt): flat \(flat.0) (\(String(format: "%.2f", flat.1)) s), "
                   + "pyramid \(pyramid.0) (\(String(format: "%.2f", pyramid.1)) s)")
             guard pyramid.0 >= need else { continue }
@@ -150,12 +157,12 @@ struct MarblesSearch {
         let pool = (4...6).flatMap { size in
             pieces(size: size).filter {
                 Rules.orientations(of: $0, in: .flat, lattice: .triangular).count >= minTurns
-                    && !Rules.placements(of: $0, on: Rules.pyramidBoards[0]).isEmpty
+                    && !Rules.placements(of: $0, on: firstPyramid).isEmpty
             }
         }
         var rng = SeededRandom(seed: seed)
         func score(_ set: [Rules.Shape]) -> (Int, Int) {
-            (count(set, on: Rules.flatBoards[0], need: need).0, count(set, on: Rules.pyramidBoards[0], need: need).0)
+            (count(set, on: firstFlat, need: need).0, count(set, on: firstPyramid, need: need).0)
         }
         let sizes = [[5, 5, 5, 5, 5, 5, 5], [4, 5, 5, 5, 5, 5, 6], [4, 4, 5, 5, 5, 6, 6], [4, 4, 4, 5, 6, 6, 6]]
         for start in 0..<rounds {
@@ -209,17 +216,20 @@ struct MarblesSearch {
         for mode in Rules.Mode.allCases {
             var slowest: [Int: (ms: Double, level: Int)] = [:]
             var total = 0.0
+            var used = [Int](repeating: 0, count: Rules.shapes(lattice).count)
             for level in levels {
                 let start = Date()
                 let made = Rules.level(level, mode: mode, lattice: lattice)
                 let took = Date().timeIntervalSince(start) * 1000
                 total += took
                 if took > slowest[made.board.count]?.ms ?? -1 { slowest[made.board.count] = (took, level) }
+                for piece in made.fixed.keys.map({ $0 }) + made.loose { used[piece] += 1 }
             }
             print("\(mode): \(levels.count) levels, total \(String(format: "%.0f", total)) ms")
             for (balls, worst) in slowest.sorted(by: { $0.key < $1.key }) {
                 print("  \(balls) balls: slowest \(String(format: "%.1f", worst.ms)) ms (level \(worst.level))")
             }
+            print("  pieces used (% of levels):", used.map { $0 * 100 / levels.count })
             var worstHint = 0.0
             var rng = SeededRandom(seed: 9)
             for level in [225, 240, 300, 400, 500, 700, 1000] {
@@ -237,6 +247,51 @@ struct MarblesSearch {
             }
             print("\(mode): slowest hint \(String(format: "%.1f", worstHint * 1000)) ms "
                   + "(7 levels 225-1000, 1-3 loose pieces dropped at random first)")
+        }
+    }
+
+    /// Every stage of both lattices: of the piece sets whose balls add up to
+    /// its board, how many fill it at all; and for 16 of its levels, how many
+    /// ways the level's whole set fills the board and its loose pieces finish
+    /// it (each counted up to 50, giving up after a million rows).
+    static func stages() {
+        let empty = { (board: Rules.Board) in [Bool](repeating: true, count: board.count) }
+        func ways(_ board: Rules.Board, _ free: [Bool], _ pieces: [Int], limit: Int) -> Int {
+            var none: SeededRandom?
+            return Rules.fill(board, free: free, pieces: pieces,
+                              counting: .init(limit: limit, keep: 0, steps: 1_000_000), using: &none).count
+        }
+        for lattice in Rules.Lattice.allCases {
+            let sizes = Rules.shapes(lattice).map(\.count)
+            for mode in Rules.Mode.allCases {
+                let stages = Rules.stages(mode, lattice: lattice)
+                for (index, stage) in stages.enumerated() {
+                    let board = stage.board
+                    let sets = combinations(Array(sizes.indices), stage.pieces).filter {
+                        $0.map { sizes[$0] }.reduce(0, +) == board.count
+                    }
+                    let start = Date()
+                    let filling = sets.filter { ways(board, empty(board), $0, limit: 1) > 0 }.count
+                    let took = Date().timeIntervalSince(start)
+                    let end = index + 1 < stages.count ? stages[index + 1].from - 1 : 1000
+                    var whole: [Int] = [], finish: [Int] = []
+                    for step in 0..<16 {
+                        let level = Rules.level(stage.from + (end - stage.from) * step / 15, mode: mode, lattice: lattice)
+                        whole.append(ways(board, empty(board), level.fixed.keys.sorted() + level.loose, limit: 50))
+                        var free = empty(board)
+                        for cell in level.fixed.values.flatMap({ $0 }) { free[cell] = false }
+                        finish.append(ways(board, free, level.loose, limit: 50))
+                    }
+                    func line(_ counts: [Int]) -> String {
+                        "average \(String(format: "%.1f", Double(counts.reduce(0, +)) / Double(counts.count))) "
+                            + "min \(counts.min() ?? 0) [\(counts.map(String.init).joined(separator: " "))]"
+                    }
+                    print("\(lattice) \(mode) \(board.count) balls from level \(stage.from), \(stage.pieces) pieces: "
+                          + "\(filling) of \(sets.count) sets fill (\(String(format: "%.1f", took)) s)")
+                    print("  whole set, levels \(stage.from)-\(end):", line(whole))
+                    print("  loose pieces only:", line(finish))
+                }
+            }
         }
     }
 }
@@ -312,29 +367,9 @@ extension MarblesSearch {
         return squareNames.map(\.name).filter { $0 != "F5" }
     }
 
-    static let squareRequired = ["I5", "X5", "L5", "L4", "O4"]
-
-    /// A fixed first seven for both 30-ball boards (6x5 tray, four-layer
-    /// pyramid), as at 60°: X5, L5, L4 and O4 (I5 is too long for that
-    /// pyramid) and every way to add three more making 30 balls, counted
-    /// exhaustively. The pyramid has at most 16 fillings with any of them,
-    /// so the 90° levels draw their pieces on every board instead.
-    static func squareFirstSets() {
-        let order = squarePool()
-        let flat = Rules.squareFlatBoards[0], pyramid = Rules.squarePyramidBoards[0]
-        print("I5 placements in the first pyramid:", Rules.placements(of: squareShape("I5"), on: pyramid).count)
-        let required = squareRequired.filter { $0 != "I5" }
-        var ranked: [(names: [String], flat: Int, pyramid: Int)] = []
-        for extra in combinations(order.filter { !squareRequired.contains($0) }, 3) {
-            let names = required + extra
-            guard names.map({ squareShape($0).count }).reduce(0, +) == 30 else { continue }
-            let set = names.map(squareShape)
-            ranked.append((names, count(set, on: flat, need: 10_000_000).0, count(set, on: pyramid, need: 10_000_000).0))
-        }
-        ranked.sort { min($0.flat, $0.pyramid) > min($1.flat, $1.pyramid) }
-        print("\(ranked.count) sets of 30 balls (flat 6x5, pyramid 4 layers), every filling counted")
-        for entry in ranked { print("  \(entry.names.joined(separator: " ")): flat \(entry.flat) pyramid \(entry.pyramid)") }
-    }
+    /// I5, X5, L5, L4 and O4 asked for with the 90° layout; W5 and N5, the
+    /// diagonal ones, when the boards grew.
+    static let squareRequired = ["I5", "X5", "L5", "L4", "O4", "W5", "N5"]
 
     /// Whether some `count` of `sizes` add up to `total`.
     static func feasible(_ sizes: [Int], count: Int, total: Int) -> Bool {
@@ -378,7 +413,7 @@ extension MarblesSearch {
         return worst + sum / 1000
     }
 
-    /// The 90° set: the five pieces asked for (I5, X5, L5, L4, O4) and eight
+    /// The 90° set: the seven pieces asked for (`squareRequired`) and eight
     /// more from the other regular 3-5-ball pieces. Hill climbing from random
     /// sets: swap one of the eight for an unused piece while `squareScore`
     /// grows. Prints each round's best.

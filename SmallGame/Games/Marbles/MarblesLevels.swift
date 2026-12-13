@@ -14,10 +14,11 @@ extension MarblesRules {
     }
 
     /// `rows` of `columns`, every other row nudged half a ball right: a
-    /// rectangle of dimples on the triangular grid.
-    static func flatBoard(rows: Int, columns: Int) -> Board {
+    /// rectangle of dimples on the triangular grid. `even` leaves the last
+    /// dimple off each nudged row, so both sides line up.
+    static func flatBoard(rows: Int, columns: Int, even: Bool = false) -> Board {
         Board(mode: .flat, lattice: .triangular, cells: (0..<rows).flatMap { y in
-            (0..<columns).map { column in Point.axial(column - y / 2, y) }
+            (0..<(even ? columns - y % 2 : columns)).map { column in Point.axial(column - y / 2, y) }
         })
     }
 
@@ -45,17 +46,11 @@ extension MarblesRules {
         })
     }
 
-    /// Smallest first; the first of each is the 35-ball board of the first levels.
-    static let flatBoards = [flatBoard(rows: 7, columns: 5), flatBoard(rows: 7, columns: 6),
-                             flatBoard(rows: 8, columns: 6), flatBoard(rows: 9, columns: 6),
-                             flatBoard(rows: 9, columns: 7)]
-    static let pyramidBoards = [pyramidBoard(base: 5, layers: 5), pyramidBoard(base: 6, layers: 3),
-                                pyramidBoard(base: 6, layers: 4), pyramidBoard(base: 6, layers: 6)]
-    static let squareFlatBoards = [squareFlatBoard(columns: 6, rows: 5), squareFlatBoard(columns: 8, rows: 5),
-                                   squareFlatBoard(columns: 9, rows: 5), squareFlatBoard(columns: 10, rows: 5),
-                                   squareFlatBoard(columns: 11, rows: 5)]
-    static let squarePyramidBoards = [squarePyramidBoard(base: 4, layers: 4), squarePyramidBoard(base: 5, layers: 2),
-                                      squarePyramidBoard(base: 5, layers: 3), squarePyramidBoard(base: 5, layers: 5)]
+    /// Smallest first: the board of level 1, then the one of the late levels.
+    static let flatBoards = [flatBoard(rows: 5, columns: 11), flatBoard(rows: 6, columns: 11, even: true)]
+    static let pyramidBoards = [pyramidBoard(base: 6, layers: 4), pyramidBoard(base: 6, layers: 6)]
+    static let squareFlatBoards = [squareFlatBoard(columns: 11, rows: 5), squareFlatBoard(columns: 11, rows: 6)]
+    static let squarePyramidBoards = [squarePyramidBoard(base: 5, layers: 5)]
 
     static func boards(_ mode: Mode, lattice: Lattice) -> [Board] {
         switch (lattice, mode) {
@@ -66,32 +61,21 @@ extension MarblesRules {
         }
     }
 
-    /// A stretch of levels on one board, with `pieces` strings drawn from
-    /// the set (the first stage always uses `firstSet`).
+    /// A stretch of levels on one board, filled with `pieces` strings drawn
+    /// from the set (the only count whose balls can add up to the board's).
     struct Stage: Sendable {
         let from: Int
         let board: Board
         let pieces: Int
     }
 
-    static let flatStages = [Stage(from: 1, board: flatBoards[0], pieces: 7),
-                             Stage(from: 41, board: flatBoards[1], pieces: 8),
-                             Stage(from: 100, board: flatBoards[2], pieces: 9),
-                             Stage(from: 160, board: flatBoards[3], pieces: 10),
-                             Stage(from: 240, board: flatBoards[4], pieces: 12)]
-    static let pyramidStages = [Stage(from: 1, board: pyramidBoards[0], pieces: 7),
-                                Stage(from: 41, board: pyramidBoards[1], pieces: 9),
-                                Stage(from: 120, board: pyramidBoards[2], pieces: 10),
-                                Stage(from: 200, board: pyramidBoards[3], pieces: 11)]
-    static let squareFlatStages = [Stage(from: 1, board: squareFlatBoards[0], pieces: 7),
-                                   Stage(from: 41, board: squareFlatBoards[1], pieces: 9),
-                                   Stage(from: 100, board: squareFlatBoards[2], pieces: 10),
-                                   Stage(from: 160, board: squareFlatBoards[3], pieces: 11),
-                                   Stage(from: 240, board: squareFlatBoards[4], pieces: 12)]
-    static let squarePyramidStages = [Stage(from: 1, board: squarePyramidBoards[0], pieces: 7),
-                                      Stage(from: 41, board: squarePyramidBoards[1], pieces: 9),
-                                      Stage(from: 120, board: squarePyramidBoards[2], pieces: 11),
-                                      Stage(from: 200, board: squarePyramidBoards[3], pieces: 12)]
+    static let flatStages = [Stage(from: 1, board: flatBoards[0], pieces: 10),
+                             Stage(from: 200, board: flatBoards[1], pieces: 12)]
+    static let pyramidStages = [Stage(from: 1, board: pyramidBoards[0], pieces: 10),
+                                Stage(from: 200, board: pyramidBoards[1], pieces: 11)]
+    static let squareFlatStages = [Stage(from: 1, board: squareFlatBoards[0], pieces: 12),
+                                   Stage(from: 200, board: squareFlatBoards[1], pieces: 14)]
+    static let squarePyramidStages = [Stage(from: 1, board: squarePyramidBoards[0], pieces: 12)]
 
     static func stages(_ mode: Mode, lattice: Lattice) -> [Stage] {
         switch (lattice, mode) {
@@ -108,7 +92,7 @@ extension MarblesRules {
     }
 
     /// Pieces left to place at `level`: 2 to start, 3 from level 35; past
-    /// level 40 one more about every 40 levels, to 10 at level 400, but
+    /// level 40 one more every 40–75 levels, to 10 from level 375, but
     /// always at least two stay fixed. Never all of them: an empty board is
     /// the same puzzle every time.
     static func looseCount(level: Int, mode: Mode, lattice: Lattice) -> Int {
@@ -120,39 +104,51 @@ extension MarblesRules {
     }
 
     /// Level `number` of `mode`'s line: the same for everyone, seeded by
-    /// the number. The stage's pieces (drawn at random past the first 60°
-    /// stage, on every 90° one) fill the whole board at random, then all but
-    /// `looseCount` of them stay where they are.
+    /// the number. Pieces drawn for the stage fill the whole board at random,
+    /// then all but `looseCount` of them stay where they are.
     static func level(_ number: Int, mode: Mode, lattice: Lattice) -> Level {
         let number = max(1, number)
         let stage = stage(level: number, mode: mode, lattice: lattice)
-        var rng: SeededRandom? = SeededRandom(seed: UInt64(number) &* 0x9E37_79B9_7F4A_7C15
+        var rng = SeededRandom(seed: UInt64(number) &* 0x9E37_79B9_7F4A_7C15
             ^ (mode == .flat ? 0x5DEE_CE66 : 0xB5AD_4ECE) ^ (lattice == .square ? 0x5A_0000_0000 : 0))
-        let free = [Bool](repeating: true, count: stage.board.count)
-        let drawing = stage.from > 1 || lattice == .square
-        var pieces = firstSet
-        var filling: Filling?
-        while filling == nil {
-            if drawing, var generator = rng {
-                pieces = draw(stage.pieces, totaling: stage.board.count, from: shapes(lattice), using: &generator)
-                rng = generator
-            }
-            let counting = drawing ? Counting(limit: 1, keep: 1, steps: drawSteps) : .first
-            filling = fill(stage.board, free: free, pieces: pieces, counting: counting, using: &rng).fillings.first
+        var found: Filling?
+        while found == nil {
+            found = randomFilling(of: stage, lattice: lattice, using: &rng)
         }
-        guard let filling, var generator = rng else {
-            preconditionFailure("the piece set always fills the \(mode) board")
-        }
-        var order = pieces
-        shuffle(&order, using: &generator)
+        guard let filling = found else { preconditionFailure("the loop ends with a filling") }
+        var order = filling.keys.sorted()
+        shuffle(&order, using: &rng)
         let loose = Array(order.prefix(looseCount(level: number, mode: mode, lattice: lattice))).sorted()
         let fixed = filling.filter { !loose.contains($0.key) }
         return Level(mode: mode, number: number, board: stage.board, fixed: fixed, loose: loose,
                      solution: filling.filter { loose.contains($0.key) })
     }
 
+    /// One try at filling `stage`'s board at random: a drawn set, `swaps`
+    /// of whose pieces may give way to unused pieces of the same size; nil
+    /// when `drawSteps` rows weren't enough.
+    static func randomFilling(of stage: Stage, lattice: Lattice, using rng: inout SeededRandom) -> Filling? {
+        let shapes = shapes(lattice)
+        var drawn = draw(stage.pieces, totaling: stage.board.count, from: shapes, using: &rng)
+        shuffle(&drawn, using: &rng)
+        let open = drawn.prefix(swaps).map { shapes[$0].count }
+        let kept = drawn.dropFirst(swaps)
+        let spares = shapes.indices.filter { !kept.contains($0) && open.contains(shapes[$0].count) }
+        var generator: SeededRandom? = rng
+        let found = fill(stage.board, free: [Bool](repeating: true, count: stage.board.count),
+                         pieces: Dictionary(uniqueKeysWithValues: kept.map { ($0, stage.board.placements[$0]) }),
+                         spares: Dictionary(uniqueKeysWithValues: spares.map { ($0, stage.board.placements[$0]) }),
+                         room: Dictionary(open.map { ($0, 1) }, uniquingKeysWith: +),
+                         counting: Counting(limit: 1, keep: 1, steps: drawSteps), using: &generator)
+        if let generator { rng = generator }
+        return found.fillings.first
+    }
+
     /// How long one drawn set gets to fill its board before another is drawn.
-    static let drawSteps = 2000
+    static let drawSteps = 1000
+
+    /// How many of a drawn set may be swapped for others of their size.
+    static let swaps = 3
 
     /// `count` different pieces whose balls add up to `total`: the first such
     /// set in a shuffled order of all pieces.
