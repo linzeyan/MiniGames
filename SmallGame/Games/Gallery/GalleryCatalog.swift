@@ -28,7 +28,7 @@ nonisolated struct Painting: Codable, Equatable, Identifiable {
     let height: Int
 
     var aspect: Double { Double(width) / Double(height) }
-    var imageName: String { "gallery_\(id).jpg" }
+    var imageName: String { "gallery_\(id).avif" }
     var thumbName: String { "gallery_\(id)_thumb.jpg" }
 
     /// "CC0 1.0" / "Public Domain Mark 1.0", as the credits name them.
@@ -66,7 +66,10 @@ nonisolated struct GallerySave: GameSave, Equatable {
         let knobs: String
         let seed: Int
         var placed: [Int]
+        var touched: Date?
     }
+
+    static let maxBoards = 40
 
     /// Painting ids, sorted.
     var collected: [String]
@@ -79,8 +82,20 @@ nonisolated struct GallerySave: GameSave, Equatable {
 
     func board(painting: String, tier: Int) -> Board? { boards[Self.key(painting: painting, tier: tier)] }
 
-    mutating func store(_ session: GalleryRules.Session) {
-        boards[Self.key(painting: session.painting, tier: session.tier)] = session.board
+    mutating func store(_ session: GalleryRules.Session, at now: Date = .now) {
+        var board = session.board
+        board.touched = now
+        boards[Self.key(painting: session.painting, tier: session.tier)] = board
+        keepRecentBoards()
+    }
+
+    /// Past `maxBoards`, the boards left alone longest go.
+    private mutating func keepRecentBoards() {
+        guard boards.count > Self.maxBoards else { return }
+        let recent = boards.sorted {
+            ($0.value.touched ?? .distantPast, $0.key) > ($1.value.touched ?? .distantPast, $1.key)
+        }
+        boards = Dictionary(uniqueKeysWithValues: recent.prefix(Self.maxBoards).map { ($0.key, $0.value) })
     }
 
     /// The picture is done: it hangs on the wall and its board is cleared.
@@ -97,12 +112,15 @@ nonisolated struct GallerySave: GameSave, Equatable {
             if var other = boards[key], other.cols == board.cols, other.rows == board.rows,
                other.knobs == board.knobs, other.seed == board.seed {
                 other.placed = Array(Set(other.placed).union(board.placed)).sorted()
+                other.touched = [other.touched, board.touched].compactMap { $0 }.max()
                 boards[key] = other
             } else {
                 boards[key] = board
             }
         }
-        return GallerySave(collected: Array(Set(newer.collected).union(older.collected)).sorted(), boards: boards)
+        var merged = GallerySave(collected: Array(Set(newer.collected).union(older.collected)).sorted(), boards: boards)
+        merged.keepRecentBoards()
+        return merged
     }
 
     /// A painting a later version took down drops out, and so does a board

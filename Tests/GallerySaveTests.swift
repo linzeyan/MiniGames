@@ -88,6 +88,43 @@ struct GallerySaveTests {
         #expect(GallerySave.merge(newer: newer, older: older).board(painting: "socrates", tier: 12) == board)
     }
 
+    /// Past the cap, the board left alone longest goes — not the one just
+    /// played, and not one the player came back to.
+    @Test func theBoardLeftAloneLongestMakesRoom() throws {
+        let paintings = Array(GalleryCatalog.paintings.prefix(GallerySave.maxBoards + 1))
+        var save = GallerySave.initial
+        for (minute, painting) in paintings.dropLast().enumerated() {
+            var session = GalleryRules.Session(painting: painting, tier: 12)
+            session.place(0)
+            save.store(session, at: Date(timeIntervalSince1970: Double(minute) * 60))
+        }
+        var revisited = GalleryRules.Session(painting: paintings[0], tier: 12)
+        revisited.place(1)
+        save.store(revisited, at: Date(timeIntervalSince1970: 100_000))
+        save.store(GalleryRules.Session(painting: paintings[GallerySave.maxBoards], tier: 12),
+                   at: Date(timeIntervalSince1970: 100_060))
+        #expect(save.boards.count == GallerySave.maxBoards)
+        #expect(save.board(painting: paintings[1].id, tier: 12) == nil)
+        #expect(save.board(painting: paintings[0].id, tier: 12)?.placed == [1])
+        #expect(save.board(painting: paintings[GallerySave.maxBoards].id, tier: 12) != nil)
+    }
+
+    /// Two devices' boards together still fit the cap; boards saved before
+    /// boards carried a time count as the oldest.
+    @Test func mergingKeepsTheMostRecentBoards() throws {
+        let paintings = Array(GalleryCatalog.paintings.prefix(GallerySave.maxBoards))
+        var newer = GallerySave.initial, older = GallerySave.initial
+        for (index, painting) in paintings.enumerated() {
+            let session = GalleryRules.Session(painting: painting, tier: 30)
+            newer.store(session, at: Date(timeIntervalSince1970: Double(index)))
+            older.boards[GallerySave.key(painting: painting.id, tier: 12)] =
+                GalleryRules.Session(painting: painting, tier: 12).board
+        }
+        let merged = GallerySave.merge(newer: newer, older: older)
+        #expect(merged.boards.count == GallerySave.maxBoards)
+        #expect(merged.boards.values.allSatisfy { $0.tier == 30 })
+    }
+
     /// A painting a later version took down drops out alone, as does a
     /// board that no longer makes a valid cut.
     @Test func unknownPaintingsAndBrokenBoardsDropOnlyThemselves() throws {
@@ -119,17 +156,23 @@ struct GallerySaveTests {
         #expect(session.cut.count == GalleryFixture.pieces)
     }
 
+    /// iCloud holds 1 MB for every game together, so a player who starts
+    /// every painting at every tier still saves under 64 KB: only the boards
+    /// touched most recently are kept.
     @Test func everyBoardAtOnceStaysUnder64KB() throws {
         var save = GallerySave(collected: GalleryCatalog.paintings.map(\.id), boards: [:])
-        for painting in GalleryCatalog.paintings {
-            for tier in GalleryRules.tiers {
+        var clock = Date(timeIntervalSince1970: 0)
+        for tier in GalleryRules.tiers {
+            for painting in GalleryCatalog.paintings {
                 var session = GalleryRules.Session(painting: painting, tier: tier)
                 for piece in session.dealOrder.dropLast() {
                     session.place(piece)
                 }
-                save.store(session)
+                clock += 1
+                save.store(session, at: clock)
             }
         }
+        #expect(save.boards.count == GallerySave.maxBoards)
         let store = store(#function)
         store.save(save, for: .gallery)
         let size = try #require(UserDefaults(suiteName: #function)?.data(forKey: SaveStore.key(for: .gallery))).count
@@ -143,9 +186,9 @@ struct GallerySaveTests {
         #expect(GalleryCatalog.ids.isDisjoint(with: takenDown))
     }
 
-    @Test func twentyFivePaintingsEachWithItsImagesInTheBundle() {
+    @Test func ninetySixPaintingsEachWithItsImagesInTheBundle() {
         let paintings = GalleryCatalog.paintings
-        #expect(paintings.count == 25)
+        #expect(paintings.count == 96)
         #expect(Set(paintings.map(\.id)).count == paintings.count)
         for painting in paintings {
             #expect(Bundle.main.url(forResource: painting.imageName, withExtension: nil) != nil, "\(painting.id)")

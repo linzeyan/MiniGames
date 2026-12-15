@@ -12,7 +12,7 @@ struct GalleryRulesTests {
 
     @Test(arguments: GalleryRules.tiers)
     func everyTierCutsNearlySquarePiecesNearItsCount(tier: Int) {
-        for aspect in Self.aspects {
+        for aspect in Self.aspects + GalleryCatalog.paintings.map(\.aspect) {
             let grid = GalleryRules.grid(pieces: tier, aspect: aspect)
             let cell = aspect * Double(grid.rows) / Double(grid.cols)
             #expect(abs(grid.count - tier) <= max(2, tier / 8), "\(tier) pieces at \(aspect): \(grid)")
