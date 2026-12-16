@@ -154,6 +154,7 @@ struct MenuView: View {
             case .marbles: MarblesScene(size: size)
             case .rails: RailsScene(size: size, level: Self.startLevel(for: .rails))
             case .magnets: MagnetsScene(size: size, level: Self.startLevel(for: .magnets))
+            case .rooftop: RooftopScene(size: size, best: ScoreStore().highScore(for: .rooftop))
             }
         }
     }
@@ -277,6 +278,7 @@ extension GameID {
         case .marbles: "marbles_icon"
         case .rails: "rails_icon"
         case .magnets: "magnets_icon"
+        case .rooftop: "rooftop_jump"
         }
     }
 
@@ -315,6 +317,7 @@ extension GameID {
         case .marbles: "bg_marbles.jpg"
         case .rails: "bg_rails.jpg"
         case .magnets: "bg_magnets.jpg"
+        case .rooftop: "bg_rooftop.jpg"
         }
     }
 
@@ -353,6 +356,7 @@ extension GameID {
         case .marbles: [Color(red: 0.2, green: 0.55, blue: 0.72), Color(red: 0.3, green: 0.17, blue: 0.1)]
         case .rails: [Color(red: 0.9, green: 0.36, blue: 0.36), Color(red: 0.16, green: 0.24, blue: 0.42)]
         case .magnets: [Color(red: 0.85, green: 0.25, blue: 0.18), Color(red: 0.12, green: 0.23, blue: 0.39)]
+        case .rooftop: [Color(red: 0.24, green: 0.48, blue: 0.88), Color(red: 0.12, green: 0.16, blue: 0.27)]
         }
     }
 
@@ -367,7 +371,7 @@ extension GameID {
     /// Patrol, the highest wave reached on any map; for Masterpiece Jigsaw,
     /// the paintings hung; for Marble Pyramid, levels
     /// cleared on the flat tray and the pyramid together; for Coaster Builder
-    /// and Magnet Ball, levels cleared.
+    /// and Magnet Ball, levels cleared; for Rooftop Run, the farthest run in meters.
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
         case .lab, .words, .idioms, .sudoku, .prism, .marbles, .rails, .magnets: "menu.cleared \(best)"
@@ -380,8 +384,17 @@ extension GameID {
         case .pet: "menu.dex \(best)"
         case .paddy: "menu.wave \(best)"
         case .gallery: "menu.hung \(best)"
+        case .rooftop: "menu.meters \(best)"
         default: "menu.best \(best)"
         }
+    }
+
+    func scoreLine(_ score: Int) -> LocalizedStringKey {
+        self == .rooftop ? "game.meters \(score)" : "game.score \(score)"
+    }
+
+    func bestLine(_ best: Int) -> LocalizedStringKey {
+        self == .rooftop ? "game.best_meters \(best)" : "game.best \(best)"
     }
 }
 

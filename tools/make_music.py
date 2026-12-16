@@ -1180,3 +1180,53 @@ def magnets():
 
 
 write_wav("bgm_magnets", magnets())
+
+
+# --- Rooftop Run: a windy afternoon dash across the rooftops. A bright square
+# lead in D over a driving octave bass and a tight kick and hat, 150 BPM,
+# I-V-vi-IV. Its hat uses a local generator, not noise(), so nothing after it
+# shifts. Original tune. ---
+def rooftop_hat(seed=4242):
+    state = [seed]
+
+    def fn(_t, _freq):
+        state[0] = (state[0] * 1664525 + 1013904223) & 0xFFFFFFFF
+        return state[0] / 0x7FFFFFFF - 1.0
+    return fn
+
+
+def rooftop():
+    bpm, bars = 150, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [38, 45, 47, 43, 38, 45, 47, 43]  # D A Bm G D A Bm G
+    tune = [74, None, 78, 81, 83, 81, 78, None, 76, None, 79, 81, 83, None, 81, None,
+            83, None, 86, 83, 81, None, 78, 81, 79, None, 78, 76, 74, None, None, None,
+            74, 76, 78, None, 81, None, 83, 86, 85, None, 83, 81, 79, None, 81, None,
+            83, 81, 78, None, 76, 78, 74, None, 79, None, 78, 76, 74, None, None, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        length = 1
+        while index + length < len(tune) and tune[index + length] is None and length < 3:
+            length += 1
+        tone(buf, index * step, length * step * 0.85, note, vol=0.075,
+             wave_fn=lambda t, f: square(t, f, 0.25), attack=0.004, release=0.04)
+    hat = rooftop_hat()
+    for bar, root in enumerate(roots):
+        for eighth in range(8):
+            start = (bar * 8 + eighth) * step
+            tone(buf, start, step * 0.7, root - 12 + (12 if eighth % 2 else 0), vol=0.12,
+                 wave_fn=triangle, attack=0.003, release=0.04)
+            tone(buf, start, 0.03, 0, vol=0.03, wave_fn=hat, attack=0.001, release=0.025)
+        for beat_index in (0, 2):
+            start = (bar * 4 + beat_index) * beat
+            for i in range(int(0.09 * SR)):
+                t = i / SR
+                index = int(start * SR) + i
+                if index < len(buf):
+                    buf[index] += math.sin(2 * math.pi * (110 - 600 * t) * t) * 0.22 * (1 - t / 0.09)
+    return buf
+
+
+write_wav("bgm_rooftop", rooftop())

@@ -36,6 +36,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case marbles
     case rails
     case magnets
+    case rooftop
 
     var id: String { rawValue }
 
@@ -74,6 +75,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .marbles: LocalizedStringResource("game.marbles.name")
         case .rails: LocalizedStringResource("game.rails.name")
         case .magnets: LocalizedStringResource("game.magnets.name")
+        case .rooftop: LocalizedStringResource("game.rooftop.name")
         }
     }
 
@@ -113,13 +115,15 @@ enum GameID: String, CaseIterable, Identifiable {
         case .marbles: "bgm_marbles"
         case .rails: "bgm_rails"
         case .magnets: "bgm_magnets"
+        case .rooftop: "bgm_rooftop"
         }
     }
 
     /// The menu section the card sits in.
     var category: GameCategory {
         switch self {
-        case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley: .action
+        case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley,
+             .rooftop: .action
         case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism, .gallery, .marbles,
              .rails, .magnets: .puzzle
         case .boxes, .gomoku, .island: .versus
@@ -133,7 +137,7 @@ enum GameID: String, CaseIterable, Identifiable {
         switch self {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash,
              .lab, .sweets, .fruit, .words, .idioms, .boxes, .envelopes, .gomoku, .flood, .prism, .alley, .rails,
-             .magnets: nil
+             .magnets, .rooftop: nil
         case .sudoku: SudokuSave.self
         case .camp: CampSave.self
         case .beetles: BeetlesSave.self
@@ -182,6 +186,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .marbles: LocalizedStringResource("instructions.marbles")
         case .rails: LocalizedStringResource("instructions.rails")
         case .magnets: LocalizedStringResource("instructions.magnets")
+        case .rooftop: LocalizedStringResource("instructions.rooftop")
         }
     }
 }

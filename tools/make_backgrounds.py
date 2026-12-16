@@ -400,6 +400,16 @@ BACKDROPS["bg_magnets"] = (768, 1664, 1,
                             "middle, warm honey, cream and soft teal palette, no ruler, no books, no paper, no people, "
                             f"no writing, no letters, no numbers, {FLAT}, {TAIL}"))
 
+# Rooftop Run: only the sky and the far mountains. The scene draws the
+# rooftops, the two layers of city silhouettes in front of this and the kite,
+# since the roofs are the level and scroll forever; so no buildings here.
+BACKDROPS["bg_rooftop"] = (768, 1664, 1,
+                           ("portrait, a wide open late afternoon sky over Taipei on a windy day, clear warm blue at "
+                            "the top fading to soft peach and golden yellow near the bottom, a few big fluffy white "
+                            "clouds drifting across the upper half, a low hazy blue green mountain ridge far away "
+                            "along the bottom quarter, no buildings, no rooftops, no city, no kites, no birds, no "
+                            f"people, no signs, no writing, no letters, {FLAT}, {TAIL}"))
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or BACKDROPS:

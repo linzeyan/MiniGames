@@ -2495,6 +2495,22 @@
         }
       }
     },
+    "game.best_meters %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farthest: %lld m"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最遠 %lld 公尺"
+          }
+        }
+      }
+    },
     "game.boxes.name" : {
       "localizations" : {
         "en" : {
@@ -2736,6 +2752,22 @@
         }
       }
     },
+    "game.meters %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You ran %lld m"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑了 %lld 公尺"
+          }
+        }
+      }
+    },
     "game.new_record" : {
       "localizations" : {
         "en" : {
@@ -2926,6 +2958,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "繼續遊戲"
+          }
+        }
+      }
+    },
+    "game.rooftop.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rooftop Run"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頂樓飛奔"
           }
         }
       }
@@ -3380,6 +3428,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住任一處拖曳飛行，射擊是自動的"
+          }
+        }
+      }
+    },
+    "hint.rooftop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to jump, hold for higher, swipe down to slide"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下跳，按住跳更高，下滑鑽過去"
           }
         }
       }
@@ -3911,6 +3975,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "雲霄飛車的軌道少了幾塊。從下方的票卡選一塊軌道，點發亮的空位，有不只一種接法時按「轉向」換方向，再按「放下」。缺口補好後按「發車」：車子要經過每一站、繞回月台才算過關。單指拖曳轉視角、雙指縮放，點自己放的軌道可以拿回來。卡住了？按燈泡，畫面會轉到下一個缺口並擺好給你看。"
+          }
+        }
+      }
+    },
+    "instructions.rooftop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• The kite string snapped! Chase it across the old apartment rooftops and run as far as you can\n• Tap to jump, hold to jump higher. Drop into an alley and the run is over\n• Swipe down to slide under laundry and quilts; in the air it drops you fast\n• Hit a wall in the air and you cling to it for a moment: tap then to kick up\n• Water tanks, air conditioners and plant racks trip you and slow you down. Too slow, and the next alley is too wide\n• Awnings bounce you up high. The red ribbon marks your farthest run"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 風箏斷線了！沿著老公寓的頂樓一路追過去，跑越遠越好\n• 點一下跳，按住跳得更高；掉進巷子就結束\n• 往下滑：在屋頂上滑鏟，鑽過曬衣竿和棉被；在空中就快速落下\n• 在空中撞到牆會貼住一下，趁這時點一下往上蹬\n• 撞到水塔、冷氣、盆栽會踉蹌變慢，太慢就跳不過下一條巷子\n• 踩到遮雨棚會彈高；紅緞帶是你上次跑到最遠的地方"
           }
         }
       }
@@ -7803,6 +7883,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已收藏 %lld 幅"
+          }
+        }
+      }
+    },
+    "menu.meters %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farthest: %lld m"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最遠 %lld 公尺"
           }
         }
       }
@@ -16405,6 +16501,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轉向 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "rooftop.fell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You fell!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掉下去了！"
+          }
+        }
+      }
+    },
+    "rooftop.record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New farthest run!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超越最遠紀錄！"
+          }
+        }
+      }
+    },
+    "rooftop.unit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "m"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公尺"
           }
         }
       }

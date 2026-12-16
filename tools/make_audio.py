@@ -655,3 +655,39 @@ for i, n in enumerate((72, 76, 79, 84, 88)):
 for n in (84, 91, 96):
     add_tone(sfx, 0.4, 1.1, midi(n), vol=0.08, wave_fn=ding, attack=0.002, release=0.8)
 write_wav("sfx_magnets_clear", lowpass(sfx, 0.8))
+
+# Rooftop Run: a kick off a wall (thump and a rising whoosh), a clatter of
+# knocked-over rooftop junk, a falling whistle into the alley, and pigeons
+# flapping off. No noise(): local deterministic generators, so nothing after
+# them shifts.
+def rooftop_grit(seed):
+    state = [seed]
+
+    def fn(_t, _freq):
+        state[0] = (state[0] * 1664525 + 1013904223) & 0xFFFFFFFF
+        return state[0] / 0x7FFFFFFF - 1.0
+    return fn
+
+
+sfx = [0.0] * int(0.3 * SR)
+add_tone(sfx, 0, 0.06, 140, vol=0.3, wave_fn=triangle, attack=0.001, release=0.05)
+slide(sfx, 0.02, 0.16, 380, 900, vol=0.12)
+write_wav("sfx_kick", sfx)
+
+sfx = [0.0] * int(0.45 * SR)
+grit = rooftop_grit(9001)
+for i, f in enumerate((620, 470, 830, 540)):
+    add_tone(sfx, i * 0.06, 0.12, f, vol=0.1, wave_fn=square, attack=0.001, release=0.1)
+    add_tone(sfx, i * 0.06, 0.05, 0, vol=0.12, wave_fn=grit, attack=0.001, release=0.04)
+add_tone(sfx, 0, 0.12, 95, vol=0.3, wave_fn=triangle, attack=0.001, release=0.1)
+write_wav("sfx_clang", lowpass(sfx, 0.6))
+
+sfx = [0.0] * int(1.0 * SR)
+slide(sfx, 0, 0.9, 1400, 260, vol=0.12)
+write_wav("sfx_fall", lowpass(sfx, 0.5))
+
+sfx = [0.0] * int(0.7 * SR)
+grit = rooftop_grit(77)
+for i in range(9):
+    add_tone(sfx, i * 0.065, 0.04, 0, vol=0.16 - i * 0.012, wave_fn=grit, attack=0.004, release=0.03)
+write_wav("sfx_flutter", lowpass(sfx, 0.25))

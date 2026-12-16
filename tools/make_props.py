@@ -754,6 +754,30 @@ PROPS.update({
 CANVAS.update({"magnets_pencilcase": 288, "magnets_teacher": 256})
 
 
+# Rooftop Run: the things standing on the roofs, side on. The roofs, the
+# rooftop sheds, the awnings and the window grilles are drawn in code, since
+# their sizes are the level's geometry; the laundry rack is Dash's and the kite
+# Toy Dogfight's. The plant rack's leaves key out on magenta.
+PROPS.update({
+    "rooftop_tank": (1, ("a short round stainless steel rooftop water tank lying on a low rusty iron stand, side "
+                         f"view, shiny silver metal bands, {STYLE}")),
+    "rooftop_ac": (2, ("an outdoor air conditioner compressor unit, a white metal box with a big round black fan "
+                       f"grille on its front, standing on two small metal feet, front view, {STYLE}")),
+    "rooftop_plants": (1, ("a low rusty iron plant shelf rack with two tiers of terracotta potted plants with "
+                           f"leafy plants, front view, {STYLE}")),
+    "rooftop_quilt": (1, ("a big thick pink quilt with red flower patterns hanging folded over a long bamboo pole "
+                          "held up high on two tall thin metal stands, empty space below the quilt down to the "
+                          f"feet of the stands, front view, {STYLE}")),
+    "rooftop_coop": (1, ("a wooden rooftop pigeon loft, a boxy hut of grey weathered planks with a sloping metal "
+                         "roof and a row of small square openings, standing on short wooden legs, three grey "
+                         f"pigeons perched on the roof, front view, {STYLE}")),
+    "rooftop_pigeon": (1, ("a single grey city pigeon flying to the right with both wings spread wide up, side "
+                           f"view, purple and teal sheen on its neck, {STYLE}")),
+})
+CANVAS.update({"rooftop_tank": 256, "rooftop_quilt": 288, "rooftop_coop": 288})
+SCREEN["rooftop_plants"] = "magenta"
+
+
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])
 

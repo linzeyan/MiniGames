@@ -67,6 +67,7 @@ shoot 30-gallery  -autoplay gallery  -tutorial.seen.gallery YES -gallery.demo YE
 shoot 31-marbles  -autoplay marbles  -tutorial.seen.marbles YES -marbles.mode pyramid -marbles.level 40 -marbles.demo YES
 shoot 32-rails    -autoplay rails    -tutorial.seen.rails YES -rails.level 40 -rails.demo YES
 shoot 33-magnets  -autoplay magnets  -tutorial.seen.magnets YES -magnets.level 60 -magnets.demo YES
-shoot 34-settings -showSettings YES
+shoot 34-rooftop  -autoplay rooftop  -tutorial.seen.rooftop YES -rooftop.demo YES
+shoot 35-settings -showSettings YES
 
 echo "Done. Review every shot before uploading — autoplay is a bot, not a demo."

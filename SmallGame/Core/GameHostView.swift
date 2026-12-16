@@ -176,8 +176,8 @@ struct GameHostView: View {
             if isNewRecord {
                 Text("game.new_record").foregroundStyle(.orange)
             }
-            Text("game.score \(score)")
-            Text("game.best \(scores.highScore(for: game))")
+            Text(game.scoreLine(score))
+            Text(game.bestLine(scores.highScore(for: game)))
                 .foregroundStyle(.secondary)
             Button("game.restart") {
                 finalScore = nil

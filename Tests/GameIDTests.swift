@@ -37,7 +37,8 @@ struct GameIDTests {
         #expect(GameID.marbles.rawValue == "marbles")
         #expect(GameID.rails.rawValue == "rails")
         #expect(GameID.magnets.rawValue == "magnets")
-        #expect(GameID.allCases.count == 32)
+        #expect(GameID.rooftop.rawValue == "rooftop")
+        #expect(GameID.allCases.count == 33)
     }
 
     /// The menu draws its sections in this order; reordering the enum would
@@ -50,7 +51,8 @@ struct GameIDTests {
     /// another section.
     @Test func categoriesMatchTheMenuPlan() {
         let expected: [GameCategory: [GameID]] = [
-            .action: [.tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley],
+            .action: [.tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley,
+                      .rooftop],
             .puzzle: [.lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism, .gallery, .marbles,
                       .rails, .magnets],
             .versus: [.boxes, .gomoku, .island],

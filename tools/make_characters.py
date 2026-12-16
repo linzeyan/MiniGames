@@ -304,6 +304,38 @@ def make_walks(names):
         print(f"  {name}.png")
 
 
+# Rooftop Run's runner, side on and facing right, drawn from text like the
+# Dash kid (BACKS): one shared description keeps her hair, tracksuit and shoes
+# alike from pose to pose; the seeds were picked by eye.
+ROOF_KID = ("a cheerful Taiwanese elementary school girl with a short black bob haircut and a small red hair "
+            "clip, wearing a sky blue and white school sports tracksuit jacket, navy blue track pants with a "
+            "white side stripe, white sneakers")
+ROOF_SIDE = ("single 2D mobile game character sprite, full body from head to shoes, centered, side view in full "
+             "profile facing right, chibi proportions with big head, flat vector illustration, clean thick dark "
+             "outline, simple cel shading, bright friendly colors, solid flat pure green background, no ground, "
+             "no shadow, no text")
+ROOF_POSES = {
+    "rooftop_run_a": (1, ("running fast to the right, her front leg reaching far forward with the knee bent, her "
+                          "back leg pushing off far behind with the shoe sole showing, arms pumping, leaning "
+                          "forward"), 0.85),
+    "rooftop_run_b": (2, ("running fast to the right, mid stride with one knee lifted high in front of her and "
+                          "the other foot under her body, arms pumping, leaning forward"), 0.85),
+    "rooftop_jump": (3, ("leaping forward through the air to the right like a long jumper, her front knee "
+                         "raised high, her back leg trailing behind her, both arms swung forward, excited open "
+                         "mouth smile"), 0.9),
+    "rooftop_slide": (1, ("sliding feet first to the right like a baseball slide, leaning far back low to the "
+                          "ground on one hip, her front leg stretched out straight forward, one hand trailing "
+                          "behind her"), 0.5),
+    "rooftop_cling": (2, ("pressing both palms flat against an invisible wall in front of her at face height, "
+                          "one knee raised with that shoe sole pushed forward, her body upright, determined face, "
+                          "nothing in her hands, no wall, no ledge, no bar"), 0.9),
+    "rooftop_fall": (2, ("falling down, arms and legs flailing in the air, eyes wide, surprised round open "
+                         "mouth"), 0.85),
+}
+BACKS.update({name: (seed, f"{ROOF_KID}, {pose}, {ROOF_SIDE}", height)
+              for name, (seed, pose, height) in ROOF_POSES.items()})
+
+
 if __name__ == "__main__":
     names = sys.argv[1:] or [*POSES, *BACKS, *WALKS, *MIRRORS]
     make_walks([name for name in names if name in WALKS or name in MIRRORS])
