@@ -785,6 +785,29 @@ PROPS["machine_icon"] = (1, ("a small clear glass laboratory beaker with bright 
                              f"spring and two white dominoes standing beside the beaker, {STYLE}"))
 
 
+# Pipe Fixer: the rooftop tanks (one blue, one orange; the scene tells them
+# apart by a mark as well), a flat's brass tap, the two things on the roof the
+# rush's water can't pass, and the menu icon. The pipes themselves are drawn in
+# code so their ends meet at the cell edges. Spring onions are green, so the
+# planter goes on magenta.
+PIPES_TANK = ("a single round cylindrical {} plastic rooftop water tank with a domed lid and a small round hatch, "
+              "standing on a short grey steel frame, three-quarter view from slightly above, nothing written on it, "
+              + STYLE)
+PROPS.update({
+    "pipes_tank_a": (1, PIPES_TANK.format("bright blue")),
+    "pipes_tank_b": (1, PIPES_TANK.format("bright orange")),
+    "pipes_faucet": (1, ("a single shiny brass water faucet tap with a round cross shaped handle on top and the spout "
+                         "pointing down, front view, " + STYLE)),
+    "pipes_ac": (1, ("a small white air conditioner outdoor unit with a big round black fan grille, a box seen from "
+                     "above at a slight angle, nothing written on it, " + STYLE)),
+    "pipes_planter": (1, ("a white styrofoam box used as a planter, full of bright green spring onions, seen from "
+                          "slightly above, nothing written on it, " + STYLE)),
+    "pipes_icon": (1, ("a cute round blue plastic rooftop water tank with a grey pipe running down from it and bending "
+                       "into a shiny brass faucet dripping one blue water drop, nothing written anywhere, " + STYLE)),
+})
+SCREEN.update({"pipes_planter": "magenta"})
+
+
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])
 

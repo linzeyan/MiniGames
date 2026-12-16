@@ -39,7 +39,8 @@ struct GameIDTests {
         #expect(GameID.magnets.rawValue == "magnets")
         #expect(GameID.rooftop.rawValue == "rooftop")
         #expect(GameID.machine.rawValue == "machine")
-        #expect(GameID.allCases.count == 34)
+        #expect(GameID.pipes.rawValue == "pipes")
+        #expect(GameID.allCases.count == 35)
     }
 
     /// The menu draws its sections in this order; reordering the enum would
@@ -55,7 +56,7 @@ struct GameIDTests {
             .action: [.tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley,
                       .rooftop],
             .puzzle: [.lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism, .gallery, .marbles,
-                      .rails, .magnets, .machine],
+                      .rails, .magnets, .machine, .pipes],
             .versus: [.boxes, .gomoku, .island],
             .adventure: [.camp, .beetles, .puppets, .pet, .quest]
         ]

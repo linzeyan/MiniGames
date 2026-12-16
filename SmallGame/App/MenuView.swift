@@ -156,6 +156,8 @@ struct MenuView: View {
             case .magnets: MagnetsScene(size: size, level: Self.startLevel(for: .magnets))
             case .rooftop: RooftopScene(size: size, best: ScoreStore().highScore(for: .rooftop))
             case .machine: MachineScene(size: size, level: Self.startLevel(for: .machine))
+            // Picks a job first; reads puzzle progress and the rush's best from its own save.
+            case .pipes: PipesScene(size: size)
             }
         }
     }
@@ -281,6 +283,7 @@ extension GameID {
         case .magnets: "magnets_icon"
         case .rooftop: "rooftop_jump"
         case .machine: "machine_icon"
+        case .pipes: "pipes_icon"
         }
     }
 
@@ -321,6 +324,7 @@ extension GameID {
         case .magnets: "bg_magnets.jpg"
         case .rooftop: "bg_rooftop.jpg"
         case .machine: "bg_machine.jpg"
+        case .pipes: "bg_pipes.jpg"
         }
     }
 
@@ -361,24 +365,16 @@ extension GameID {
         case .magnets: [Color(red: 0.85, green: 0.25, blue: 0.18), Color(red: 0.12, green: 0.23, blue: 0.39)]
         case .rooftop: [Color(red: 0.24, green: 0.48, blue: 0.88), Color(red: 0.12, green: 0.16, blue: 0.27)]
         case .machine: [Color(red: 0.89, green: 0.27, blue: 0.48), Color(red: 0.14, green: 0.15, blue: 0.16)]
+        case .pipes: [Color(red: 0.2, green: 0.5, blue: 0.82), Color(red: 0.42, green: 0.2, blue: 0.15)]
         }
     }
 
-    /// The card's record line: a best score; for the level puzzles, levels
-    /// cleared; for Box Battle and Five in a Row, games won against the
-    /// computer; for Scout Camp, the camp level; for Typhoon Escape, the
-    /// highest floor reached; for Beetle Brigade, the highest stage reached;
-    /// for Puppet Stage, plays cleared, then once all three are (the record
-    /// is plays cleared + the endless best round) the endless round; for
-    /// Island Tycoon, cycles cleared; for Capsule Pals, the forms in its
-    /// book; for After-School Quest, the highest stage reached; for Paddy
-    /// Patrol, the highest wave reached on any map; for Masterpiece Jigsaw,
-    /// the paintings hung; for Marble Pyramid, levels
-    /// cleared on the flat tray and the pyramid together; for Coaster Builder,
-    /// Magnet Ball and Chain Reaction, levels cleared; for Rooftop Run, the farthest run in meters.
+    /// The card's record line, worded for what each game's record counts. Puppet Stage's record is
+    /// plays cleared + the endless best round; Marble Pyramid's sums both lines; Pipe Fixer's is
+    /// puzzle levels only (the rush's best stays in its own save).
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
-        case .lab, .words, .idioms, .sudoku, .prism, .marbles, .rails, .magnets, .machine:
+        case .lab, .words, .idioms, .sudoku, .prism, .marbles, .rails, .magnets, .machine, .pipes:
             "menu.cleared \(best)"
         case .boxes, .gomoku: "menu.wins \(best)"
         case .camp: "menu.camp_level \(best)"

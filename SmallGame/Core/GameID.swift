@@ -38,6 +38,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case magnets
     case rooftop
     case machine
+    case pipes
 
     var id: String { rawValue }
 
@@ -78,6 +79,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .magnets: LocalizedStringResource("game.magnets.name")
         case .rooftop: LocalizedStringResource("game.rooftop.name")
         case .machine: LocalizedStringResource("game.machine.name")
+        case .pipes: LocalizedStringResource("game.pipes.name")
         }
     }
 
@@ -119,6 +121,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .magnets: "bgm_magnets"
         case .rooftop: "bgm_rooftop"
         case .machine: "bgm_machine"
+        case .pipes: "bgm_pipes"
         }
     }
 
@@ -128,7 +131,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley,
              .rooftop: .action
         case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism, .gallery, .marbles,
-             .rails, .magnets, .machine: .puzzle
+             .rails, .magnets, .machine, .pipes: .puzzle
         case .boxes, .gomoku, .island: .versus
         case .camp, .beetles, .puppets, .pet, .quest: .adventure
         }
@@ -151,6 +154,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .paddy: PaddySave.self
         case .gallery: GallerySave.self
         case .marbles: MarblesSave.self
+        case .pipes: PipesSave.self
         }
     }
 
@@ -191,6 +195,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .magnets: LocalizedStringResource("instructions.magnets")
         case .rooftop: LocalizedStringResource("instructions.rooftop")
         case .machine: LocalizedStringResource("instructions.machine")
+        case .pipes: LocalizedStringResource("instructions.pipes")
         }
     }
 }

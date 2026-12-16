@@ -422,6 +422,18 @@ BACKDROPS["bg_machine"] = (768, 1664, 1,
                             "a long black lab bench top along the very bottom edge, warm cream, mint green, light "
                             "wood and glass blue palette, no people, no blackboard, no posters, no writing, no "
                             f"letters, no labels, {FLAT}, {TAIL}"))
+# Pipe Fixer: the scene lays its own tiled roof and pipes over the middle, so
+# the rooftop's tanks, railings and the city keep to the top and the edges.
+# Signs and laundry with prints invite writing, so they're ruled out.
+BACKDROPS["bg_pipes"] = (768, 1664, 1,
+                         ("portrait, the flat rooftop of an old Taiwanese apartment building on a sunny afternoon seen "
+                          "from above, two round blue plastic water tanks on steel stands and a low concrete parapet "
+                          "with a green iron railing along the top edge, distant apartment rooftops and a pale blue sky "
+                          "beyond, potted plants and a bamboo laundry pole along the far left and right edges, a wide "
+                          "empty floor of square red clay heat insulation tiles filling the middle and the bottom, "
+                          "warm brick red, sky blue and concrete grey palette, no people, no signs, no writing, "
+                          f"no letters, {FLAT}, {TAIL}"))
+
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

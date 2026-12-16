@@ -1258,3 +1258,36 @@ def machine():
 
 
 write_wav("bgm_machine", machine())
+
+
+# --- Pipe Fixer: a sunny afternoon on the rooftop with a job to finish. A
+# plucked lead hopping round C major at 112 BPM over a walking triangle bass,
+# xylophone drops answering like water off a tap, the wooden fish on the off
+# beats. No noise: nothing after it shifts. ---
+def pipes():
+    bpm, bars = 112, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [48, 45, 41, 43, 48, 45, 41, 43]  # C Am F G
+    walk = [0, 4, 7, 9]
+    tune = [72, None, 76, 79, 81, None, 79, 76, 74, None, 72, None, 76, None, None, None,
+            77, None, 76, 74, 72, None, 74, 76, 79, None, 76, None, 74, None, None, None,
+            72, None, 76, 79, 84, None, 81, 79, 77, None, 76, 74, 76, None, 72, None,
+            74, 76, 77, None, 79, None, 74, None, 72, None, None, None, None, None, None, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is None:
+            continue
+        tone(buf, index * step, step * 0.85, note, vol=0.12, wave_fn=pluck, attack=0.003, release=0.06)
+    for bar, root in enumerate(roots):
+        for beat_index, offset in enumerate(walk):
+            start = (bar * 4 + beat_index) * beat
+            tone(buf, start, beat * 0.7, root - 12 + offset, vol=0.13, wave_fn=triangle, attack=0.005,
+                 release=0.08)
+            tone(buf, start + step, 0.07, 79, vol=0.05, wave_fn=muyu, attack=0.001, release=0.04)
+        for drop in range(2):
+            tone(buf, (bar * 4 + 1.5 + drop * 2) * beat, beat * 0.3, root + 36 - drop * 5, vol=0.05,
+                 wave_fn=xylophone, attack=0.001, release=0.06)
+    return buf
+
+
+write_wav("bgm_pipes", pipes())

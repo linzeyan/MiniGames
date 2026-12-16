@@ -742,3 +742,56 @@ sfx = [0.0] * int(0.6 * SR)
 add_tone(sfx, 0, 0.2, midi(76), vol=0.1, wave_fn=triangle, attack=0.004, release=0.12)
 add_tone(sfx, 0.2, 0.35, midi(71), vol=0.1, wave_fn=triangle, attack=0.004, release=0.25)
 write_wav("sfx_machine_miss", sfx)
+
+# Pipe Fixer: a plastic pipe clicking a quarter turn, a pipe set down on the
+# tiles, the gate's wheel opening with a rising gush, a soft gulp as a pipe
+# fills, a two-drop chime as a tap runs, a splash when water spills out, and
+# a run of drops for a finished job. No noise(): the gush and splash use a
+# local deterministic generator, so nothing after them shifts.
+def pipes_hiss(seed=4242):
+    state = [seed]
+
+    def fn(t, _freq):
+        state[0] = (state[0] * 1664525 + 1013904223) & 0xFFFFFFFF
+        return state[0] / 0x7FFFFFFF - 1.0
+    return fn
+
+
+sfx = [0.0] * int(0.1 * SR)
+add_tone(sfx, 0, 0.03, 900, vol=0.12, wave_fn=wood, attack=0.001, release=0.025)
+add_tone(sfx, 0.012, 0.05, 260, vol=0.12, wave_fn=triangle, attack=0.001, release=0.04)
+write_wav("sfx_pipes_turn", sfx)
+
+sfx = [0.0] * int(0.16 * SR)
+add_tone(sfx, 0, 0.06, 170, vol=0.24, wave_fn=triangle, attack=0.001, release=0.05)
+add_tone(sfx, 0, 0.04, 1100, vol=0.1, wave_fn=wood, attack=0.001, release=0.03)
+write_wav("sfx_pipes_place", sfx)
+
+sfx = [0.0] * int(0.9 * SR)
+for i in range(3):
+    add_tone(sfx, i * 0.08, 0.05, 520 - i * 60, vol=0.1, wave_fn=wood, attack=0.001, release=0.04)
+hiss = pipes_hiss()
+add_tone(sfx, 0.25, 0.6, 0, vol=0.12, wave_fn=hiss, attack=0.15, release=0.3)
+slide(sfx, 0.25, 0.5, 180, 420, vol=0.06)
+write_wav("sfx_pipes_valve", lowpass(sfx, 0.25))
+
+sfx = [0.0] * int(0.14 * SR)
+slide(sfx, 0, 0.1, 300, 520, vol=0.07)
+write_wav("sfx_pipes_fill", lowpass(sfx, 0.3))
+
+sfx = [0.0] * int(0.5 * SR)
+add_tone(sfx, 0, 0.25, midi(84), vol=0.12, wave_fn=ding, attack=0.002, release=0.18)
+add_tone(sfx, 0.1, 0.35, midi(91), vol=0.1, wave_fn=ding, attack=0.002, release=0.25)
+write_wav("sfx_pipes_tap", sfx)
+
+sfx = [0.0] * int(0.7 * SR)
+hiss = pipes_hiss(99)
+add_tone(sfx, 0, 0.5, 0, vol=0.22, wave_fn=hiss, attack=0.005, release=0.4)
+slide(sfx, 0, 0.3, 700, 200, vol=0.08)
+write_wav("sfx_pipes_leak", lowpass(sfx, 0.35))
+
+sfx = [0.0] * int(1.4 * SR)
+for i, n in enumerate((72, 76, 79, 84, 88, 91)):
+    add_tone(sfx, i * 0.08, 0.7, midi(n), vol=0.11, wave_fn=ding, attack=0.002, release=0.45)
+add_tone(sfx, 0.48, 0.8, midi(60), vol=0.12, wave_fn=triangle, attack=0.02, release=0.5)
+write_wav("sfx_pipes_clear", sfx)

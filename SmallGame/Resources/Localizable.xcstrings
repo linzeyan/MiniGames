@@ -2864,6 +2864,22 @@
         }
       }
     },
+    "game.pipes.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipe Fixer"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水電師傅"
+          }
+        }
+      }
+    },
     "game.prism.name" : {
       "localizations" : {
         "en" : {
@@ -3927,6 +3943,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 柑仔店的扭蛋機轉出一顆神秘蛋，孵出的小獸會照你的照顧，長成不同的台灣山林神獸——就像小時候養的電子雞\n• 時間在關掉 App 時也會走：肚子和心情慢慢變空、會拉便便、可能生病；晚上 10 點到早上 7 點睡覺\n• 下面六個按鈕照顧牠：餵食（白飯或點心）、玩猜方向、訓練能力、清潔、打針、關燈（晚上 7 點起就能先關）\n• 照顧失誤會影響牠長成什麼；離開一次最多只算 2 次失誤，牠不會死，也不會跑走\n• 練最多的能力決定少年期的樣子；少年期在廟口擂台打贏 5 場、照顧得好，就會變成傳說\n• 長到少年以後可以送回山林，再轉一顆新蛋；圖鑑會一直留著"
+          }
+        }
+      }
+    },
+    "instructions.pipes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Pick a job first: the puzzle or the rush\n• Puzzle: every pipe is already down; tap one to turn it 90°. Clear the level when every tap runs and no opening leaks\n• Locked pipes are already right and don't turn; a crossover lets two lines cross without meeting; with two tanks, each tap takes water from the tank of its own color and mark\n• Stuck? Undo, restart, or tap the light bulb to turn one pipe right\n• Rush: tap a tile to lay the next piece, and run a line from the tank before the gate opens; a pipe the water hasn't reached can be laid over for 20 points\n• Water running into a side with nothing to take it leaks and ends the round; fill the target number of pipes to go on\n• 10 points a pipe, 50 for each past the target, 100 more when water crosses a crossover both ways"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 先選工作：解謎或搶修\n• 解謎：管子都鋪好了，點一下轉 90°。每個水龍頭都接到水、沒有任何開口漏水就過關\n• 有鎖頭的管子已經接對、不能轉；跨管讓兩條水路交叉不相通；兩座水塔時，水龍頭要接到同色（同記號）的水塔\n• 卡住了可以復原、重來，或按燈泡讓一格自動轉對\n• 搶修：點空格放下「下一塊」，開閘前從水塔接出一條管線；沒流到的管子可以蓋掉，扣 20 分\n• 水流進沒有接口的地方就漏水，這回合結束；流過目標格數才進下一回合\n• 每格 10 分，超過目標每格 50 分，水從跨管兩個方向都穿過再加 100 分"
           }
         }
       }
@@ -10971,6 +11003,422 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好開心！"
+          }
+        }
+      }
+    },
+    "pipes.again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再搶修一次"
+          }
+        }
+      }
+    },
+    "pipes.best %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best: %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高 %lld 分"
+          }
+        }
+      }
+    },
+    "pipes.cleared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water at every tap"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每戶都有水了"
+          }
+        }
+      }
+    },
+    "pipes.countdown %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gate opens in %1$lld s, fill %2$lld pipes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 秒後開閘，要流過 %2$lld 格"
+          }
+        }
+      }
+    },
+    "pipes.flowed %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water through %1$lld of %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已流過 %1$lld／%2$lld 格"
+          }
+        }
+      }
+    },
+    "pipes.hurry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hurry"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加速"
+          }
+        }
+      }
+    },
+    "pipes.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
+          }
+        }
+      }
+    },
+    "pipes.mode.puzzle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puzzle"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解謎"
+          }
+        }
+      }
+    },
+    "pipes.mode.puzzle.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pipes are down: turn them till every tap runs"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管子都鋪好了，轉到每戶有水、一滴不漏"
+          }
+        }
+      }
+    },
+    "pipes.mode.rush" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rush"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搶修"
+          }
+        }
+      }
+    },
+    "pipes.mode.rush.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lay pipe before the water comes, then keep ahead"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水來之前接好管子，看能流多遠"
+          }
+        }
+      }
+    },
+    "pipes.modes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other job"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "換一種工作"
+          }
+        }
+      }
+    },
+    "pipes.next" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一塊"
+          }
+        }
+      }
+    },
+    "pipes.open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開閘"
+          }
+        }
+      }
+    },
+    "pipes.over" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It leaked"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏水了"
+          }
+        }
+      }
+    },
+    "pipes.over.flowed %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water ran through %1$lld of the %2$lld needed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "流過 %1$lld 格，這回合要 %2$lld 格"
+          }
+        }
+      }
+    },
+    "pipes.over.new_best" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New best"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新紀錄"
+          }
+        }
+      }
+    },
+    "pipes.over.score %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Score: %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分數 %lld"
+          }
+        }
+      }
+    },
+    "pipes.pick" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which job today?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天接哪一種工作？"
+          }
+        }
+      }
+    },
+    "pipes.round %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 回合"
+          }
+        }
+      }
+    },
+    "pipes.round.done %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %lld done"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 回合完成"
+          }
+        }
+      }
+    },
+    "pipes.tip.blocked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water can't get past the air conditioners and planters"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冷氣機和蔥盆擋路，水過不去"
+          }
+        }
+      }
+    },
+    "pipes.tip.bridge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crossover: two lines cross without meeting"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跨管：兩條水路交叉，各走各的"
+          }
+        }
+      }
+    },
+    "pipes.tip.lock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked pipes are already right and don't turn"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有鎖頭的管子已經接對，不能轉"
+          }
+        }
+      }
+    },
+    "pipes.tip.rush" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a tile to lay the next piece"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點空格放下「下一塊」，開閘前接好"
+          }
+        }
+      }
+    },
+    "pipes.tip.tanks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two tanks: each tap takes its own color"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩座水塔：水龍頭接同色的水塔"
           }
         }
       }
