@@ -598,3 +598,60 @@ add_tone(sfx, 0.3, 0.6, midi(84), vol=0.1, wave_fn=square, attack=0.005, release
 for i, n in enumerate((84, 88, 91, 96)):
     add_tone(sfx, 0.34 + i * 0.1, 1.0, midi(n), vol=0.09, wave_fn=ding, attack=0.002, release=0.6)
 write_wav("sfx_rails_clear", lowpass(sfx, 0.8))
+
+# Magnet Ball: a soft rising hum while a magnet grows, a ceramic clack as it
+# lands and a pop when it's taken up, the launcher's spring, a desk bell, a
+# straw's whoop, the clink of the ball sticking, a soft thud for a miss and a
+# xylophone run into a bell for the cup. No noise(), so nothing after it shifts.
+def magnets_spring(t, freq):
+    return math.exp(-t * 9) * math.sin(2 * math.pi * freq * t + 3 * math.sin(2 * math.pi * 22 * t))
+
+
+sfx = [0.0] * int(0.4 * SR)
+add_tone(sfx, 0, 0.38, midi(57), vol=0.06, wave_fn=triangle, attack=0.08, release=0.2)
+add_tone(sfx, 0.06, 0.32, midi(64), vol=0.04, wave_fn=triangle, attack=0.1, release=0.2)
+write_wav("sfx_magnets_grow", sfx)
+
+sfx = [0.0] * int(0.16 * SR)
+add_tone(sfx, 0, 0.05, 180, vol=0.22, wave_fn=triangle, attack=0.001, release=0.045)
+add_tone(sfx, 0, 0.03, 1900, vol=0.1, wave_fn=wood, attack=0.001, release=0.025)
+add_tone(sfx, 0.02, 0.12, midi(91), vol=0.035, wave_fn=ding, attack=0.001, release=0.1)
+write_wav("sfx_magnets_place", sfx)
+
+sfx = [0.0] * int(0.12 * SR)
+slide(sfx, 0, 0.09, 700, 320, vol=0.1)
+write_wav("sfx_magnets_remove", lowpass(sfx, 0.5))
+
+sfx = [0.0] * int(0.5 * SR)
+add_tone(sfx, 0, 0.45, 150, vol=0.3, wave_fn=magnets_spring, attack=0.002, release=0.3)
+add_tone(sfx, 0, 0.03, 1400, vol=0.08, wave_fn=wood, attack=0.001, release=0.025)
+write_wav("sfx_magnets_launch", lowpass(sfx, 0.6))
+
+sfx = [0.0] * int(0.9 * SR)
+add_tone(sfx, 0, 0.85, midi(93), vol=0.12, wave_fn=ding, attack=0.001, release=0.6)
+add_tone(sfx, 0.08, 0.75, midi(100), vol=0.06, wave_fn=ding, attack=0.001, release=0.5)
+write_wav("sfx_magnets_bell", sfx)
+
+sfx = [0.0] * int(0.4 * SR)
+slide(sfx, 0, 0.18, 260, 820, vol=0.12)
+slide(sfx, 0.16, 0.2, 820, 480, vol=0.1)
+write_wav("sfx_magnets_straw", lowpass(sfx, 0.35))
+
+sfx = [0.0] * int(0.5 * SR)
+add_tone(sfx, 0, 0.45, midi(96), vol=0.1, wave_fn=ding, attack=0.001, release=0.35)
+add_tone(sfx, 0, 0.04, 2400, vol=0.1, wave_fn=wood, attack=0.001, release=0.03)
+add_tone(sfx, 0.07, 0.3, midi(99), vol=0.04, wave_fn=ding, attack=0.001, release=0.25)
+write_wav("sfx_magnets_stick", sfx)
+
+sfx = [0.0] * int(0.45 * SR)
+slide(sfx, 0, 0.2, 260, 110, vol=0.06)
+add_tone(sfx, 0.02, 0.3, 85, vol=0.28, wave_fn=triangle, attack=0.003, release=0.25)
+write_wav("sfx_magnets_miss", lowpass(sfx, 0.3))
+
+sfx = [0.0] * int(1.6 * SR)
+for i, n in enumerate((72, 76, 79, 84, 88)):
+    add_tone(sfx, i * 0.07, 0.25, midi(n), vol=0.1, wave_fn=wood, attack=0.001, release=0.2)
+    add_tone(sfx, i * 0.07, 0.25, midi(n), vol=0.05, wave_fn=triangle, attack=0.002, release=0.15)
+for n in (84, 91, 96):
+    add_tone(sfx, 0.4, 1.1, midi(n), vol=0.08, wave_fn=ding, attack=0.002, release=0.8)
+write_wav("sfx_magnets_clear", lowpass(sfx, 0.8))

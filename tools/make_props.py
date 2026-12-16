@@ -724,6 +724,36 @@ PROPS["rails_icon"] = (1, ("three smooth plain pastel pink, butter yellow and sk
                            f"the track, {STYLE}"))
 
 
+# Magnet Ball: everything on the desk seen from straight above, lying flat,
+# so the scene can lay each piece over its round or boxy hit shape. The open
+# textbook, the straw holes, the turntable and the steel ball are drawn in
+# code. The disc magnet is plain grey so the scene tints it blue (the
+# player's) or red (the same-pole one). Nothing printed: labels invite writing.
+MAGNETS_TOP = "seen from directly above, top-down view, lying flat, no writing, no letters"
+PROPS.update({
+    "magnets_eraser": (1, ("a single plain white rectangular school eraser with a plain sky blue paper sleeve around "
+                           f"its middle, lying horizontally, {MAGNETS_TOP}, {STYLE}")),
+    "magnets_pencilcase": (1, ("a long flat rectangular tin pencil case with rounded corners, closed, a glossy pastel "
+                               "yellow lid with a few small red and blue stars, lying horizontally, "
+                               f"{MAGNETS_TOP}, {STYLE}")),
+    "magnets_glue": (1, ("a round bottle of white school glue, a round bright orange cap in the middle, perfectly "
+                         f"circular outline, {MAGNETS_TOP}, {STYLE}")),
+    "magnets_iron": (1, ("a round opaque grey tin box full of shiny silver steel paper clips, open, perfectly circular "
+                         f"outline, {MAGNETS_TOP}, {STYLE}")),
+    "magnets_teacher": (1, ("a big chunky red horseshoe magnet with shiny silver tips, the opening pointing down, "
+                            f"{MAGNETS_TOP}, {STYLE}")),
+    "magnets_disc": (1, ("a single round flat ceramic disc magnet, a plain matte light grey top, a thin shiny silver "
+                         f"rim, perfectly circular, {MAGNETS_TOP}, {STYLE}")),
+    "magnets_bell": (1, ("a single shiny round golden jingle bell with a small slot and a little loop on top, "
+                         f"{MAGNETS_TOP}, {STYLE}")),
+    "magnets_cup": (1, ("a white paper cup with a red rim stripe, looking straight down into the empty cup, perfectly "
+                        f"round, {MAGNETS_TOP}, {STYLE}")),
+    "magnets_icon": (1, ("a big red horseshoe magnet with silver tips pulling a shiny silver steel ball toward it, a "
+                         f"small white paper cup with a red rim beside them, {STYLE}")),
+})
+CANVAS.update({"magnets_pencilcase": 288, "magnets_teacher": 256})
+
+
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])
 

@@ -1150,3 +1150,33 @@ def rails():
 
 
 write_wav("bgm_rails", rails())
+
+
+# --- Magnet Ball: science class on a sunny afternoon. A curious marimba-like
+# xylophone tune in D with a raised fourth for wonder, a plucked bass walking
+# D G A D, and a soft triangle pad. 100 BPM, no drums and no noise: it's for
+# puzzling, and nothing after it shifts. ---
+def magnets():
+    bpm, bars = 100, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [50, 55, 50, 57, 50, 55, 52, 57]  # D G D A D G Em A
+    tune = [74, None, 78, 81, 80, None, 78, None, 76, None, 79, None, 78, None, None, None,
+            74, 76, 78, None, 81, None, 83, 81, 80, None, 76, None, 81, None, None, None,
+            86, None, 83, 81, 80, None, 81, 83, 79, None, 76, None, 78, None, 76, None,
+            74, None, 76, 78, 80, None, 81, None, 74, None, None, None, None, None, None, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is not None:
+            tone(buf, index * step, step * 1.5, note, vol=0.12, wave_fn=xylophone, attack=0.002, release=0.12)
+    for bar, root in enumerate(roots):
+        start = bar * 4 * beat
+        tone(buf, start, beat * 3.9, root + 12, vol=0.03, wave_fn=triangle, attack=0.25, release=0.4)
+        tone(buf, start, beat * 3.9, root + 16 if bar % 4 != 3 else root + 15, vol=0.02, wave_fn=triangle,
+             attack=0.25, release=0.4)
+        for beat_index, offset in enumerate([0, 7, 12, 7]):
+            tone(buf, start + beat_index * beat, beat * 0.8, root - 12 + offset, vol=0.11, wave_fn=pluck,
+                 attack=0.003, release=0.15)
+    return buf
+
+
+write_wav("bgm_magnets", magnets())

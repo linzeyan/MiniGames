@@ -2704,6 +2704,22 @@
         }
       }
     },
+    "game.magnets.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magnet Ball"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁力鋼珠"
+          }
+        }
+      }
+    },
     "game.marbles.name" : {
       "localizations" : {
         "en" : {
@@ -3751,6 +3767,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 點一支試管拿起來，再點另一支把藥水倒過去\n• 只能倒在同顏色上，或倒進空試管\n• 一支試管裝滿同一色，就會塞上軟木塞\n• 每種顏色都塞好就過關\n• 倒錯了可以復原，也可以重來這一關"
+          }
+        }
+      }
+    },
+    "instructions.magnets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Hold a finger on the desk to set a magnet down; the longer you hold, the stronger it gets\n• The power bar is all this level has; once it's used up, no more magnets\n• Tap Launch: the magnets pull the steel ball off course. Roll it into the cup to clear the level\n• The ball sticks to a magnet it touches, stops at anything it hits, and is out if it rolls off the desk\n• A miss is fine: every magnet stays put, and the last roll's trail stays on the desk\n• Drag a magnet to move it; tap it to take it back up\n• Stuck? The light bulb shows one magnet of a way through"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 按住桌面放磁鐵，按越久磁力越強；放開就定下來\n• 磁力條是這關的總量，用完就不能再放\n• 按「發射」，鋼珠會被磁鐵吸得轉彎，滾進杯子就過關\n• 鋼珠碰到磁鐵會黏住，撞到文具會停下，滾出桌子也不算\n• 沒進也沒關係：磁鐵都留在原位，桌上留著剛才的軌跡\n• 拖曳磁鐵可以移動，點一下收起來\n• 卡住了就按燈泡，看答案裡的一顆磁鐵"
           }
         }
       }
@@ -6985,6 +7017,422 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有能倒的了，試試復原"
+          }
+        }
+      }
+    },
+    "magnets.cleared" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the cup!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進杯了！"
+          }
+        }
+      }
+    },
+    "magnets.crashed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hit something and stopped"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撞到東西停下來了"
+          }
+        }
+      }
+    },
+    "magnets.hint.done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The hint's magnets are all down. Launch!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提示的磁鐵都放好了，按發射"
+          }
+        }
+      }
+    },
+    "magnets.intro.bell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ring every bell first, then the cup counts"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先讓鋼珠碰響鈴鐺，杯子才收"
+          }
+        }
+      }
+    },
+    "magnets.intro.book" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No magnets on the open textbook"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "攤開的課本上不能放磁鐵"
+          }
+        }
+      }
+    },
+    "magnets.intro.iron" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The paper clip tin pulls the ball too, and stops it on contact"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "迴紋針鐵盒也會吸鋼珠，撞上去就停"
+          }
+        }
+      }
+    },
+    "magnets.intro.limit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only so many magnets this level"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這關的磁鐵有數量限制"
+          }
+        }
+      }
+    },
+    "magnets.intro.magnet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold on the desk for a magnet, then launch"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住桌面放一顆磁鐵，再按發射"
+          }
+        }
+      }
+    },
+    "magnets.intro.obstacle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erasers, pencil cases and glue stop the ball. Go round them"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "橡皮擦、鉛筆盒、膠水會擋住鋼珠，要繞過去"
+          }
+        }
+      }
+    },
+    "magnets.intro.pusher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The red N-side magnet pushes the ball away"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紅色 N 面朝上的磁鐵會把鋼珠推開"
+          }
+        }
+      }
+    },
+    "magnets.intro.relay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One magnet not enough? Use two and bend it twice"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一顆不夠就放兩顆，接力轉彎"
+          }
+        }
+      }
+    },
+    "magnets.intro.still" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ball won't roll on its own. Pull it with magnets"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這顆鋼珠不會自己動，只能靠磁鐵拉"
+          }
+        }
+      }
+    },
+    "magnets.intro.straw" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In one straw hole, out of the matching one at the same speed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鋼珠進了吸管洞，會從同色的另一個洞原速出來"
+          }
+        }
+      }
+    },
+    "magnets.intro.teacher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The teacher's big magnet stays put, and it pulls hard"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "老師的大磁鐵拿不走，吸力很強"
+          }
+        }
+      }
+    },
+    "magnets.intro.turntable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cup rides a turntable. Time it"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "杯子在轉盤上轉，要算好時間"
+          }
+        }
+      }
+    },
+    "magnets.launch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "發射"
+          }
+        }
+      }
+    },
+    "magnets.left %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld left"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還能放 %lld 顆"
+          }
+        }
+      }
+    },
+    "magnets.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
+          }
+        }
+      }
+    },
+    "magnets.offTable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rolled off the desk"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滾出桌子了"
+          }
+        }
+      }
+    },
+    "magnets.refuse.book" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No magnets on the textbook"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "課本上不能放磁鐵"
+          }
+        }
+      }
+    },
+    "magnets.refuse.limit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No magnets left"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁鐵都放完了"
+          }
+        }
+      }
+    },
+    "magnets.refuse.power" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The power bar is empty"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁力用完了"
+          }
+        }
+      }
+    },
+    "magnets.refuse.room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No room for a magnet here"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡太擠，放不下"
+          }
+        }
+      }
+    },
+    "magnets.stop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停"
+          }
+        }
+      }
+    },
+    "magnets.stuck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuck to a magnet"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "被磁鐵吸住了"
+          }
+        }
+      }
+    },
+    "magnets.timeUp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out of time before the cup"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間到，還沒進杯子"
           }
         }
       }

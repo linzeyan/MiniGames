@@ -35,6 +35,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case gallery
     case marbles
     case rails
+    case magnets
 
     var id: String { rawValue }
 
@@ -72,6 +73,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .gallery: LocalizedStringResource("game.gallery.name")
         case .marbles: LocalizedStringResource("game.marbles.name")
         case .rails: LocalizedStringResource("game.rails.name")
+        case .magnets: LocalizedStringResource("game.magnets.name")
         }
     }
 
@@ -110,6 +112,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .gallery: "bgm_gallery"
         case .marbles: "bgm_marbles"
         case .rails: "bgm_rails"
+        case .magnets: "bgm_magnets"
         }
     }
 
@@ -118,7 +121,7 @@ enum GameID: String, CaseIterable, Identifiable {
         switch self {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley: .action
         case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism, .gallery, .marbles,
-             .rails: .puzzle
+             .rails, .magnets: .puzzle
         case .boxes, .gomoku, .island: .versus
         case .camp, .beetles, .puppets, .pet, .quest: .adventure
         }
@@ -129,7 +132,8 @@ enum GameID: String, CaseIterable, Identifiable {
     var saveType: (any GameSave.Type)? {
         switch self {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash,
-             .lab, .sweets, .fruit, .words, .idioms, .boxes, .envelopes, .gomoku, .flood, .prism, .alley, .rails: nil
+             .lab, .sweets, .fruit, .words, .idioms, .boxes, .envelopes, .gomoku, .flood, .prism, .alley, .rails,
+             .magnets: nil
         case .sudoku: SudokuSave.self
         case .camp: CampSave.self
         case .beetles: BeetlesSave.self
@@ -177,6 +181,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .gallery: LocalizedStringResource("instructions.gallery")
         case .marbles: LocalizedStringResource("instructions.marbles")
         case .rails: LocalizedStringResource("instructions.rails")
+        case .magnets: LocalizedStringResource("instructions.magnets")
         }
     }
 }

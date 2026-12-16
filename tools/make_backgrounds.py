@@ -389,6 +389,17 @@ BACKDROPS["bg_rails"] = (768, 1664, 1,
                           "no rails, no tracks, no people, no signs, no banners, no writing, no letters, no logos, "
                           f"{FLAT}, {TAIL}"))
 
+# Magnet Ball: the ball rolls on a school desk the scene draws over the middle,
+# so only the edges show: the desk's wood, the classroom floor beyond it.
+# Rulers, books and worksheets invite numbers and writing, so they're ruled out.
+BACKDROPS["bg_magnets"] = (768, 1664, 1,
+                           ("portrait, a light honey colored wooden school desk top seen from directly above in a sunny "
+                            "Taiwanese classroom, smooth wood grain filling the whole picture, soft warm window light "
+                            "falling from the upper left, two sharpened colored pencils lying along the very top edge, a "
+                            "small green potted cactus in the very bottom right corner, a wide empty desk top in the "
+                            "middle, warm honey, cream and soft teal palette, no ruler, no books, no paper, no people, "
+                            f"no writing, no letters, no numbers, {FLAT}, {TAIL}"))
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or BACKDROPS:
