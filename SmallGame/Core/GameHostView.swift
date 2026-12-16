@@ -224,3 +224,13 @@ struct GameHostView: View {
 private final class SceneHolder {
     var scene: MiniGameScene?
 }
+
+private extension GameID {
+    func scoreLine(_ score: Int) -> LocalizedStringKey {
+        self == .rooftop ? "game.meters \(score)" : "game.score \(score)"
+    }
+
+    func bestLine(_ best: Int) -> LocalizedStringKey {
+        self == .rooftop ? "game.best_meters \(best)" : "game.best \(best)"
+    }
+}

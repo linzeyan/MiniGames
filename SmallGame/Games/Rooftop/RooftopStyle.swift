@@ -9,20 +9,7 @@ enum RooftopStyle {
     static let cling = SKTexture(imageNamed: "rooftop_cling")
     static let fall = SKTexture(imageNamed: "rooftop_fall")
     static let kite = SKTexture(imageNamed: "toy_kite")
-    static let coop = SKTexture(imageNamed: "rooftop_coop")
     static let pigeon = SKTexture(imageNamed: "rooftop_pigeon")
-
-    private static let obstacles: [RooftopRules.ObstacleKind: SKTexture] = [
-        .tank: SKTexture(imageNamed: "rooftop_tank"),
-        .aircon: SKTexture(imageNamed: "rooftop_ac"),
-        .plants: SKTexture(imageNamed: "rooftop_plants"),
-        .laundry: SKTexture(imageNamed: "dash_laundry"),
-        .quilt: SKTexture(imageNamed: "rooftop_quilt")
-    ]
-
-    static func texture(of kind: RooftopRules.ObstacleKind) -> SKTexture {
-        obstacles[kind] ?? coop
-    }
 
     static let ink = UIColor(red: 0.12, green: 0.16, blue: 0.27, alpha: 1)
     static let kiteRed = UIColor(red: 0.91, green: 0.27, blue: 0.23, alpha: 1)
@@ -43,27 +30,6 @@ enum RooftopStyle {
 
     static func render(_ size: CGSize, draw: (CGContext) -> Void) -> SKTexture {
         SKTexture(image: UIGraphicsImageRenderer(size: size).image { draw($0.cgContext) })
-    }
-
-    static let window = render(CGSize(width: 36, height: 44)) { context in
-        context.setFillColor(UIColor(red: 0.27, green: 0.33, blue: 0.4, alpha: 1).cgColor)
-        context.fill(CGRect(x: 0, y: 0, width: 36, height: 44))
-        context.setFillColor(UIColor(red: 0.5, green: 0.62, blue: 0.7, alpha: 1).cgColor)
-        context.fill(CGRect(x: 3, y: 3, width: 14, height: 38))
-        context.fill(CGRect(x: 19, y: 3, width: 14, height: 38))
-        context.setFillColor(UIColor(white: 0.2, alpha: 0.85).cgColor)
-        for bar in stride(from: CGFloat(4), to: 36, by: 6) {
-            context.fill(CGRect(x: bar, y: 0, width: 1.6, height: 44))
-        }
-        context.fill(CGRect(x: 0, y: 14, width: 36, height: 1.6))
-        context.fill(CGRect(x: 0, y: 30, width: 36, height: 1.6))
-    }
-
-    static let sheet = render(CGSize(width: 48, height: 48)) { context in
-        for column in 0..<8 {
-            context.setFillColor(UIColor(white: column % 2 == 0 ? 1 : 0, alpha: 0.12).cgColor)
-            context.fill(CGRect(x: column * 6, y: 0, width: 6, height: 48))
-        }
     }
 
     static let awning = render(CGSize(width: 56, height: 16)) { context in

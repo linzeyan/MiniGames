@@ -90,8 +90,12 @@ final class RooftopKite: SKNode {
 }
 
 final class RooftopRunnerNode: SKSpriteNode {
+    private static let standing = CGSize(width: RooftopRules.figureHeight / 0.85 * 192 / 252,
+                                         height: RooftopRules.figureHeight / 0.85)
+    private static let ducking = CGSize(width: standing.width, height: standing.height * 0.8)
+
     init() {
-        super.init(texture: RooftopStyle.runA, color: .clear, size: CGSize(width: 1.24, height: 1.62))
+        super.init(texture: RooftopStyle.runA, color: .clear, size: Self.standing)
         anchorPoint = CGPoint(x: 0.5, y: 0)
         zPosition = 10
     }
@@ -103,9 +107,10 @@ final class RooftopRunnerNode: SKSpriteNode {
 
     func show(_ runner: RooftopRules.Runner, clock: Double) {
         position = CGPoint(x: runner.x, y: runner.y)
+        size = runner.isSliding && runner.isGrounded ? Self.ducking : Self.standing
         if runner.isClinging {
             texture = RooftopStyle.cling
-            position.x -= 0.18
+            position.x -= 0.2
         } else if runner.isSliding, runner.isGrounded {
             texture = RooftopStyle.slide
         } else if !runner.isGrounded {

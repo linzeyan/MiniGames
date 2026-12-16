@@ -17,7 +17,7 @@ enum RooftopRules {
     static let slideTime = 0.55
 
     static let width = 0.5
-    static let standHeight = 1.2
+    static let standHeight = 1.4
     static let slideHeight = 0.6
     static let stepUp = 0.35
     static let mantle = 0.55
@@ -34,9 +34,10 @@ enum RooftopRules {
     static let stumbleFloor = 2.0
     static let stumbleTime = 0.4
 
-    static let viewWidth = 12.5
-    static let runnerAt = 0.22
-    static let farthestZoom = 0.7
+    static let viewWidth = 11.0
+    static let runnerAt = 0.15
+    static let farthestZoom = 0.67
+    static let figureHeight = 1.5
 
     static func targetSpeed(level: Int) -> Double {
         DifficultyCurve.value(at: level, from: startSpeed, to: topSpeed)
@@ -45,6 +46,10 @@ enum RooftopRules {
     static func zoom(speed: Double) -> Double {
         let along = min(1, max(0, (speed - startSpeed) / (speedCap - startSpeed)))
         return 1 - (1 - farthestZoom) * along
+    }
+
+    static func pointsPerMeter(screenWidth: Double, zoom: Double) -> Double {
+        screenWidth / (viewWidth / zoom)
     }
 
     static func secondsAhead(speed: Double) -> Double {
@@ -116,11 +121,11 @@ extension RooftopRules {
 
         var width: Double {
             switch self {
-            case .tank: 1.1
-            case .aircon: 0.9
-            case .plants: 1.1
-            case .laundry: 1.7
-            case .quilt: 1.5
+            case .tank: 1.3
+            case .aircon: 0.95
+            case .plants: 0.95
+            case .laundry: 2.2
+            case .quilt: 1.7
             }
         }
 
@@ -128,9 +133,9 @@ extension RooftopRules {
 
         var top: Double {
             switch self {
-            case .tank: 0.8
-            case .aircon: 0.7
-            case .plants: 0.75
+            case .tank: 0.87
+            case .aircon: 0.875
+            case .plants: 0.9
             case .laundry: 1.9
             case .quilt: 2.0
             }

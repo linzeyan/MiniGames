@@ -4,10 +4,11 @@ import UIKit
 final class RooftopScene: MiniGameScene {
     private enum T {
         static let swipeThreshold: CGFloat = 18
-        static let roofLine: CGFloat = 0.4
+        static let roofLine: CGFloat = 0.52
         static let endDelay = 1.5
         static let followRate = 4.0
         static let zoomRate = 1.5
+        static let zoomOutRate = 6.0
         static let markFrom = 20
     }
 
@@ -52,7 +53,7 @@ final class RooftopScene: MiniGameScene {
     }
 
     private var pointsPerMeter: Double {
-        Double(size.width) / (RooftopRules.viewWidth / zoom)
+        RooftopRules.pointsPerMeter(screenWidth: Double(size.width), zoom: zoom)
     }
 
     override func didMove(to view: SKView) {
@@ -87,7 +88,7 @@ final class RooftopScene: MiniGameScene {
         near.zPosition = -6
         addChild(far)
         addChild(near)
-        kite.position = CGPoint(x: size.width * 0.8, y: size.height * 0.72)
+        kite.position = CGPoint(x: size.width * 0.8, y: size.height * 0.79)
         addChild(kite)
         world.zPosition = 0
         addChild(world)
@@ -207,7 +208,7 @@ final class RooftopScene: MiniGameScene {
 
     private func show(_ text: String, duration: TimeInterval, accent: Bool = false) {
         banner?.removeFromParent()
-        let next = RooftopStyle.banner(text, at: CGPoint(x: size.width / 2, y: size.height * 0.62),
+        let next = RooftopStyle.banner(text, at: CGPoint(x: size.width / 2, y: size.height * 0.7),
                                        duration: duration, accent: accent)
         addChild(next)
         banner = next
@@ -252,7 +253,8 @@ final class RooftopScene: MiniGameScene {
             cameraY += (target - cameraY) * (dt == 0 ? 1 : min(1, dt * T.followRate))
         }
         let wanted = RooftopRules.zoom(speed: runner.vx)
-        zoom += (wanted - zoom) * (dt == 0 ? 1 : min(1, dt * T.zoomRate))
+        let rate = wanted < zoom ? T.zoomOutRate : T.zoomRate
+        zoom += (wanted - zoom) * (dt == 0 ? 1 : min(1, dt * rate))
         let scale = pointsPerMeter
         world.setScale(CGFloat(scale))
         world.position = CGPoint(x: Double(size.width) * RooftopRules.runnerAt - runner.x * scale,
@@ -260,7 +262,7 @@ final class RooftopScene: MiniGameScene {
         syncBuildings(scale: scale)
         runnerNode.show(runner, clock: clock)
         hud.show(meters: session.meters)
-        let cameraX = CGFloat(runner.x * 32)
+        let cameraX = calm ? 0 : CGFloat(runner.x * 32)
         far.scroll(to: cameraX)
         near.scroll(to: cameraX)
         far.position.y = size.height * T.roofLine - 20 - CGFloat(cameraY * 1.5)

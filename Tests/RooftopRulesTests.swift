@@ -287,6 +287,22 @@ struct RooftopRulesTests {
         #expect(abs(Rules.zoom(speed: Rules.speedCap) - Rules.farthestZoom) < 1e-9)
     }
 
+    /// On a 402 pt wide phone the runner is drawn at least 44 pt tall at the
+    /// start and 36 pt at full speed, so timing can be judged by eye, while the
+    /// next 1.2 s of rooftop still fits ahead of her.
+    @Test func runnerStaysReadableWithoutHidingWhatIsAhead() {
+        let screenWidth = 402.0
+        func figure(_ speed: Double) -> Double {
+            Rules.figureHeight * Rules.pointsPerMeter(screenWidth: screenWidth, zoom: Rules.zoom(speed: speed))
+        }
+        #expect(figure(Rules.startSpeed) >= 44)
+        for tenth in 0...Int(Rules.speedCap * 10) {
+            let speed = Double(tenth) / 10
+            #expect(figure(speed) >= 36, "\(speed) m/s")
+            #expect(Rules.secondsAhead(speed: speed) >= 1.2, "\(speed) m/s")
+        }
+    }
+
     /// The record is meters from the start of the course; its meaning can't
     /// change after release.
     @Test func recordIsMetersRun() {

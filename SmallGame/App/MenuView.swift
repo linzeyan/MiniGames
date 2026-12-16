@@ -393,14 +393,6 @@ extension GameID {
         default: "menu.best \(best)"
         }
     }
-
-    func scoreLine(_ score: Int) -> LocalizedStringKey {
-        self == .rooftop ? "game.meters \(score)" : "game.score \(score)"
-    }
-
-    func bestLine(_ best: Int) -> LocalizedStringKey {
-        self == .rooftop ? "game.best_meters \(best)" : "game.best \(best)"
-    }
 }
 
 #Preview {
