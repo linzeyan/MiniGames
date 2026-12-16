@@ -691,3 +691,54 @@ grit = rooftop_grit(77)
 for i in range(9):
     add_tone(sfx, i * 0.065, 0.04, 0, vol=0.16 - i * 0.012, wave_fn=grit, attack=0.004, release=0.03)
 write_wav("sfx_flutter", lowpass(sfx, 0.25))
+
+# Chain Reaction: a part pegged onto the board, a soft tick for turning or
+# lifting, a glassy two-note start, a steel ball's clink, a spring's boing,
+# three domino clacks, a glass-tube swoosh, a beaker chime and a gentle
+# falling miss. No noise(): nothing after it shifts.
+sfx = [0.0] * int(0.14 * SR)
+add_tone(sfx, 0, 0.03, 1800, vol=0.14, wave_fn=wood, attack=0.001, release=0.025)
+add_tone(sfx, 0, 0.06, 260, vol=0.16, wave_fn=triangle, attack=0.001, release=0.05)
+write_wav("sfx_machine_place", sfx)
+
+sfx = [0.0] * int(0.08 * SR)
+add_tone(sfx, 0, 0.05, midi(86), vol=0.08, wave_fn=triangle, attack=0.001, release=0.04)
+write_wav("sfx_machine_turn", sfx)
+
+sfx = [0.0] * int(0.7 * SR)
+add_tone(sfx, 0, 0.4, midi(84), vol=0.1, wave_fn=ding, attack=0.002, release=0.3)
+add_tone(sfx, 0.12, 0.5, midi(91), vol=0.1, wave_fn=ding, attack=0.002, release=0.4)
+write_wav("sfx_machine_go", sfx)
+
+sfx = [0.0] * int(0.12 * SR)
+add_tone(sfx, 0, 0.09, midi(100), vol=0.08, wave_fn=ding, attack=0.001, release=0.08)
+add_tone(sfx, 0, 0.03, 420, vol=0.1, wave_fn=triangle, attack=0.001, release=0.025)
+write_wav("sfx_machine_bump", sfx)
+
+sfx = [0.0] * int(0.3 * SR)
+slide(sfx, 0, 0.22, 180, 620, vol=0.12)
+add_tone(sfx, 0, 0.04, 140, vol=0.15, wave_fn=triangle, attack=0.001, release=0.03)
+write_wav("sfx_machine_spring", lowpass(sfx, 0.6))
+
+sfx = [0.0] * int(0.42 * SR)
+for i in range(3):
+    add_tone(sfx, i * 0.12, 0.03, 1500 - i * 120, vol=0.15, wave_fn=wood, attack=0.001, release=0.025)
+    add_tone(sfx, i * 0.12, 0.05, 200 - i * 15, vol=0.1, wave_fn=triangle, attack=0.001, release=0.04)
+write_wav("sfx_machine_domino", sfx)
+
+sfx = [0.0] * int(0.35 * SR)
+slide(sfx, 0, 0.3, 1100, 380, vol=0.06)
+add_tone(sfx, 0, 0.25, midi(98), vol=0.04, wave_fn=ding, attack=0.002, release=0.2)
+write_wav("sfx_machine_tube", lowpass(sfx, 0.5))
+
+sfx = [0.0] * int(1.6 * SR)
+for i, n in enumerate((84, 88, 91, 96, 100)):
+    add_tone(sfx, i * 0.09, 1.0, midi(n), vol=0.09, wave_fn=ding, attack=0.002, release=0.7)
+for n in (72, 76, 79):
+    add_tone(sfx, 0.45, 0.7, midi(n), vol=0.05, wave_fn=triangle, attack=0.01, release=0.4)
+write_wav("sfx_machine_clear", sfx)
+
+sfx = [0.0] * int(0.6 * SR)
+add_tone(sfx, 0, 0.2, midi(76), vol=0.1, wave_fn=triangle, attack=0.004, release=0.12)
+add_tone(sfx, 0.2, 0.35, midi(71), vol=0.1, wave_fn=triangle, attack=0.004, release=0.25)
+write_wav("sfx_machine_miss", sfx)

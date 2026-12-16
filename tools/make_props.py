@@ -778,6 +778,13 @@ CANVAS.update({"rooftop_tank": 256, "rooftop_quilt": 288, "rooftop_coop": 288})
 SCREEN["rooftop_plants"] = "magenta"
 
 
+# Chain Reaction: the menu icon only; the parts are drawn in code. No green
+# glass or liquid on the green screen.
+PROPS["machine_icon"] = (1, ("a small clear glass laboratory beaker with bright pink liquid inside, a short wooden "
+                             "ramp leaning into it with a shiny silver steel ball rolling down the ramp, a red coil "
+                             f"spring and two white dominoes standing beside the beaker, {STYLE}"))
+
+
 def draw(seed, prompt, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "768"])
 

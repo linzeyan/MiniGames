@@ -1230,3 +1230,31 @@ def rooftop():
 
 
 write_wav("bgm_rooftop", rooftop())
+
+
+# --- Chain Reaction: a sunny science room. A dry xylophone tune over a plucked
+# bass in D, 112 BPM, with a soft clock tick on each beat. No noise: nothing
+# after it shifts. ---
+def machine():
+    bpm, bars = 112, 8
+    buf, beat = make_buffer(bpm, bars)
+    roots = [50, 50, 55, 57, 50, 53, 55, 57]  # D D G A D F G A
+    tune = [74, None, 77, 79, 81, None, 79, 77, 74, None, None, 72, 74, None, None, None,
+            79, None, 81, 83, 86, None, 83, 81, 81, None, 79, None, 76, None, None, None,
+            74, 77, 79, 81, 84, None, 81, 79, 77, None, 81, None, 84, None, 81, 77,
+            79, None, 83, 86, 88, None, 86, 83, 81, None, None, None, 73, None, 76, None]
+    step = beat / 2
+    for index, note in enumerate(tune):
+        if note is not None:
+            tone(buf, index * step, step * 1.6, note, vol=0.16, wave_fn=xylophone, attack=0.002, release=0.08)
+    for bar, root in enumerate(roots):
+        for beat_index in range(4):
+            start = (bar * 4 + beat_index) * beat
+            bass = root - 12 + (7 if beat_index == 2 else 0)
+            if beat_index % 2 == 0:
+                tone(buf, start, beat * 0.9, bass, vol=0.22, wave_fn=pluck, attack=0.004, release=0.1)
+            tone(buf, start, 0.03, 96, vol=0.012, wave_fn=square, attack=0.001, release=0.02)
+    return buf
+
+
+write_wav("bgm_machine", machine())

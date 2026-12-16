@@ -2720,6 +2720,22 @@
         }
       }
     },
+    "game.machine.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chain Reaction"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連鎖機關"
+          }
+        }
+      }
+    },
     "game.magnets.name" : {
       "localizations" : {
         "en" : {
@@ -3831,6 +3847,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "• 點一支試管拿起來，再點另一支把藥水倒過去\n• 只能倒在同顏色上，或倒進空試管\n• 一支試管裝滿同一色，就會塞上軟木塞\n• 每種顏色都塞好就過關\n• 倒錯了可以復原，也可以重來這一關"
+          }
+        }
+      }
+    },
+    "instructions.machine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The machine on the lab shelf is missing some parts. Drag a part up from the tray onto the pegboard, tap it to turn it, drag it back to the tray to take it off — or tap a part in the tray, then tap a spot on the board. When it's set, tap Start and get the ball all the way into the beaker. Grey bolted parts stay put. Stuck? The light bulb outlines where the next part goes."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實驗架上的機關少了幾個零件。從下方托盤把零件往上拖到洞洞板上，點一下零件可以轉向，拖回托盤就收起來；也可以先點托盤裡的零件，再點洞洞板上的位置。擺好後按「開始」，讓小球一路連鎖滾進燒杯就過關。鎖著螺絲的灰色零件固定不動。卡住了？按燈泡，會用虛線標出下一個零件的位置。"
           }
         }
       }
@@ -7097,6 +7129,502 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有能倒的了，試試復原"
+          }
+        }
+      }
+    },
+    "machine.caught" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the beaker!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進燒杯了！"
+          }
+        }
+      }
+    },
+    "machine.hint.move" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the blinking part out of the way first"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先把閃爍的零件移開"
+          }
+        }
+      }
+    },
+    "machine.hint.place" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the part on the outline"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把零件擺到虛線的位置"
+          }
+        }
+      }
+    },
+    "machine.hint.start" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything's in place. Tap Start"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "零件都對了，按開始"
+          }
+        }
+      }
+    },
+    "machine.intro.belt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conveyor: carries the ball the way the arrows point."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸送帶：把球往箭頭的方向送。"
+          }
+        }
+      }
+    },
+    "machine.intro.dominoes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dominoes: knock them down and the last one pushes the ball beside it."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "骨牌：球撞倒骨牌，最後一張會推出旁邊的球。"
+          }
+        }
+      }
+    },
+    "machine.intro.fan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fan: blows passing balls along until something blocks the wind."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "風扇：把經過的球往前吹，碰到東西風就過不去。"
+          }
+        }
+      }
+    },
+    "machine.intro.funnel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funnel: gathers a falling ball into the middle."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏斗：把落下的球收到正中間。"
+          }
+        }
+      }
+    },
+    "machine.intro.gate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gate: press the button and the gate lets its ball go."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閘門：球壓下按鈕，閘門就打開放球出來。"
+          }
+        }
+      }
+    },
+    "machine.intro.longRamp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long ramp: longer, and a tap stands it up steep."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長斜板：比較長，點一下還能立起來變陡。"
+          }
+        }
+      }
+    },
+    "machine.intro.ramp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ramp: the ball rolls down the slope. Tap it to turn it."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "斜板：球會順著斜面滾下去。點一下換方向。"
+          }
+        }
+      }
+    },
+    "machine.intro.seesaw" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seesaw: drop a ball on the raised end and the other ball flies up."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蹺蹺板：球砸在翹起的一端，另一端的球就飛上去。"
+          }
+        }
+      }
+    },
+    "machine.intro.spring" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring: a ball that hits it bounces off the way it faces."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彈簧：球打上去，會被彈往彈簧面對的方向。"
+          }
+        }
+      }
+    },
+    "machine.intro.tube" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test tube: in at the mouth, out at the other end."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試管：球從管口進去，從另一頭的出口出來。"
+          }
+        }
+      }
+    },
+    "machine.level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
+          }
+        }
+      }
+    },
+    "machine.missed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missed the beaker. Adjust the parts and tap Start"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒進燒杯。調整零件再按開始"
+          }
+        }
+      }
+    },
+    "machine.newPart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New part"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新零件"
+          }
+        }
+      }
+    },
+    "machine.nofit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It doesn't fit there"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡放不下"
+          }
+        }
+      }
+    },
+    "machine.part.belt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conveyor"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸送帶"
+          }
+        }
+      }
+    },
+    "machine.part.dominoes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dominoes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "骨牌"
+          }
+        }
+      }
+    },
+    "machine.part.fan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fan"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "風扇"
+          }
+        }
+      }
+    },
+    "machine.part.funnel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funnel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏斗"
+          }
+        }
+      }
+    },
+    "machine.part.gate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gate"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閘門"
+          }
+        }
+      }
+    },
+    "machine.part.longRamp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long ramp"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長斜板"
+          }
+        }
+      }
+    },
+    "machine.part.ramp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ramp"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "斜板"
+          }
+        }
+      }
+    },
+    "machine.part.seesaw" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seesaw"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蹺蹺板"
+          }
+        }
+      }
+    },
+    "machine.part.spring" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彈簧"
+          }
+        }
+      }
+    },
+    "machine.part.tube" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test tube"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試管"
+          }
+        }
+      }
+    },
+    "machine.reset" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重來"
+          }
+        }
+      }
+    },
+    "machine.start" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始"
+          }
+        }
+      }
+    },
+    "machine.trayEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every part is on the shelf"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "零件都擺上了"
           }
         }
       }

@@ -410,6 +410,19 @@ BACKDROPS["bg_rooftop"] = (768, 1664, 1,
                             "along the bottom quarter, no buildings, no rooftops, no city, no kites, no birds, no "
                             f"people, no signs, no writing, no letters, {FLAT}, {TAIL}"))
 
+# Chain Reaction: the pegboard shelf fills the middle, so the classroom keeps to
+# the windows at the top and the two edges, a bare wall behind the board and
+# a black lab bench under the tray. Daylight, to sit apart from bg_lab's
+# evening chalkboard; no blackboard or posters, since they invite writing.
+BACKDROPS["bg_machine"] = (768, 1664, 1,
+                           ("portrait, inside a sunny old Taiwanese junior high school science room in the morning, "
+                            "tall windows with pale blue sky and soft daylight along the top, wooden cabinets with "
+                            "glass doors holding glass flasks, beakers and test tube racks at the far left and right "
+                            "edges, a wide empty plain cream wall with a mint green lower half filling the middle, "
+                            "a long black lab bench top along the very bottom edge, warm cream, mint green, light "
+                            "wood and glass blue palette, no people, no blackboard, no posters, no writing, no "
+                            f"letters, no labels, {FLAT}, {TAIL}"))
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or BACKDROPS:

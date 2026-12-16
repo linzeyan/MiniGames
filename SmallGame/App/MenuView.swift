@@ -155,6 +155,7 @@ struct MenuView: View {
             case .rails: RailsScene(size: size, level: Self.startLevel(for: .rails))
             case .magnets: MagnetsScene(size: size, level: Self.startLevel(for: .magnets))
             case .rooftop: RooftopScene(size: size, best: ScoreStore().highScore(for: .rooftop))
+            case .machine: MachineScene(size: size, level: Self.startLevel(for: .machine))
             }
         }
     }
@@ -279,6 +280,7 @@ extension GameID {
         case .rails: "rails_icon"
         case .magnets: "magnets_icon"
         case .rooftop: "rooftop_jump"
+        case .machine: "machine_icon"
         }
     }
 
@@ -318,6 +320,7 @@ extension GameID {
         case .rails: "bg_rails.jpg"
         case .magnets: "bg_magnets.jpg"
         case .rooftop: "bg_rooftop.jpg"
+        case .machine: "bg_machine.jpg"
         }
     }
 
@@ -357,6 +360,7 @@ extension GameID {
         case .rails: [Color(red: 0.9, green: 0.36, blue: 0.36), Color(red: 0.16, green: 0.24, blue: 0.42)]
         case .magnets: [Color(red: 0.85, green: 0.25, blue: 0.18), Color(red: 0.12, green: 0.23, blue: 0.39)]
         case .rooftop: [Color(red: 0.24, green: 0.48, blue: 0.88), Color(red: 0.12, green: 0.16, blue: 0.27)]
+        case .machine: [Color(red: 0.89, green: 0.27, blue: 0.48), Color(red: 0.14, green: 0.15, blue: 0.16)]
         }
     }
 
@@ -370,11 +374,12 @@ extension GameID {
     /// book; for After-School Quest, the highest stage reached; for Paddy
     /// Patrol, the highest wave reached on any map; for Masterpiece Jigsaw,
     /// the paintings hung; for Marble Pyramid, levels
-    /// cleared on the flat tray and the pyramid together; for Coaster Builder
-    /// and Magnet Ball, levels cleared; for Rooftop Run, the farthest run in meters.
+    /// cleared on the flat tray and the pyramid together; for Coaster Builder,
+    /// Magnet Ball and Chain Reaction, levels cleared; for Rooftop Run, the farthest run in meters.
     func recordLine(_ best: Int) -> LocalizedStringKey {
         switch self {
-        case .lab, .words, .idioms, .sudoku, .prism, .marbles, .rails, .magnets: "menu.cleared \(best)"
+        case .lab, .words, .idioms, .sudoku, .prism, .marbles, .rails, .magnets, .machine:
+            "menu.cleared \(best)"
         case .boxes, .gomoku: "menu.wins \(best)"
         case .camp: "menu.camp_level \(best)"
         case .flood: "menu.floor \(best)"

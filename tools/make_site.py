@@ -29,7 +29,8 @@ MENU_SPRITES = {
     "puppets": "puppets_icon", "island": "island_icon", "pet": "pet_gacha",
     "quest": "quest_icon", "prism": "prism_icon", "paddy": "paddy_icon",
     "alley": "alley_cat_a", "gallery": "gallery_icon", "marbles": "marbles_icon",
-    "rails": "rails_icon",
+    "rails": "rails_icon", "magnets": "magnets_icon", "rooftop": "rooftop_jump",
+    "machine": "machine_icon",
 }
 SHOTS = {"menu": "01-menu.png", "quest": "26-quest.png"}
 

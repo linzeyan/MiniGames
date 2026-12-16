@@ -37,6 +37,7 @@ enum GameID: String, CaseIterable, Identifiable {
     case rails
     case magnets
     case rooftop
+    case machine
 
     var id: String { rawValue }
 
@@ -76,6 +77,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .rails: LocalizedStringResource("game.rails.name")
         case .magnets: LocalizedStringResource("game.magnets.name")
         case .rooftop: LocalizedStringResource("game.rooftop.name")
+        case .machine: LocalizedStringResource("game.machine.name")
         }
     }
 
@@ -116,6 +118,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .rails: "bgm_rails"
         case .magnets: "bgm_magnets"
         case .rooftop: "bgm_rooftop"
+        case .machine: "bgm_machine"
         }
     }
 
@@ -125,7 +128,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash, .paddy, .alley,
              .rooftop: .action
         case .lab, .sweets, .fruit, .words, .idioms, .sudoku, .envelopes, .flood, .prism, .gallery, .marbles,
-             .rails, .magnets: .puzzle
+             .rails, .magnets, .machine: .puzzle
         case .boxes, .gomoku, .island: .versus
         case .camp, .beetles, .puppets, .pet, .quest: .adventure
         }
@@ -137,7 +140,7 @@ enum GameID: String, CaseIterable, Identifiable {
         switch self {
         case .tower, .shaft, .fishing, .snowball, .defense, .swarm, .raid, .train, .dash,
              .lab, .sweets, .fruit, .words, .idioms, .boxes, .envelopes, .gomoku, .flood, .prism, .alley, .rails,
-             .magnets, .rooftop: nil
+             .magnets, .rooftop, .machine: nil
         case .sudoku: SudokuSave.self
         case .camp: CampSave.self
         case .beetles: BeetlesSave.self
@@ -187,6 +190,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .rails: LocalizedStringResource("instructions.rails")
         case .magnets: LocalizedStringResource("instructions.magnets")
         case .rooftop: LocalizedStringResource("instructions.rooftop")
+        case .machine: LocalizedStringResource("instructions.machine")
         }
     }
 }
