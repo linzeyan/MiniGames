@@ -24,9 +24,34 @@ struct MarblesLayoutTests {
         }
     }
 
+    /// Triangles waste half their frame, so their marbles run smaller: the
+    /// sizes the player agreed to on the 402-pt phone, still over 17 pt on the SE.
+    @Test func triangleMarblesKeepTheAgreedSizes() {
+        let agreed: [(Rules.Board, CGFloat)] = [
+            (Rules.squareTriangleBoards[0], 35), (Rules.squareTriangleBoards[2], 28),
+            (Rules.triangleBoards[0], 35.3), (Rules.triangleBoards[1], 31.8)
+        ]
+        for (board, size) in agreed {
+            let shown = MarblesFlatBoard(room: MarblesScene.boardRect(in: Self.phone).size, board: board)
+            #expect(abs(shown.diameter - size) < 0.2, "\(board.lattice) \(board.count): \(shown.diameter)")
+            let tight = MarblesFlatBoard(room: MarblesScene.boardRect(in: Self.small).size, board: board)
+            #expect(tight.diameter >= 17, "\(board.lattice) \(board.count): \(tight.diameter)")
+        }
+        let stack = Rules.squareTriangleBoards[1]
+        for (size, least) in [(Self.phone, CGFloat(25)), (Self.small, 16)] {
+            let shown = MarblesPyramidNode(size: MarblesScene.boardRect(in: size).size, board: stack).board
+            let ball = shown.project(shown.center).scale * 0.84
+            #expect(ball >= least, "stack \(size): \(ball)")
+        }
+    }
+
+    private func stacks(_ lattice: Rules.Lattice) -> [Rules.Board] {
+        Rules.Line.allCases.flatMap { Rules.boards($0, lattice: lattice) }.filter { $0.mode == .pyramid }
+    }
+
     @Test func pyramidMarblesAreCappedOnBigPhonesAndKeepTheirSizeOnSmallOnes() {
         for lattice in Rules.Lattice.allCases {
-            for board in Rules.boards(.pyramid, lattice: lattice) {
+            for board in stacks(lattice) {
                 let cells = board.cells.map { MarblesLayout.position($0, in: lattice) }
                 for size in [Self.phone, Self.small] {
                     let room = MarblesScene.boardRect(in: size).size

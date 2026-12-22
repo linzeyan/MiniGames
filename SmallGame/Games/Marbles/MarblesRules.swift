@@ -18,6 +18,13 @@ nonisolated enum MarblesRules {
         var dimensions: Int { self == .flat ? 3 : 4 }
     }
 
+    /// A line of levels with its own price tag and progress. Triangle
+    /// boards lie flat at 60°; on the square grid odd levels lie flat and
+    /// even ones stack.
+    enum Line: String, CaseIterable, Codable, Sendable {
+        case flat, pyramid, triangle
+    }
+
     struct Point: Hashable, Comparable, Sendable {
         var c0: Int, c1: Int, c2: Int, c3: Int
 

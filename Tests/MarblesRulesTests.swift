@@ -9,8 +9,8 @@ struct MarblesRulesTests {
     private static let sampled = Array(Set(Array(1...45) + Array(stride(from: 48, through: 1000, by: 16))
             + (Rules.flatStages + Rules.pyramidStages).flatMap { [$0.from - 1, $0.from] })).sorted()
 
-    private func sixty(_ number: Int, _ mode: Rules.Mode) -> Rules.Level {
-        Rules.level(number, mode: mode, lattice: .triangular)
+    private func sixty(_ number: Int, _ line: Rules.Line) -> Rules.Level {
+        Rules.level(number, line: line, lattice: .triangular)
     }
 
     private func emptyBoard(_ board: Rules.Board) -> [Bool] {
@@ -47,10 +47,10 @@ struct MarblesRulesTests {
             for size in sizes {
                 for state in reach { reach.insert([state[0] + 1, state[1] + size]) }
             }
-            for mode in Rules.Mode.allCases {
-                for stage in Rules.stages(mode, lattice: lattice) {
+            for line in [Rules.Line.flat, .pyramid] {
+                for stage in Rules.stages(line, lattice: lattice) {
                     let counts = reach.filter { $0[1] == stage.board.count }.map { $0[0] }
-                    #expect(counts == [stage.pieces], "\(lattice) \(mode) \(stage.board.count)")
+                    #expect(counts == [stage.pieces], "\(lattice) \(line) \(stage.board.count)")
                 }
             }
         }
@@ -99,13 +99,13 @@ struct MarblesRulesTests {
     @Test func everyStagesPiecesFillItsBoardManyWays() {
         var rng: SeededRandom?
         for lattice in Rules.Lattice.allCases {
-            for mode in Rules.Mode.allCases {
-                for stage in Rules.stages(mode, lattice: lattice) {
-                    let level = Rules.level(stage.from, mode: mode, lattice: lattice)
+            for line in [Rules.Line.flat, .pyramid] {
+                for stage in Rules.stages(line, lattice: lattice) {
+                    let level = Rules.level(stage.from, line: line, lattice: lattice)
                     let pieces = level.fixed.keys.sorted() + level.loose
                     let count = Rules.fill(stage.board, free: emptyBoard(stage.board), pieces: pieces,
                                            counting: .init(limit: 10, keep: 0), using: &rng).count
-                    #expect(count == 10, "\(lattice) \(mode) \(stage.board.count)")
+                    #expect(count == 10, "\(lattice) \(line) \(stage.board.count)")
                 }
             }
         }
@@ -157,14 +157,14 @@ struct MarblesRulesTests {
     /// filling: its pieces cover every ball once, each placement is the
     /// piece's own, and the stage's number of pieces is used.
     @Test func everyLevelIsAFillableBoard() {
-        for mode in Rules.Mode.allCases {
+        for line in [Rules.Line.flat, .pyramid] {
             for number in Self.sampled {
-                let level = sixty(number, mode)
-                let stage = Rules.stage(level: number, mode: mode, lattice: .triangular)
+                let level = sixty(number, line)
+                let stage = Rules.stage(level: number, line: line, lattice: .triangular)
                 #expect(level.board == stage.board)
                 let all = level.fixed.merging(level.solution) { $1 }
-                #expect(all.count == stage.pieces, "\(mode) \(number)")
-                #expect(all.values.flatMap { $0 }.sorted() == Array(0..<level.board.count), "\(mode) \(number)")
+                #expect(all.count == stage.pieces, "\(line) \(number)")
+                #expect(all.values.flatMap { $0 }.sorted() == Array(0..<level.board.count), "\(line) \(number)")
                 for (piece, cells) in all {
                     #expect(level.board.placements[piece].contains(cells))
                 }
@@ -175,29 +175,30 @@ struct MarblesRulesTests {
     }
 
     /// Players part-way through keep the levels they knew: levels 1-40 of
-    /// all four lines stay the same puzzles (fingerprints pinned 2026-12-13,
-    /// when level 1 moved to the large boards).
+    /// every line stay the same puzzles (fingerprints pinned 2026-12-13,
+    /// when level 1 moved to the large boards; the triangle lines 2026-12-22).
     @Test func theFirstFortyLevelsNeverChange() {
-        let pinned: [(Rules.Lattice, Rules.Mode, String)] = [
+        let pinned: [(Rules.Lattice, Rules.Line, String)] = [
             (.triangular, .flat, "2c1ea41bc5b163c7"), (.triangular, .pyramid, "8048af333be6e766"),
-            (.square, .flat, "8ac2c62b234e65dd"), (.square, .pyramid, "c26ac4bbcae5c05")
+            (.square, .flat, "8ac2c62b234e65dd"), (.square, .pyramid, "c26ac4bbcae5c05"),
+            (.triangular, .triangle, "17de7fcb539749ce"), (.square, .triangle, "8cb2a715a4271bd8")
         ]
-        for (lattice, mode, fingerprint) in pinned {
+        for (lattice, line, fingerprint) in pinned {
             var text = ""
             for number in 1...40 {
-                text += describe(Rules.level(number, mode: mode, lattice: lattice)) + "|"
+                text += describe(Rules.level(number, line: line, lattice: lattice)) + "|"
             }
             var hash: UInt64 = 0xCBF2_9CE4_8422_2325
             for byte in text.utf8 {
                 hash ^= UInt64(byte)
                 hash = hash &* 0x100_0000_01B3
             }
-            #expect(String(hash, radix: 16) == fingerprint, "\(lattice) \(mode)")
+            #expect(String(hash, radix: 16) == fingerprint, "\(lattice) \(line)")
         }
         #expect(describe(sixty(1, .flat)) == "2:f23,34,35,36,47;3:f3,4,14,15,27;4:f9,10,19,20,21;"
             + "5:f5,6,7,8,16,17;6:f0,1,2,12,13,24;7:l25,26,37,48,49;8:f30,31,39,40,42;"
             + "10:f32,41,43,52,53,54;11:l11,22,33,44,45,46;12:f18,28,29,38,50,51")
-        #expect(describe(Rules.level(40, mode: .pyramid, lattice: .square)) == "0:f0,25,41,50,54;"
+        #expect(describe(Rules.level(40, line: .pyramid, lattice: .square)) == "0:f0,25,41,50,54;"
             + "2:f8,13,18,23,24;3:f33,37,38,39;5:l12,35,40,49,53;6:l26,27,28,30,32;7:f10,15,20,21,22;"
             + "8:f1,2,3,6,7;10:f4,9,14,19;11:l31,36,42,46;12:f11,16,17;13:f43,45,47,51,52;14:f5,29,34,44,48")
     }
@@ -224,24 +225,24 @@ struct MarblesRulesTests {
     /// only grow, at least two pieces always stay fixed, and late levels
     /// leave many pieces to place.
     @Test func boardsAndPiecesToPlaceOnlyGrow() {
-        for mode in Rules.Mode.allCases {
-            let first = Rules.boards(mode, lattice: .triangular)[0]
-            #expect((1...40).allSatisfy { Rules.looseCount(level: $0, mode: mode, lattice: .triangular) <= 3 })
-            #expect((1...40).allSatisfy { Rules.stage(level: $0, mode: mode, lattice: .triangular).board == first })
-            #expect(Rules.looseCount(level: 1, mode: mode, lattice: .triangular) == 2)
-            let counts = (1...1000).map { Rules.looseCount(level: $0, mode: mode, lattice: .triangular) }
-            let sizes = (1...1000).map { Rules.stage(level: $0, mode: mode, lattice: .triangular).board.count }
+        for line in [Rules.Line.flat, .pyramid] {
+            let first = Rules.boards(line, lattice: .triangular)[0]
+            #expect((1...40).allSatisfy { Rules.looseCount(level: $0, line: line, lattice: .triangular) <= 3 })
+            #expect((1...40).allSatisfy { Rules.stage(level: $0, line: line, lattice: .triangular).board == first })
+            #expect(Rules.looseCount(level: 1, line: line, lattice: .triangular) == 2)
+            let counts = (1...1000).map { Rules.looseCount(level: $0, line: line, lattice: .triangular) }
+            let sizes = (1...1000).map { Rules.stage(level: $0, line: line, lattice: .triangular).board.count }
             #expect(zip(counts, counts.dropFirst()).allSatisfy { $0 <= $1 })
             #expect(zip(sizes, sizes.dropFirst()).allSatisfy { $0 <= $1 })
             #expect((1...1000).allSatisfy {
-                Rules.looseCount(level: $0, mode: mode, lattice: .triangular)
-                    <= Rules.stage(level: $0, mode: mode, lattice: .triangular).pieces - 2
+                Rules.looseCount(level: $0, line: line, lattice: .triangular)
+                    <= Rules.stage(level: $0, line: line, lattice: .triangular).pieces - 2
             })
-            #expect(sizes.last == Rules.boards(mode, lattice: .triangular).last?.count)
+            #expect(sizes.last == Rules.boards(line, lattice: .triangular).last?.count)
             #expect((counts.last ?? 0) >= 9)
             for number in [25, 300] {
-                #expect(sixty(number, mode).loose.count
-                    == Rules.looseCount(level: number, mode: mode, lattice: .triangular))
+                #expect(sixty(number, line).loose.count
+                    == Rules.looseCount(level: number, line: line, lattice: .triangular))
             }
         }
     }
@@ -250,12 +251,12 @@ struct MarblesRulesTests {
 
     /// From an empty tray, following the hint piece by piece fills the board.
     @Test func followingHintsSolvesTheLevel() {
-        for mode in Rules.Mode.allCases {
+        for line in [Rules.Line.flat, .pyramid] {
             for number in [1, 41, 150, 260, 420] {
-                var session = Rules.Session(level: sixty(number, mode))
+                var session = Rules.Session(level: sixty(number, line))
                 while !session.isSolved {
                     guard case let .place(piece, cells) = session.hint else {
-                        Issue.record("\(mode) \(number): no placement hinted")
+                        Issue.record("\(line) \(number): no placement hinted")
                         return
                     }
                     let done = session.place(piece, on: cells)
@@ -270,9 +271,9 @@ struct MarblesRulesTests {
     /// and taking that piece out makes it finishable again.
     @Test func aDeadBoardHintsWhichPieceToTakeOut() throws {
         var checked = 0
-        for mode in Rules.Mode.allCases {
+        for line in [Rules.Line.flat, .pyramid] {
             for number in [150, 230, 300] {
-                let level = sixty(number, mode)
+                let level = sixty(number, line)
                 var session = Rules.Session(level: level)
                 let piece = try #require(level.loose.first)
                 let blocking = level.board.placements[piece].first { cells in

@@ -182,7 +182,8 @@ enum MarblesStyle {
     // MARK: - HUD
 
     /// A cream price tag with a dark ink label.
-    static func tag(_ text: String, width: CGFloat, height: CGFloat = 44, active: Bool = true) -> SKShapeNode {
+    static func tag(_ text: String, width: CGFloat, height: CGFloat = 44, fontSize: CGFloat = 17,
+                    active: Bool = true) -> SKShapeNode {
         let tag = SKShapeNode(rect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
                               cornerRadius: 10)
         tag.fillColor = active ? paper : paper.withAlphaComponent(0.4)
@@ -191,12 +192,19 @@ enum MarblesStyle {
         tag.zPosition = 12
         let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
         label.text = text
-        label.fontSize = 17
+        label.fontSize = fontSize
         label.fontColor = ink
         label.verticalAlignmentMode = .center
         label.name = "label"
         tag.addChild(label)
         return tag
+    }
+
+    static func textWidth(_ text: String, fontSize: CGFloat) -> CGFloat {
+        let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
+        label.fontSize = fontSize
+        label.text = text
+        return label.frame.width
     }
 
     static func pill(_ rect: CGRect) -> SKShapeNode {

@@ -5,15 +5,20 @@ import SpriteKit
 /// strings. Fill the wooden tray, or stack them into a pyramid; more of the
 /// strings are left to place after level 40.
 /// Each level sets some strings down already; any way of filling the rest
-/// clears it. No timer and no losing; each board has its own line of levels
-/// for each way the marbles touch (Settings: square or 60°), and the record
-/// is all the lines' sum.
+/// clears it. No timer and no losing; flat, pyramid and triangle boards
+/// each have their own line of levels for each way the marbles touch
+/// (Settings: square or 60°), and the record is all the lines' sum.
 final class MarblesScene: MiniGameScene {
     enum T {
         static let buttonY: CGFloat = 76
         static let buttonGap: CGFloat = 72
         static let buttonReach: CGFloat = 34
         static let hudY: CGFloat = 80
+        static let tagX: CGFloat = 122
+        static let tagPad: CGFloat = 8
+        static let tagGap: CGFloat = 6
+        static let tagFont: CGFloat = 16
+        static let pauseClear: CGFloat = 66
         static let trayBottom: CGFloat = 114
         static let trayHeight: ClosedRange<CGFloat> = 180...280
         static let barHeight: CGFloat = 60
@@ -31,12 +36,14 @@ final class MarblesScene: MiniGameScene {
 
     var save: MarblesSave
     let lattice = SettingsStore().marblesLattice
-    var mode: Rules.Mode
-    var sessions: [Rules.Mode: Rules.Session] = [:]
+    var line: Rules.Line
+    var sessions: [Rules.Line: Rules.Session] = [:]
     var session: Rules.Session {
-        get { sessions[mode] ?? Rules.Session(level: Rules.level(1, mode: mode, lattice: lattice)) }
-        set { sessions[mode] = newValue }
+        get { sessions[line] ?? Rules.Session(level: Rules.level(1, line: line, lattice: lattice)) }
+        set { sessions[line] = newValue }
     }
+
+    var isFlat: Bool { session.level.board.mode == .flat }
 
     /// How each loose piece lies in the flat tray: turned and flipped by the player.
     var shapes: [Int: Rules.Shape] = [:]
@@ -76,7 +83,7 @@ final class MarblesScene: MiniGameScene {
     var lastUpdate: TimeInterval = 0
 
     let levelLabel = SKLabelNode(fontNamed: "AvenirNext-Bold")
-    let modeTags = [Rules.Mode.flat, .pyramid].map { _ in SKNode() }
+    let lineTags = Rules.Line.allCases.map { _ in SKNode() }
     let undoButton = MarblesStyle.button("arrow.uturn.backward")
     let hintButton = MarblesStyle.button("lightbulb")
     let restartButton = MarblesStyle.button("arrow.counterclockwise")
@@ -90,16 +97,16 @@ final class MarblesScene: MiniGameScene {
 
     override init(size: CGSize) {
         var save = SaveStore().load(MarblesSave.self, for: .marbles)
-        // Debug/automation hooks: `-marbles.mode pyramid` opens that board,
+        // Debug/automation hooks: `-marbles.mode pyramid` opens that line,
         // `-marbles.level N` opens level N of it.
-        let mode = UserDefaults.standard.string(forKey: "marbles.mode").flatMap(Rules.Mode.init) ?? save.lastMode
-        save.mode = mode.rawValue
+        let line = UserDefaults.standard.string(forKey: "marbles.mode").flatMap(Rules.Line.init) ?? save.lastLine
+        save.mode = line.rawValue
         self.save = save
-        self.mode = mode
+        self.line = line
         super.init(size: size)
         let pinned = UserDefaults.standard.integer(forKey: "marbles.level")
-        let number = pinned > 0 ? pinned : save.cleared(mode, lattice: lattice) + 1
-        sessions[mode] = Rules.Session(level: Rules.level(number, mode: mode, lattice: lattice))
+        let number = pinned > 0 ? pinned : save.cleared(line, lattice: lattice) + 1
+        sessions[line] = Rules.Session(level: Rules.level(number, line: line, lattice: lattice))
     }
 
     @available(*, unavailable)
@@ -122,10 +129,7 @@ final class MarblesScene: MiniGameScene {
         levelLabel.position = CGPoint(x: 66, y: size.height - T.hudY)
         levelLabel.zPosition = 11
         addChild(levelLabel)
-        for (index, tag) in modeTags.enumerated() {
-            tag.position = CGPoint(x: 168 + CGFloat(index) * 92, y: size.height - T.hudY)
-            addChild(tag)
-        }
+        for tag in lineTags { addChild(tag) }
         for (index, button) in [undoButton, hintButton, restartButton].enumerated() {
             button.position = CGPoint(x: size.width / 2 + CGFloat(index - 1) * T.buttonGap, y: T.buttonY)
             addChild(button)
@@ -159,7 +163,7 @@ final class MarblesScene: MiniGameScene {
 
     var barY: CGFloat { trayRect.maxY + T.barHeight / 2 }
 
-    /// Builds the board for the current mode and level from scratch.
+    /// Builds the board for the current line and level from scratch.
     func layOut() {
         flatBoard?.removeFromParent()
         pyramid?.removeFromParent()
@@ -174,7 +178,7 @@ final class MarblesScene: MiniGameScene {
             ($0, Rules.normalized(Rules.shapes(lattice)[$0]))
         })
         let room = Self.boardRect(in: size)
-        switch mode {
+        switch level.board.mode {
         case .flat:
             let board = MarblesFlatBoard(room: room.size, board: level.board)
             board.position = CGPoint(x: room.midX, y: room.midY)
@@ -191,16 +195,30 @@ final class MarblesScene: MiniGameScene {
         addChild(tray)
         self.tray = tray
         levelLabel.text = String(localized: "marbles.level \(level.number)")
-        drawModeTags()
+        drawLineTags()
         refresh(animated: false)
     }
 
-    func drawModeTags() {
-        for (tag, line) in zip(modeTags, [Rules.Mode.flat, .pyramid]) {
+    func drawLineTags() {
+        let texts = Rules.Line.allCases.map { shown in
+            switch shown {
+            case .flat: String(localized: "marbles.mode.flat")
+            case .pyramid: String(localized: "marbles.mode.pyramid")
+            case .triangle: String(localized: "marbles.mode.triangle")
+            }
+        }
+        let widths = texts.map { MarblesStyle.textWidth($0, fontSize: T.tagFont) }
+        let room = size.width - T.pauseClear - T.tagX - CGFloat(texts.count) * 2 * T.tagPad
+            - CGFloat(texts.count - 1) * T.tagGap
+        let scale = min(1, room / widths.reduce(0, +))
+        var x = T.tagX
+        for (index, (tag, shown)) in zip(lineTags, Rules.Line.allCases).enumerated() {
+            let width = max(44, widths[index] * scale + 2 * T.tagPad)
             tag.removeAllChildren()
-            let text = line == .flat ? String(localized: "marbles.mode.flat")
-                : String(localized: "marbles.mode.pyramid")
-            tag.addChild(MarblesStyle.tag(text, width: 86, height: 36, active: line == mode))
+            tag.addChild(MarblesStyle.tag(texts[index], width: width, height: 36, fontSize: T.tagFont * scale,
+                                          active: shown == line))
+            tag.position = CGPoint(x: x + width / 2, y: size.height - T.hudY)
+            x += width + T.tagGap
         }
     }
 
@@ -260,7 +278,7 @@ final class MarblesScene: MiniGameScene {
             selected = piece
             refresh(animated: false)
             tray?.nudge(piece)
-            if mode == .flat {
+            if isFlat {
                 shapes[piece] = cells.map { session.level.board.cells[$0] }
                 refresh(animated: false)
                 flatBoard?.showGhost(piece, cells: cells, pulse: true)
@@ -279,14 +297,14 @@ final class MarblesScene: MiniGameScene {
         }
     }
 
-    func switchMode(to line: Rules.Mode) {
-        guard line != mode, !isClearing else { return }
+    func switchLine(to next: Rules.Line) {
+        guard next != line, !isClearing else { return }
         endDrag()
-        mode = line
-        save.mode = line.rawValue
+        line = next
+        save.mode = next.rawValue
         SaveStore().save(save, for: .marbles)
-        if sessions[line] == nil {
-            sessions[line] = Rules.Session(level: Rules.level(save.cleared(line, lattice: lattice) + 1, mode: line,
+        if sessions[next] == nil {
+            sessions[next] = Rules.Session(level: Rules.level(save.cleared(next, lattice: lattice) + 1, line: next,
                                                               lattice: lattice))
         }
         AudioManager.shared.play("sfx_marbles_turn")
@@ -297,7 +315,7 @@ final class MarblesScene: MiniGameScene {
         guard !isClearing else { return }
         isClearing = true
         let level = session.level.number
-        save.clear(level, of: mode, lattice: lattice)
+        save.clear(level, of: line, lattice: lattice)
         SaveStore().save(save, for: .marbles)
         onRecord?(save.record)
         AudioManager.shared.play("sfx_marbles_clear")
@@ -310,7 +328,7 @@ final class MarblesScene: MiniGameScene {
         addChild(MarblesStyle.banner(String(localized: "marbles.cleared"), at: middle, duration: T.clearDelay - 0.5))
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             guard let self else { return }
-            sessions[mode] = Rules.Session(level: Rules.level(level + 1, mode: mode, lattice: lattice))
+            sessions[line] = Rules.Session(level: Rules.level(level + 1, line: line, lattice: lattice))
             layOut()
         }]))
     }
@@ -344,7 +362,7 @@ final class MarblesScene: MiniGameScene {
     private func demoStep() {
         guard let piece = session.level.loose.first(where: { session.placed[$0] == nil }),
               let cells = session.level.solution[piece] else { return }
-        if mode == .pyramid, candidates != [cells] {
+        if !isFlat, candidates != [cells] {
             selected = piece
             candidates = [cells]
             choice = 0

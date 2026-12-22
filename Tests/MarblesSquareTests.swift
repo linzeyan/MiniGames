@@ -136,19 +136,19 @@ struct MarblesSquareTests {
     // MARK: - Levels
 
     @Test func everyLevelIsAFillableBoard() {
-        for mode in Rules.Mode.allCases {
+        for line in [Rules.Line.flat, .pyramid] {
             for number in Self.sampled {
-                let level = Rules.level(number, mode: mode, lattice: .square)
-                let stage = Rules.stage(level: number, mode: mode, lattice: .square)
+                let level = Rules.level(number, line: line, lattice: .square)
+                let stage = Rules.stage(level: number, line: line, lattice: .square)
                 #expect(level.board == stage.board)
                 let all = level.fixed.merging(level.solution) { $1 }
-                #expect(all.count == stage.pieces, "\(mode) \(number)")
-                #expect(all.values.flatMap { $0 }.sorted() == Array(0..<level.board.count), "\(mode) \(number)")
+                #expect(all.count == stage.pieces, "\(line) \(number)")
+                #expect(all.values.flatMap { $0 }.sorted() == Array(0..<level.board.count), "\(line) \(number)")
                 for (piece, cells) in all {
                     #expect(level.board.placements[piece].contains(cells))
                 }
                 #expect(Set(level.loose) == Set(level.solution.keys))
-                #expect(level.loose.count == Rules.looseCount(level: number, mode: mode, lattice: .square))
+                #expect(level.loose.count == Rules.looseCount(level: number, line: line, lattice: .square))
                 #expect(level.fixed.count >= 2)
             }
         }
@@ -157,23 +157,23 @@ struct MarblesSquareTests {
     /// Same number, same puzzle; the 90° levels aren't the 60° ones.
     @Test func levelsAreFixedBySeed() {
         for number in [1, 40, 333, 777] {
-            for mode in Rules.Mode.allCases {
-                let level = Rules.level(number, mode: mode, lattice: .square)
-                #expect(level == Rules.level(number, mode: mode, lattice: .square))
+            for line in [Rules.Line.flat, .pyramid] {
+                let level = Rules.level(number, line: line, lattice: .square)
+                #expect(level == Rules.level(number, line: line, lattice: .square))
             }
         }
-        #expect(Rules.level(7, mode: .flat, lattice: .square).solution
-            != Rules.level(8, mode: .flat, lattice: .square).solution)
-        #expect(Rules.level(1, mode: .flat, lattice: .square) != Rules.level(1, mode: .flat, lattice: .triangular))
+        #expect(Rules.level(7, line: .flat, lattice: .square).solution
+            != Rules.level(8, line: .flat, lattice: .square).solution)
+        #expect(Rules.level(1, line: .flat, lattice: .square) != Rules.level(1, line: .flat, lattice: .triangular))
     }
 
     /// The same promise as at 60°: three pieces at most to place in the
     /// first 40 levels, then the board and the pieces to place only grow,
     /// with at least two always fixed.
     @Test func boardsAndPiecesToPlaceOnlyGrow() {
-        for mode in Rules.Mode.allCases {
-            let counts = (1...1000).map { Rules.looseCount(level: $0, mode: mode, lattice: .square) }
-            let stages = (1...1000).map { Rules.stage(level: $0, mode: mode, lattice: .square) }
+        for line in [Rules.Line.flat, .pyramid] {
+            let counts = (1...1000).map { Rules.looseCount(level: $0, line: line, lattice: .square) }
+            let stages = (1...1000).map { Rules.stage(level: $0, line: line, lattice: .square) }
             #expect(counts.prefix(40).allSatisfy { $0 <= 3 })
             #expect(stages.prefix(40).allSatisfy { $0.board.count == 55 })
             #expect(zip(counts, counts.dropFirst()).allSatisfy { $0 <= $1 })
@@ -181,18 +181,18 @@ struct MarblesSquareTests {
                 $0.board.count <= $1.board.count && $0.pieces <= $1.pieces
             })
             #expect(zip(counts, stages).allSatisfy { $0 <= $1.pieces - 2 })
-            #expect(stages.last?.board.count == Rules.boards(mode, lattice: .square).last?.count)
+            #expect(stages.last?.board.count == Rules.boards(line, lattice: .square).last?.count)
             #expect((counts.last ?? 0) >= 9)
         }
     }
 
     @Test func followingHintsSolvesTheLevel() {
-        for mode in Rules.Mode.allCases {
+        for line in [Rules.Line.flat, .pyramid] {
             for number in [1, 41, 150, 260, 420] {
-                var session = Rules.Session(level: Rules.level(number, mode: mode, lattice: .square))
+                var session = Rules.Session(level: Rules.level(number, line: line, lattice: .square))
                 while !session.isSolved {
                     guard case let .place(piece, cells) = session.hint else {
-                        Issue.record("\(mode) \(number): no placement hinted")
+                        Issue.record("\(line) \(number): no placement hinted")
                         return
                     }
                     let done = session.place(piece, on: cells)

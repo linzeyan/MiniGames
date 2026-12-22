@@ -7,6 +7,7 @@ import SpriteKit
 final class MarblesPyramidNode: SKNode {
     private enum T {
         static let squareYaw: Float = 0.22
+        static let stackYaw: Float = 0.22 + .pi * 5 / 4
         static let largestBall: CGFloat = 36
     }
 
@@ -27,8 +28,10 @@ final class MarblesPyramidNode: SKNode {
         addChild(board)
         var view = board.view
         if lattice == .square {
-            board.world.addChildNode(Self.squareBase(side: (pyramid.cells.map(\.c0).max() ?? 8) / 2))
-            view.yaw = T.squareYaw
+            let side = (pyramid.cells.map(\.c0).max() ?? 8) / 2
+            let isSquare = pyramid.cells.filter { $0.c3 == 0 }.count == (side + 1) * (side + 1)
+            board.world.addChildNode(isSquare ? Self.squareBase(side: side) : Self.squareTriangleBase(side: side))
+            view.yaw = isSquare ? T.squareYaw : T.stackYaw
         } else {
             board.world.addChildNode(Self.base(side: pyramid.cells.map(\.c0).max() ?? 4))
         }
@@ -68,6 +71,18 @@ final class MarblesPyramidNode: SKNode {
         let reach = CGFloat(side) + 1.1
         let rect = CGRect(x: -0.55, y: -CGFloat(side) - 0.55, width: reach, height: reach)
         return plank(UIBezierPath(roundedRect: rect, cornerRadius: 0.4))
+    }
+
+    /// A low wooden right triangle under a stack of square-grid triangles,
+    /// its legs along the floor's x and z.
+    private static func squareTriangleBase(side: Int) -> SCNNode {
+        let edge: CGFloat = 0.55, reach = CGFloat(side) + edge + edge * sqrt(2)
+        let path = UIBezierPath()
+        path.move(to: CGPoint(x: -edge, y: edge))
+        path.addLine(to: CGPoint(x: reach, y: edge))
+        path.addLine(to: CGPoint(x: -edge, y: -reach))
+        path.close()
+        return plank(path)
     }
 
     /// `path` (x along the floor's x, y along its −z) as a wooden slab just under the balls.

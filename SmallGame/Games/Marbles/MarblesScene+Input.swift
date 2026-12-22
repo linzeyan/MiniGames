@@ -17,10 +17,10 @@ extension MarblesScene {
         grabTime = touch.timestamp
         didLongPress = false
         if pressButton(at: point) || pressBar(at: point) { return }
-        for (tag, line) in zip(modeTags, [Rules.Mode.flat, .pyramid])
+        for (tag, next) in zip(lineTags, Rules.Line.allCases)
         where tag.calculateAccumulatedFrame().insetBy(dx: -2, dy: -6).contains(point) {
             press(tag)
-            switchMode(to: line)
+            switchLine(to: next)
             return
         }
         if let piece = tray?.slot(at: point), session.tray.contains(piece) {
@@ -129,7 +129,7 @@ extension MarblesScene {
             pyramid.follow()
             return
         }
-        guard mode == .flat, let grab, let point = touches.first?.location(in: self) else { return }
+        guard isFlat, let grab, let point = touches.first?.location(in: self) else { return }
         if dragging == nil {
             guard !didLongPress, hypot(point.x - grabStart.x, point.y - grabStart.y) > T.dragStart else { return }
             startDrag(grab, at: grabStart)
@@ -225,11 +225,11 @@ extension MarblesScene {
     private func tap(_ grab: Grab) {
         switch grab {
         case .tray(let piece):
-            if mode == .flat, selected == piece {
+            if isFlat, selected == piece {
                 shapes[piece] = shapes[piece].map(turned)
                 AudioManager.shared.play("sfx_marbles_turn")
             } else {
-                selected = selected == piece && mode == .pyramid ? nil : piece
+                selected = selected == piece && !isFlat ? nil : piece
                 clearPreview()
             }
             refresh(animated: false)
@@ -257,7 +257,7 @@ extension MarblesScene {
 
     /// Holding a piece still flips it over.
     func checkLongPress(at time: TimeInterval) {
-        guard mode == .flat, let grab, dragging == nil, !didLongPress, time - grabTime > T.longPress else { return }
+        guard isFlat, let grab, dragging == nil, !didLongPress, time - grabTime > T.longPress else { return }
         didLongPress = true
         Haptics.impact(.medium)
         switch grab {

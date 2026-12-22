@@ -25,7 +25,7 @@ extension MarblesScene {
     /// and place while a move is shown.
     func drawBar() {
         bar.removeAllChildren()
-        if mode == .flat {
+        if isFlat {
             let turn = lattice == .square ? String(localized: "marbles.turn90") : String(localized: "marbles.turn")
             let items = [(turn, "turn"), (String(localized: "marbles.flip"), "flip")]
             for (index, (text, name)) in items.enumerated() {

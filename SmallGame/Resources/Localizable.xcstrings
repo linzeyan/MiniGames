@@ -3904,13 +3904,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• Fill the board with the strings of marbles in the tray to clear the level — any way counts\n• Strings with a gray rim are already set and stay put\n• Flat: tap a string in the tray, set it with Turn and Flip, then drag it onto the board or tap a dimple; on the board, tap a string to turn it, hold to flip\n• Pyramid: tap a string in the tray, then an empty spot; Next shows other ways it fits, Place sets it down; tap a placed string to take it back\n• One finger turns the view, two fingers zoom\n• Stuck? The light bulb shows a hint, free of charge; or undo or restart\n• After level 40 you place more and more of the strings yourself; from level 200 the flat board gets one more row\n• Flat and Pyramid each have their own levels; switch at the top\n• Marbles sit on a square grid (Turn 90°); Settings → Marble Layout switches to staggered rows (Turn 60°), with levels of their own"
+            "value" : "• Fill the board with the strings of marbles in the tray to clear the level — any way counts\n• Strings with a gray rim are already set and stay put\n• Flat: tap a string in the tray, set it with Turn and Flip, then drag it onto the board or tap a dimple; on the board, tap a string to turn it, hold to flip\n• Pyramid: tap a string in the tray, then an empty spot; Next shows other ways it fits, Place sets it down; tap a placed string to take it back\n• One finger turns the view, two fingers zoom\n• Stuck? The light bulb shows a hint, free of charge; or undo or restart\n• After level 40 you place more and more of the strings yourself; from level 200 the flat board gets one more row\n• Flat, Pyramid and Triangle each have their own levels; switch at the top. On the square grid, odd Triangle levels lie flat and even ones stack into a three-sided pyramid\n• Marbles sit on a square grid (Turn 90°); Settings → Marble Layout switches to staggered rows (Turn 60°), with levels of their own"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 用托盤裡的彈珠串把盤面填滿就過關，怎麼填都算\n• 灰框的彈珠串已經放好，不能動\n• 平面：點托盤裡的彈珠串選起來，用「轉」「翻面」調方向，再拖到木盤上或點空位；盤上的點一下轉、按住翻面\n• 金字塔：先點托盤裡的彈珠串，再點一個空位，按「換一個」看其他擺法，按「放下」確定；點已放的彈珠串拿回來\n• 單指轉視角、雙指縮放\n• 卡住了？按燈泡看提示，不扣分；也可以復原或重來\n• 40 關之後要自己放的彈珠串越來越多；200 關起平面多一排\n• 平面和金字塔各有自己的關卡，右上角切換\n• 預設是方格排法（每次轉 90°）；到「設定」→「排法」可以換成斜排（每次轉 60°），關卡另外算"
+            "value" : "• 用托盤裡的彈珠串把盤面填滿就過關，怎麼填都算\n• 灰框的彈珠串已經放好，不能動\n• 平面：點托盤裡的彈珠串選起來，用「轉」「翻面」調方向，再拖到木盤上或點空位；盤上的點一下轉、按住翻面\n• 金字塔：先點托盤裡的彈珠串，再點一個空位，按「換一個」看其他擺法，按「放下」確定；點已放的彈珠串拿回來\n• 單指轉視角、雙指縮放\n• 卡住了？按燈泡看提示，不扣分；也可以復原或重來\n• 40 關之後要自己放的彈珠串越來越多；200 關起平面多一排\n• 平面、金字塔、三角各有自己的關卡，右上角切換；方格排法的三角，單數關是平面、雙數關疊成三角塔\n• 預設是方格排法（每次轉 90°）；到「設定」→「排法」可以換成斜排（每次轉 60°），關卡另外算"
           }
         }
       }
@@ -8169,6 +8169,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "金字塔"
+          }
+        }
+      }
+    },
+    "marbles.mode.triangle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Triangle"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "三角"
           }
         }
       }

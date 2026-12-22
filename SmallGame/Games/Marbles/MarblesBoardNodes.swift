@@ -50,12 +50,22 @@ final class MarblesFlatBoard: SKNode {
         middle = CGPoint(x: left + (width - 1) / 2, y: bottom + (height - 1) / 2)
         diameter = min(64, (room.width - 28) / width, (room.height - 28) / height)
         super.init()
-        let frame = CGSize(width: width * diameter + 22, height: height * diameter + 22)
-        let tray = SKShapeNode(rectOf: frame, cornerRadius: 11 + diameter * (board.lattice == .square ? 0.27 : 0.5))
-        tray.fillColor = MarblesStyle.wood
-        tray.strokeColor = MarblesStyle.woodLight
-        tray.lineWidth = 3
-        addChild(tray)
+        let top = ys.max() ?? 0
+        let base: [CGFloat] = spots.filter { $0.y == bottom }.map(\.x)
+        let peak = spots.filter { $0.y == top }
+        if peak.count == 1, let apex = peak.first, let low = base.min(), let high = base.max() {
+            let corners = [CGPoint(x: low, y: bottom), CGPoint(x: high, y: bottom), apex]
+            let scale = diameter, center = middle
+            addTriangle(corners.map { CGPoint(x: ($0.x - center.x) * scale, y: ($0.y - center.y) * scale) })
+        } else {
+            let frame = CGSize(width: width * diameter + 22, height: height * diameter + 22)
+            let tray = SKShapeNode(rectOf: frame,
+                                   cornerRadius: 11 + diameter * (board.lattice == .square ? 0.27 : 0.5))
+            tray.fillColor = MarblesStyle.wood
+            tray.strokeColor = MarblesStyle.woodLight
+            tray.lineWidth = 3
+            addChild(tray)
+        }
         for cell in board.cells.indices {
             let dimple = board.lattice == .square
                 ? SKShapeNode(rectOf: CGSize(width: diameter * 0.86, height: diameter * 0.86),
@@ -76,6 +86,20 @@ final class MarblesFlatBoard: SKNode {
     @available(*, unavailable)
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    private func addTriangle(_ corners: [CGPoint]) {
+        let path = CGMutablePath()
+        path.addLines(between: corners)
+        path.closeSubpath()
+        for (color, width) in [(MarblesStyle.woodLight, diameter + 25), (MarblesStyle.wood, diameter + 19)] {
+            let plate = SKShapeNode(path: path)
+            plate.fillColor = MarblesStyle.wood
+            plate.strokeColor = color
+            plate.lineWidth = width
+            plate.lineJoin = .round
+            addChild(plate)
+        }
     }
 
     /// A cell's center in this node.

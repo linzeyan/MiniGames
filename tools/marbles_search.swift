@@ -19,7 +19,7 @@
 //   build/marbles_search [--seed 1] [--tries 400] [--need 1000]
 //   build/marbles_search --square [--seed 1] [--tries 4] [--draws 8]  # 90° set, hill climbing
 //   build/marbles_search --stages  # every stage: drawn sets that fill, fillings of 16 levels each
-//   build/marbles_search --bench   # level generation and hint times, levels 1-60 and 64-1000 every 4
+//   build/marbles_search --bench   # generation and hint times: levels 1-60, 64-1000 every 4, 201-1000 every 8
 //   build/marbles_search --check   # the built-in sets: turns and placements per piece on every board
 
 import Foundation
@@ -51,13 +51,13 @@ struct MarblesSearch {
         if args.contains("--check") {
             for shape in Rules.triangularShapes {
                 print(describe(shape), "turns", Rules.orientations(of: shape, in: .flat, lattice: .triangular).count,
-                      "placements", (Rules.flatBoards + Rules.pyramidBoards).map {
+                      "placements", (Rules.flatBoards + Rules.pyramidBoards + Rules.triangleBoards).map {
                           "\($0.mode) \($0.count): \(Rules.placements(of: shape, on: $0).count)"
                       })
             }
             for shape in Rules.squareShapes {
                 print(describeSquare(shape), "turns", Rules.orientations(of: shape, in: .flat, lattice: .square).count,
-                      "placements", (Rules.squareFlatBoards + Rules.squarePyramidBoards).map {
+                      "placements", (Rules.squareFlatBoards + Rules.squarePyramidBoards + Rules.squareTriangleBoards).map {
                           "\($0.mode) \($0.count): \(Rules.placements(of: shape, on: $0).count)"
                       })
             }
@@ -206,6 +206,7 @@ struct MarblesSearch {
 
     static func bench() {
         let levels = Array(1...60) + Array(stride(from: 64, through: 1000, by: 4))
+            + Array(stride(from: 201, through: 1000, by: 8))
         for lattice in Rules.Lattice.allCases {
             print("== \(lattice)")
             bench(lattice, levels: levels)
@@ -213,19 +214,19 @@ struct MarblesSearch {
     }
 
     static func bench(_ lattice: Rules.Lattice, levels: [Int]) {
-        for mode in Rules.Mode.allCases {
+        for track in Rules.Line.allCases {
             var slowest: [Int: (ms: Double, level: Int)] = [:]
             var total = 0.0
             var used = [Int](repeating: 0, count: Rules.shapes(lattice).count)
             for level in levels {
                 let start = Date()
-                let made = Rules.level(level, mode: mode, lattice: lattice)
+                let made = Rules.level(level, line: track, lattice: lattice)
                 let took = Date().timeIntervalSince(start) * 1000
                 total += took
                 if took > slowest[made.board.count]?.ms ?? -1 { slowest[made.board.count] = (took, level) }
                 for piece in made.fixed.keys.map({ $0 }) + made.loose { used[piece] += 1 }
             }
-            print("\(mode): \(levels.count) levels, total \(String(format: "%.0f", total)) ms")
+            print("\(track): \(levels.count) levels, total \(String(format: "%.0f", total)) ms")
             for (balls, worst) in slowest.sorted(by: { $0.key < $1.key }) {
                 print("  \(balls) balls: slowest \(String(format: "%.1f", worst.ms)) ms (level \(worst.level))")
             }
@@ -233,7 +234,7 @@ struct MarblesSearch {
             var worstHint = 0.0
             var rng = SeededRandom(seed: 9)
             for level in [225, 240, 300, 400, 500, 700, 1000] {
-                let made = Rules.level(level, mode: mode, lattice: lattice)
+                let made = Rules.level(level, line: track, lattice: lattice)
                 for trial in 0..<20 {
                     var session = Rules.Session(level: made)
                     for piece in made.loose.prefix(trial % 3 + 1) {
@@ -245,7 +246,7 @@ struct MarblesSearch {
                     worstHint = max(worstHint, Date().timeIntervalSince(start))
                 }
             }
-            print("\(mode): slowest hint \(String(format: "%.1f", worstHint * 1000)) ms "
+            print("\(track): slowest hint \(String(format: "%.1f", worstHint * 1000)) ms "
                   + "(7 levels 225-1000, 1-3 loose pieces dropped at random first)")
         }
     }
@@ -263,9 +264,9 @@ struct MarblesSearch {
         }
         for lattice in Rules.Lattice.allCases {
             let sizes = Rules.shapes(lattice).map(\.count)
-            for mode in Rules.Mode.allCases {
-                let stages = Rules.stages(mode, lattice: lattice)
-                for (index, stage) in stages.enumerated() {
+            for track in Rules.Line.allCases {
+                let stages = Rules.stages(track, lattice: lattice)
+                for stage in stages {
                     let board = stage.board
                     let sets = combinations(Array(sizes.indices), stage.pieces).filter {
                         $0.map { sizes[$0] }.reduce(0, +) == board.count
@@ -273,10 +274,13 @@ struct MarblesSearch {
                     let start = Date()
                     let filling = sets.filter { ways(board, empty(board), $0, limit: 1) > 0 }.count
                     let took = Date().timeIntervalSince(start)
-                    let end = index + 1 < stages.count ? stages[index + 1].from - 1 : 1000
+                    let held = (stage.from...1000).filter {
+                        Rules.stage(level: $0, line: track, lattice: lattice).board == board
+                    }
+                    let end = held.last ?? stage.from
                     var whole: [Int] = [], finish: [Int] = []
                     for step in 0..<16 {
-                        let level = Rules.level(stage.from + (end - stage.from) * step / 15, mode: mode, lattice: lattice)
+                        let level = Rules.level(held[(held.count - 1) * step / 15], line: track, lattice: lattice)
                         whole.append(ways(board, empty(board), level.fixed.keys.sorted() + level.loose, limit: 50))
                         var free = empty(board)
                         for cell in level.fixed.values.flatMap({ $0 }) { free[cell] = false }
@@ -286,7 +290,7 @@ struct MarblesSearch {
                         "average \(String(format: "%.1f", Double(counts.reduce(0, +)) / Double(counts.count))) "
                             + "min \(counts.min() ?? 0) [\(counts.map(String.init).joined(separator: " "))]"
                     }
-                    print("\(lattice) \(mode) \(board.count) balls from level \(stage.from), \(stage.pieces) pieces: "
+                    print("\(lattice) \(track) \(board.count) balls from level \(stage.from), \(stage.pieces) pieces: "
                           + "\(filling) of \(sets.count) sets fill (\(String(format: "%.1f", took)) s)")
                     print("  whole set, levels \(stage.from)-\(end):", line(whole))
                     print("  loose pieces only:", line(finish))
