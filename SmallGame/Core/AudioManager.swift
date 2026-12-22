@@ -6,8 +6,7 @@ import Foundation
 final class AudioManager {
     static let shared = AudioManager()
 
-    private var players: [String: AVAudioPlayer] = [:]
-    private var musicPlayer: AVAudioPlayer?
+    private let mixer = AudioMixer()
     private var currentMusic: (name: String, volume: Float)?
     private let settings: SettingsStore
 
@@ -26,7 +25,7 @@ final class AudioManager {
             if newValue {
                 if let currentMusic { playMusic(currentMusic.name, volume: currentMusic.volume) }
             } else {
-                musicPlayer?.pause()
+                mixer.pauseMusic()
             }
         }
     }
@@ -42,21 +41,7 @@ final class AudioManager {
     func playMusic(_ name: String, volume: Float = 0.3) {
         currentMusic = (name, volume)
         guard isMusicEnabled else { return }
-        if let musicPlayer, musicPlayer.url?.lastPathComponent == "\(name).wav" {
-            musicPlayer.volume = volume
-            if !musicPlayer.isPlaying { musicPlayer.play() }
-            return
-        }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
-              let player = try? AVAudioPlayer(contentsOf: url) else {
-            print("AudioManager: missing music '\(name).wav'")
-            return
-        }
-        musicPlayer?.stop()
-        player.numberOfLoops = -1
-        player.volume = volume
-        player.play()
-        musicPlayer = player
+        mixer.playMusic(name, volume: volume)
     }
 
     /// Plays a bundled effect, caching the player per file. Missing files are
@@ -64,19 +49,58 @@ final class AudioManager {
     /// `volume` lets a game reuse an effect as a quieter cue.
     func play(_ name: String, ext: String = "wav", volume: Float = 1) {
         guard isSoundEffectsEnabled else { return }
-        if let cached = players[name] {
-            cached.volume = volume
-            cached.currentTime = 0
-            cached.play()
-            return
+        mixer.play(name, ext: ext, volume: volume)
+    }
+}
+
+nonisolated final class AudioMixer: @unchecked Sendable {
+    private static let stale: TimeInterval = 0.2
+    private let queue = DispatchQueue(label: "com.zeyanlin.smallgame.audio", qos: .userInitiated)
+    private var players: [String: AVAudioPlayer] = [:]
+    private var musicPlayer: AVAudioPlayer?
+
+    func play(_ name: String, ext: String, volume: Float) {
+        let asked = Date()
+        queue.async { [self] in
+            guard Date().timeIntervalSince(asked) < Self.stale else { return }
+            if let cached = players[name] {
+                cached.volume = volume
+                cached.currentTime = 0
+                cached.play()
+                return
+            }
+            guard let url = Bundle.main.url(forResource: name, withExtension: ext),
+                  let player = try? AVAudioPlayer(contentsOf: url) else {
+                print("AudioManager: missing sound '\(name).\(ext)'")
+                return
+            }
+            players[name] = player
+            player.volume = volume
+            player.play()
         }
-        guard let url = Bundle.main.url(forResource: name, withExtension: ext),
-              let player = try? AVAudioPlayer(contentsOf: url) else {
-            print("AudioManager: missing sound '\(name).\(ext)'")
-            return
+    }
+
+    func playMusic(_ name: String, volume: Float) {
+        queue.async { [self] in
+            if let musicPlayer, musicPlayer.url?.lastPathComponent == "\(name).wav" {
+                musicPlayer.volume = volume
+                if !musicPlayer.isPlaying { musicPlayer.play() }
+                return
+            }
+            guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
+                  let player = try? AVAudioPlayer(contentsOf: url) else {
+                print("AudioManager: missing music '\(name).wav'")
+                return
+            }
+            musicPlayer?.stop()
+            player.numberOfLoops = -1
+            player.volume = volume
+            player.play()
+            musicPlayer = player
         }
-        players[name] = player
-        player.volume = volume
-        player.play()
+    }
+
+    func pauseMusic() {
+        queue.async { [self] in musicPlayer?.pause() }
     }
 }

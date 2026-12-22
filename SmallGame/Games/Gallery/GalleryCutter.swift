@@ -33,13 +33,17 @@ nonisolated enum GalleryCutter {
         let cell = CGSize(width: size.width / Double(cut.cols), height: size.height / Double(cut.rows))
         let pad = ceil(min(cell.width, cell.height) * GalleryRules.Cut.reach) + 2
         let bevel = max(1.5, min(cell.width, cell.height) / 70)
-        var images: [CGImage] = []
-        for piece in 0..<cut.count {
-            let box = cut.frame(of: piece, cell: cell).insetBy(dx: -pad, dy: -pad)
-            guard let image = render(picture, size: size, box: box,
-                                     outline: cut.outline(of: piece, cell: cell), bevel: bevel) else { return nil }
-            images.append(image)
+        var rendered = [CGImage?](repeating: nil, count: cut.count)
+        rendered.withUnsafeMutableBufferPointer { buffer in
+            nonisolated(unsafe) let out = buffer
+            DispatchQueue.concurrentPerform(iterations: cut.count) { piece in
+                let box = cut.frame(of: piece, cell: cell).insetBy(dx: -pad, dy: -pad)
+                out[piece] = render(picture, size: size, box: box,
+                                    outline: cut.outline(of: piece, cell: cell), bevel: bevel)
+            }
         }
+        let images = rendered.compactMap { $0 }
+        guard images.count == cut.count else { return nil }
         return Pieces(images: images, pad: pad, cell: cell, picture: size)
     }
 

@@ -9,9 +9,6 @@ final class SwarmScene: MiniGameScene {
         static let playerSize = CGSize(width: 30, height: 40)
         /// Kid-to-bug-center distances.
         static let contact: CGFloat = 22
-        static let magnet: CGFloat = 70
-        static let pickUp: CGFloat = 16
-        static let candyPull: CGFloat = 420
         /// Bug-center distances for a marble or top to connect.
         static let marbleHit: CGFloat = 16
         static let topHit: CGFloat = 22
@@ -21,13 +18,13 @@ final class SwarmScene: MiniGameScene {
         static let hudHeight: CGFloat = 110
     }
 
-    private let player = SKSpriteNode(texture: SwarmStyle.player, size: T.playerSize)
+    let player = SKSpriteNode(texture: SwarmStyle.player, size: T.playerSize)
     private let stickBase = SwarmStyle.stickBase()
     private let stickKnob = SwarmStyle.stickKnob()
     private lazy var hud = SwarmHUD(width: size.width, top: size.height - 62)
 
     private var bugs: [SwarmBugNode] = []
-    private var candies: [CandyNode] = []
+    var candies: [CandyNode] = []
     private var marbles: [FlyingMarble] = []
     private var tops: [SKSpriteNode] = []
     /// Weapons the kid has, by level; the run starts with marbles.
@@ -197,31 +194,14 @@ final class SwarmScene: MiniGameScene {
         }
         squashed += 1
         AudioManager.shared.play("sfx_catch")
-        let candy = SwarmStyle.makeCandy(xp: bug.kind.xp, at: bug.position)
-        addChild(candy)
-        candies.append(candy)
+        dropCandy(from: bug)
         bug.run(.sequence([.group([.scaleY(to: 0.2, duration: 0.15), .fadeOut(withDuration: 0.25)]),
                            .removeFromParent()]))
     }
 
     // MARK: - Experience
 
-    private func collectCandy(dt: TimeInterval) {
-        for candy in candies {
-            let away = candy.position.distance(to: player.position)
-            if away < T.pickUp {
-                candy.removeFromParent()
-                gainXP(candy.xp)
-            } else if away < T.magnet {
-                let step = min(away, T.candyPull * dt)
-                candy.position.x += (player.position.x - candy.position.x) / away * step
-                candy.position.y += (player.position.y - candy.position.y) / away * step
-            }
-        }
-        candies.removeAll { $0.parent == nil }
-    }
-
-    private func gainXP(_ amount: Int) {
+    func gainXP(_ amount: Int) {
         xp += amount
         guard offers.isEmpty, xp >= SwarmRules.xpToNext(level: level) else { return }
         xp -= SwarmRules.xpToNext(level: level)

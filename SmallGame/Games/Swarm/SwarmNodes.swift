@@ -12,7 +12,7 @@ final class SwarmBugNode: SKSpriteNode {
 }
 
 /// Experience dropped by a squashed bug.
-final class CandyNode: SKShapeNode {
+final class CandyNode: SKSpriteNode {
     var xp = 1
 }
 
@@ -92,13 +92,29 @@ enum SwarmStyle {
         return node
     }
 
+    private static let pinkCandy = candyTexture(radius: 5, color: UIColor(red: 1, green: 0.45, blue: 0.7, alpha: 1))
+    private static let goldCandy = candyTexture(radius: 7, color: .systemYellow)
+    private static let candyStroke: CGFloat = 1.5
+
+    private static func candyTexture(radius: CGFloat, color: UIColor) -> SKTexture {
+        let side = 2 * radius + candyStroke
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            let circle = UIBezierPath(ovalIn: CGRect(x: candyStroke / 2, y: candyStroke / 2,
+                                                     width: 2 * radius, height: 2 * radius))
+            color.setFill()
+            circle.fill()
+            UIColor.white.setStroke()
+            circle.lineWidth = candyStroke
+            circle.stroke()
+        }
+        return SKTexture(image: image)
+    }
+
     /// Beetles drop the bigger, gold candy worth more.
     static func makeCandy(xp: Int, at position: CGPoint) -> CandyNode {
-        let candy = CandyNode(circleOfRadius: xp > 1 ? 7 : 5)
+        let side = 2 * CGFloat(xp > 1 ? 7 : 5) + candyStroke
+        let candy = CandyNode(texture: xp > 1 ? goldCandy : pinkCandy, size: CGSize(width: side, height: side))
         candy.xp = xp
-        candy.fillColor = xp > 1 ? .systemYellow : UIColor(red: 1, green: 0.45, blue: 0.7, alpha: 1)
-        candy.strokeColor = .white
-        candy.lineWidth = 1.5
         candy.position = position
         candy.zPosition = 1
         return candy
