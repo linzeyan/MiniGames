@@ -1,6 +1,6 @@
 import Foundation
 
-extension MarblesRules {
+nonisolated extension MarblesRules {
     /// A puzzle: some pieces already set in place (gray rims, can't move),
     /// the rest in the tray. Any filling clears it; `solution` is the one
     /// the generator found, for the demo and the tests.

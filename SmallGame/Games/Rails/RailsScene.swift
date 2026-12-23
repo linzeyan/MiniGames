@@ -293,11 +293,9 @@ final class RailsScene: MiniGameScene {
         addChild(RailsHUD.banner(String(localized: "rails.cleared"),
                                  at: CGPoint(x: size.width / 2, y: size.height - T.boardTop - 40),
                                  duration: T.clearDelay - 0.5))
+        let next = Task.detached(priority: .userInitiated) { [level] in Rules.level(level + 1) }
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
-            guard let self else { return }
-            level += 1
-            session = Rules.Session(level: Rules.level(level))
-            layOut()
+            Task { self?.open(await next.value) }
         }]))
     }
 

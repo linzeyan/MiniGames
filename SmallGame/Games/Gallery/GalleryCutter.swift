@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import SpriteKit
 
 /// Cuts a painting into its pieces once, as bitmaps: each piece is the
 /// picture clipped to its outline with a thin bevel, so a scene draws plain
@@ -26,6 +27,20 @@ nonisolated enum GalleryCutter {
             return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         }
         return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+    }
+
+    /// Everything the easel draws for a painting, decoded, cut and wrapped as
+    /// textures; a tenth of a second or more, so call it off the main actor.
+    nonisolated struct Easel: @unchecked Sendable {
+        let pieces: Pieces
+        let textures: [SKTexture]
+        let ghost: SKTexture?
+    }
+
+    static func easel(for name: String, by cut: GalleryRules.Cut) -> Easel? {
+        guard let picture = image(named: name), let pieces = Self.cut(picture, by: cut) else { return nil }
+        return Easel(pieces: pieces, textures: pieces.images.map { SKTexture(cgImage: $0) },
+                     ghost: image(named: name, maxPixels: 1024).map { SKTexture(cgImage: $0) })
     }
 
     static func cut(_ picture: CGImage, by cut: GalleryRules.Cut) -> Pieces? {

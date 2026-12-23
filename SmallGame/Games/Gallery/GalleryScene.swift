@@ -25,6 +25,8 @@ final class GalleryScene: MiniGameScene {
     private let saves = SaveStore()
     private var session: GalleryRules.Session?
     private var isFinishing = false
+    /// The next easel being cut, off the main thread.
+    private var opening: Task<Void, Never>?
     private var wallTouch: (start: CGPoint, last: CGPoint, moved: Bool)?
     private var lastUpdate: TimeInterval = 0
     private var pinchStart: CGFloat = 1
@@ -81,6 +83,7 @@ final class GalleryScene: MiniGameScene {
 
     override func willMove(from view: SKView) {
         view.removeGestureRecognizer(pinch)
+        opening?.cancel()
     }
 
     // MARK: - Wall
@@ -101,6 +104,8 @@ final class GalleryScene: MiniGameScene {
     }
 
     private func clearMode() {
+        opening?.cancel()
+        opening = nil
         chooser?.removeFromParent()
         chooser = nil
         switch mode {
@@ -119,19 +124,28 @@ final class GalleryScene: MiniGameScene {
         let session = save.board(painting: painting.id, tier: tier).flatMap(GalleryRules.Session.init(board:))
             ?? GalleryRules.Session(painting: painting, tier: tier)
         let started = Date()
-        guard let picture = GalleryCutter.image(named: painting.imageName),
-              let pieces = GalleryCutter.cut(picture, by: session.cut) else {
-            showWall()
-            return
+        let name = painting.imageName, cut = session.cut
+        opening?.cancel()
+        opening = Task { [weak self] in
+            let easel = await Task.detached(priority: .userInitiated) { GalleryCutter.easel(for: name, by: cut) }.value
+            guard let self, !Task.isCancelled else { return }
+            opening = nil
+            guard let easel else {
+                showWall()
+                return
+            }
+            let elapsed = Int(Date().timeIntervalSince(started) * 1000)
+            Self.log.notice("cut \(painting.id, privacy: .public) into \(cut.count) in \(elapsed) ms")
+            show(easel, for: painting, session: session)
         }
-        let ghost = GalleryCutter.image(named: painting.imageName, maxPixels: 1024).map { SKTexture(cgImage: $0) }
-        let textures = pieces.images.map { SKTexture(cgImage: $0) }
-        let elapsed = Int(Date().timeIntervalSince(started) * 1000)
-        Self.log.notice("cut \(painting.id, privacy: .public) into \(session.cut.count) in \(elapsed) ms")
+    }
+
+    private func show(_ easel: GalleryCutter.Easel, for painting: Painting, session: GalleryRules.Session) {
+        let pieces = easel.pieces, textures = easel.textures
         clearMode()
         self.session = session
         let width = GalleryPuzzleNode.boardWidth(aspect: CGFloat(painting.aspect), size: size, insets: insets)
-        let board = GalleryBoardNode(pieces: pieces, textures: textures, ghost: ghost, cut: session.cut,
+        let board = GalleryBoardNode(pieces: pieces, textures: textures, ghost: easel.ghost, cut: session.cut,
                                      width: width, placed: session.placed)
         let box = CGSize(width: pieces.cell.width + 2 * pieces.pad, height: pieces.cell.height + 2 * pieces.pad)
         let tray = GalleryTrayNode(width: size.width, textures: textures, pieceBox: box)
@@ -209,7 +223,7 @@ final class GalleryScene: MiniGameScene {
     // MARK: - Input
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !isHeld, !isFinishing, let point = touches.first?.location(in: self),
+        guard !isHeld, !isFinishing, opening == nil, let point = touches.first?.location(in: self),
               !isUnderPauseButton(point) else { return }
         if let chooser {
             answer(chooser.answer(at: point), on: chooser)

@@ -47,6 +47,7 @@ final class IslandBoard: SKNode {
     let middle: CGRect
     private let map: Int
     private var tiles: [SKNode] = []
+    private var faces: [Face] = []
     private var tokens: [IslandToken] = []
     private let tokenLayer = SKNode()
 
@@ -94,22 +95,36 @@ final class IslandBoard: SKNode {
 
     // MARK: - Tiles
 
-    /// Redraws every tile from the game as it's shown.
+    /// Brings the ring up to the game as it's shown, remaking only the tiles
+    /// that look different: most events change one land or none.
     func showTiles(_ game: Game) {
-        tiles.forEach { $0.removeFromParent() }
-        tiles = (0..<IslandRules.tileCount).map { tile in
-            let node = makeTile(tile, game: game)
-            addChild(node)
-            return node
+        for tile in 0..<IslandRules.tileCount {
+            let face = Face(tile: tile, game: game)
+            if tiles.indices.contains(tile) {
+                guard faces[tile] != face else { continue }
+                tiles[tile].removeFromParent()
+                tiles[tile] = makeTile(tile, game: game)
+                faces[tile] = face
+            } else {
+                tiles.append(makeTile(tile, game: game))
+                faces.append(face)
+            }
+            addChild(tiles[tile])
         }
     }
 
-    /// One land's tile after a buy, an upgrade or a sale.
-    func refresh(land: Int, game: Game) {
-        let tile = IslandRules.tileOfLand[land]
-        tiles[tile].removeFromParent()
-        tiles[tile] = makeTile(tile, game: game)
-        addChild(tiles[tile])
+    /// What a tile's drawing depends on.
+    private struct Face: Equatable {
+        var owner: Int?
+        var level: Int?
+        var amount: Int?
+
+        init(tile: Int, game: Game) {
+            guard case .land(let land) = IslandRules.tiles[tile] else { return }
+            owner = game.holdings[land]?.owner
+            level = game.holdings[land]?.level
+            amount = owner == nil ? game.price(of: land) : game.rent(of: land)
+        }
     }
 
     /// A tile's paper square; lands carry their group strip on the inner

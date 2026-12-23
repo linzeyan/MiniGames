@@ -74,10 +74,16 @@ enum IslandStyle {
 
     /// A character's piece: the painted figure, or its initial on a disk
     /// while the art is missing.
-    static func pieceTexture(_ character: IslandContent.Character) -> SKTexture? {
-        let name = "island_" + character.rawValue.replacingOccurrences(of: "char.", with: "")
-        return UIImage(named: name).map { SKTexture(image: $0) }
-    }
+    static func pieceTexture(_ character: IslandContent.Character) -> SKTexture? { pieces[character] }
+
+    private static let pieces: [IslandContent.Character: SKTexture] = {
+        var textures: [IslandContent.Character: SKTexture] = [:]
+        for character in IslandContent.Character.allCases {
+            let name = "island_" + character.rawValue.replacingOccurrences(of: "char.", with: "")
+            textures[character] = UIImage(named: name).map { SKTexture(image: $0) }
+        }
+        return textures
+    }()
 
     /// An SF Symbol as a texture, for the corner tiles.
     static func symbol(_ name: String, size: CGFloat, color: UIColor) -> SKTexture? {

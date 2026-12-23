@@ -120,4 +120,10 @@ extension RailsScene {
         refresh(animated: false)
         showChoice()
     }
+
+    func open(_ made: Rules.Level) {
+        level = made.number
+        session = Rules.Session(level: made)
+        layOut()
+    }
 }

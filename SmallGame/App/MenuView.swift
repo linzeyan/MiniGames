@@ -10,6 +10,7 @@ struct MenuView: View {
     // cards read this snapshot, reloaded whenever the menu comes back into view.
     @State private var records: [GameID: Int] = [:]
     @State private var shownSection: GameCategory?
+    @Environment(\.displayScale) private var displayScale
 
     private let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
 
@@ -62,6 +63,7 @@ struct MenuView: View {
             .sheet(isPresented: $isShowingSettings, onDismiss: reloadRecords) {
                 SettingsView()
             }
+            .task { await MenuArt.warm(scale: displayScale) }
             .onChange(of: path) {
                 if path.isEmpty { reloadRecords() }
             }
@@ -177,6 +179,8 @@ private struct GameCard: View {
     let game: GameID
     let best: Int
 
+    @Environment(\.displayScale) private var displayScale
+
     var body: some View {
         VStack(spacing: 12) {
             // UIImage(named:) resolves loose bundle PNGs (the SpriteKit
@@ -200,7 +204,7 @@ private struct GameCard: View {
         // water surface / tree line all sit at the top. The accent wash plus
         // the text shadow keep white text legible on the pale snow art.
         .background(alignment: .top) {
-            Image(uiImage: UIImage(named: game.backdrop) ?? UIImage())
+            Image(uiImage: MenuArt.card(game.backdrop, scale: displayScale))
                 .resizable()
                 .scaledToFill()
                 .overlay(LinearGradient(colors: game.accentColors.map { $0.opacity(0.7) },

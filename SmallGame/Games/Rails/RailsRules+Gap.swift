@@ -3,7 +3,7 @@ import Foundation
 /// How many blocks apart two joint sides are: every side the car can reach
 /// within a few blocks of one standard side, found once and read in the
 /// frame of whichever side asks.
-extension RailsRules {
+nonisolated extension RailsRules {
     /// The table holds every side up to this many blocks away.
     static let gapDepth = 7
 

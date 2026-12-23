@@ -326,11 +326,17 @@ final class MarblesScene: MiniGameScene {
         if let board = pyramid?.board, !board.isCalm { spinLeft = 2 * .pi }
         let middle = CGPoint(x: size.width / 2, y: trayRect.midY)
         addChild(MarblesStyle.banner(String(localized: "marbles.cleared"), at: middle, duration: T.clearDelay - 0.5))
+        let next = Task.detached(priority: .userInitiated) { [line, lattice] in
+            Rules.level(level + 1, line: line, lattice: lattice)
+        }
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
-            guard let self else { return }
-            sessions[line] = Rules.Session(level: Rules.level(level + 1, line: line, lattice: lattice))
-            layOut()
+            Task { self?.open(await next.value) }
         }]))
+    }
+
+    private func open(_ level: Rules.Level) {
+        session = Rules.Session(level: level)
+        layOut()
     }
 
     // MARK: - Frame

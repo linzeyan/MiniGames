@@ -1,6 +1,6 @@
 import Foundation
 
-extension RailsRules {
+nonisolated extension RailsRules {
     /// A level in play: the blocks the player has set down, by first cell,
     /// and every earlier state for undo. Restarts go on the history too.
     struct Session: Sendable {

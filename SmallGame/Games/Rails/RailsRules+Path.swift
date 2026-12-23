@@ -1,7 +1,7 @@
 import Foundation
 
 /// The track as a line in space: drawn on the blocks and ridden by the car.
-extension RailsRules {
+nonisolated extension RailsRules {
     /// A point on the track: where it is (cell units, the first cell's
     /// middle at the origin) and which way is up there.
     struct Sample: Equatable, Sendable {

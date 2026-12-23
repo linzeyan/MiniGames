@@ -44,6 +44,7 @@ struct GalleryScroll {
 /// The museum wall: every painting in two columns, hung in gilt with its
 /// lamp lit once it's been pieced together, still in plain walnut and a
 /// little faded until then. Scrolls up and down; a tap picks a painting.
+/// Only the rows on screen and one either side are built.
 final class GalleryWallNode: SKNode {
     private enum T {
         static let margin: CGFloat = 20
@@ -56,19 +57,23 @@ final class GalleryWallNode: SKNode {
     private let size: CGSize
     private let content = SKNode()
     private(set) var scroll = GalleryScroll()
+    private let save: GallerySave
     private var cells: [(id: String, rect: CGRect)] = []
+    private var rows: [Int: SKNode] = [:]
     private let top: CGFloat
 
     init(size: CGSize, topInset: CGFloat, bottomInset: CGFloat, save: GallerySave) {
         self.size = size
+        self.save = save
         top = size.height - max(topInset, 20) - T.headerHeight
         super.init()
         addChild(content)
-        let rows = (GalleryCatalog.paintings.count + 1) / 2
-        let height = CGFloat(rows) * T.rowHeight + 24
+        let height = CGFloat(rowCount) * T.rowHeight + 24
         scroll.range = 0...max(0, height - (top - max(bottomInset, 12)))
-        for (index, painting) in GalleryCatalog.paintings.enumerated() {
-            hang(painting, at: index, save: save)
+        cells = GalleryCatalog.paintings.enumerated().map { index, painting in
+            let center = center(at: index)
+            return (painting.id, CGRect(x: center.x - columnWidth / 2, y: center.y - T.pictureHeight / 2 - 70,
+                                        width: columnWidth, height: T.pictureHeight + 100))
         }
         addHeader(topInset: topInset, collected: save.collected.count)
         place()
@@ -107,17 +112,38 @@ final class GalleryWallNode: SKNode {
         addChild(count)
     }
 
-    private func hang(_ painting: Painting, at index: Int, save: GallerySave) {
-        let columnWidth = (size.width - 3 * T.margin) / 2
-        let center = CGPoint(x: T.margin + columnWidth / 2 + CGFloat(index % 2) * (columnWidth + T.margin),
-                             y: -CGFloat(index / 2) * T.rowHeight - 24 - T.frameWidth - 16 - T.pictureHeight / 2)
+    private var rowCount: Int { (GalleryCatalog.paintings.count + 1) / 2 }
+    private var columnWidth: CGFloat { (size.width - 3 * T.margin) / 2 }
+
+    private func center(at index: Int) -> CGPoint {
+        CGPoint(x: T.margin + columnWidth / 2 + CGFloat(index % 2) * (columnWidth + T.margin),
+                y: -CGFloat(index / 2) * T.rowHeight - 24 - T.frameWidth - 16 - T.pictureHeight / 2)
+    }
+
+    private func hangRows() {
+        let first = Int((scroll.offset / T.rowHeight).rounded(.down)) - 1
+        let last = Int(((scroll.offset + top) / T.rowHeight).rounded(.down)) + 1
+        for (row, node) in rows where row < first || row > last {
+            node.removeFromParent()
+            rows[row] = nil
+        }
+        for row in max(first, 0)..<max(min(last + 1, rowCount), max(first, 0)) where rows[row] == nil {
+            let node = SKNode()
+            for index in row * 2..<min(row * 2 + 2, GalleryCatalog.paintings.count) {
+                node.addChild(cell(for: GalleryCatalog.paintings[index], at: index))
+            }
+            content.addChild(node)
+            rows[row] = node
+        }
+    }
+
+    private func cell(for painting: Painting, at index: Int) -> SKNode {
         let maxWidth = columnWidth - 2 * T.frameWidth - 12
         let scale = min(maxWidth / CGFloat(painting.width), T.pictureHeight / CGFloat(painting.height))
         let picture = CGSize(width: CGFloat(painting.width) * scale, height: CGFloat(painting.height) * scale)
         let isHung = save.collected.contains(painting.id)
         let cell = SKNode()
-        cell.position = center
-        content.addChild(cell)
+        cell.position = center(at: index)
         if isHung {
             let light = GalleryStyle.pictureLight(width: picture.width)
             light.position = CGPoint(x: 0, y: picture.height / 2 + T.frameWidth + 10)
@@ -138,9 +164,7 @@ final class GalleryWallNode: SKNode {
                                          width: columnWidth - 8)
         plaque.position = CGPoint(x: 0, y: -T.pictureHeight / 2 - T.frameWidth - 34)
         cell.addChild(plaque)
-        let hit = CGRect(x: center.x - columnWidth / 2, y: center.y - T.pictureHeight / 2 - 70,
-                         width: columnWidth, height: T.pictureHeight + 100)
-        cells.append((painting.id, hit))
+        return cell
     }
 
     /// The furthest board still on the easel, as "23/56".
@@ -167,6 +191,7 @@ final class GalleryWallNode: SKNode {
 
     private func place() {
         content.position = CGPoint(x: 0, y: top + scroll.offset)
+        hangRows()
     }
 
     func painting(at point: CGPoint) -> String? {

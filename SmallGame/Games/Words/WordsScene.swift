@@ -30,7 +30,8 @@ final class WordsScene: MiniGameScene {
     private var board: CrossFillBoard?
     private let levelLabel = SKLabelNode(fontNamed: "Menlo-Bold")
     private let hintButton = WordsStyle.button("lightbulb.fill", radius: T.hintRadius)
-    private let speech = AVSpeechSynthesizer()
+    private lazy var speech = AVSpeechSynthesizer()
+    private static let voice = AVSpeechSynthesisVoice(language: "en-US")
     /// Cleared: the celebration plays, then any tap deals the next level.
     private var isClearing = false
     private var awaitsNext = false
@@ -63,6 +64,10 @@ final class WordsScene: MiniGameScene {
     private var hudY: CGFloat { size.height - max(insets.top, 12) - T.pillHeight / 2 }
 
     override func didMove(to view: SKView) {
+        Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .seconds(1))
+            _ = AVSpeechSynthesizer()
+        }
         backgroundColor = UIColor(red: 0.2, green: 0.26, blue: 0.24, alpha: 1)
         addBackdrop("bg_words.jpg")
         let pill = WordsStyle.pill(CGRect(x: T.hudInset, y: hudY - T.pillHeight / 2,
@@ -133,7 +138,7 @@ final class WordsScene: MiniGameScene {
         guard AudioManager.shared.isSoundEffectsEnabled,
               let answer = board?.session.puzzle.slots[slot].answer else { return }
         let utterance = AVSpeechUtterance(string: String(answer).lowercased())
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.voice = Self.voice
         utterance.rate = T.speechRate
         speech.speak(utterance)
     }

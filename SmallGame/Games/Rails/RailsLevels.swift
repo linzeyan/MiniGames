@@ -1,6 +1,6 @@
 import Foundation
 
-extension RailsRules {
+nonisolated extension RailsRules {
     enum StationKind: Int, Sendable {
         case platform, tunnel, photo
     }
