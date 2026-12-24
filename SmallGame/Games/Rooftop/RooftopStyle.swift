@@ -4,6 +4,7 @@ import UIKit
 enum RooftopStyle {
     static let runA = SKTexture(imageNamed: "rooftop_run_a")
     static let runB = SKTexture(imageNamed: "rooftop_run_b")
+    static let runPass = SKTexture(imageNamed: "rooftop_run_pass")
     static let jump = SKTexture(imageNamed: "rooftop_jump")
     static let slide = SKTexture(imageNamed: "rooftop_slide")
     static let cling = SKTexture(imageNamed: "rooftop_cling")

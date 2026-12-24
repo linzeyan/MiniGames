@@ -90,12 +90,15 @@ final class RooftopKite: SKNode {
 }
 
 final class RooftopRunnerNode: SKSpriteNode {
-    private static let standing = CGSize(width: RooftopRules.figureHeight / 0.85 * 192 / 252,
-                                         height: RooftopRules.figureHeight / 0.85)
-    private static let ducking = CGSize(width: standing.width, height: standing.height * 0.8)
+    private static let perPoint = RooftopRules.figureHeight / 0.85 / RooftopStyle.runA.size().height
+    private static let stride: [(SKTexture, CGFloat)] = [
+        (RooftopStyle.runA, 0.02), (RooftopStyle.runPass, 0), (RooftopStyle.runB, 0.06)
+    ]
+    private static let frameLength = 0.6
+    private let calm = UIAccessibility.isReduceMotionEnabled
 
     init() {
-        super.init(texture: RooftopStyle.runA, color: .clear, size: Self.standing)
+        super.init(texture: RooftopStyle.runA, color: .clear, size: Self.size(of: RooftopStyle.runA))
         anchorPoint = CGPoint(x: 0.5, y: 0)
         zPosition = 10
     }
@@ -107,18 +110,25 @@ final class RooftopRunnerNode: SKSpriteNode {
 
     func show(_ runner: RooftopRules.Runner, clock: Double) {
         position = CGPoint(x: runner.x, y: runner.y)
-        size = runner.isSliding && runner.isGrounded ? Self.ducking : Self.standing
         if runner.isClinging {
             texture = RooftopStyle.cling
             position.x -= 0.2
         } else if runner.isSliding, runner.isGrounded {
             texture = RooftopStyle.slide
+            position.x -= 0.4
         } else if !runner.isGrounded {
             texture = runner.vy < -9 || runner.isFallen ? RooftopStyle.fall : RooftopStyle.jump
         } else {
-            texture = Int(runner.x / 1.1) % 2 == 0 ? RooftopStyle.runA : RooftopStyle.runB
+            let (frame, lift) = Self.stride[Int(max(0, runner.x) / Self.frameLength) % Self.stride.count]
+            texture = frame
+            if !calm { position.y += lift }
         }
+        if let texture { size = Self.size(of: texture) }
         zRotation = runner.isStumbling ? CGFloat(-0.25 * runner.stumbleLeft / RooftopRules.stumbleTime) : 0
         alpha = runner.isStumbling && Int(clock * 14) % 2 == 0 ? 0.55 : 1
+    }
+
+    private static func size(of texture: SKTexture) -> CGSize {
+        CGSize(width: texture.size().width * perPoint, height: texture.size().height * perPoint)
     }
 }

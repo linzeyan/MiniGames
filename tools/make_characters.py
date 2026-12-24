@@ -11,7 +11,8 @@ Both paint on flat green, and a chroma key turns that into alpha — no matting
 model is installed, and the thick outlines key cleanly.
 
 Every pose lands on one canvas, feet on the bottom edge: scenes draw the
-sprite into a fixed rect that doubles as the hitbox. The edit model neither
+sprite into a fixed rect that doubles as the hitbox (Rooftop Run's slide is
+the exception, see WIDE). The edit model neither
 keeps the input resolution nor the character's size in frame, so each pose
 states how much of the canvas height it should fill (a crouch is shorter
 than a stand) instead of inheriting a scale from its source pixels.
@@ -320,12 +321,17 @@ ROOF_POSES = {
                           "forward"), 0.85),
     "rooftop_run_b": (2, ("running fast to the right, mid stride with one knee lifted high in front of her and "
                           "the other foot under her body, arms pumping, leaning forward"), 0.85),
+    "rooftop_run_pass": (1, ("running fast to the right, caught in the passing position: her knees close together "
+                             "under her hips, her back foot kicked up high behind her with the knee bent, her front "
+                             "leg straight under her body with the shoe flat on the ground, arms pumping, leaning "
+                             "forward"), 0.85),
     "rooftop_jump": (3, ("leaping forward through the air to the right like a long jumper, her front knee "
                          "raised high, her back leg trailing behind her, both arms swung forward, excited open "
                          "mouth smile"), 0.9),
-    "rooftop_slide": (1, ("sliding feet first to the right like a baseball slide, leaning far back low to the "
-                          "ground on one hip, her front leg stretched out straight forward, one hand trailing "
-                          "behind her"), 0.5),
+    "rooftop_slide": (10, ("doing a baseball slide feet first to the right, lying back low along the ground on one "
+                           "hip, her shoulders and head leaned far back close to the ground, her short legs "
+                           "stretched out straight forward flat along the ground, both hands down on the ground "
+                           "behind her hips, no raised arm, big head, chibi body"), 0.823),
     "rooftop_cling": (2, ("pressing both palms flat against an invisible wall in front of her at face height, "
                           "one knee raised with that shoe sole pushed forward, her body upright, determined face, "
                           "nothing in her hands, no wall, no ledge, no bar"), 0.9),
@@ -334,6 +340,14 @@ ROOF_POSES = {
 }
 BACKS.update({name: (seed, f"{ROOF_KID}, {pose}, {ROOF_SIDE}", height)
               for name, (seed, pose, height) in ROOF_POSES.items()})
+# The slide lies along the ground, so it gets a wide canvas at the stride
+# frames' pixels per metre (252 px = 1.765 m) and a landscape raw. Its height
+# fraction makes her 0.83 m tall, under the 0.85 m poles; her hair is then
+# 93% of its running size (measured on the hair blob).
+WIDE = {"rooftop_slide": (288, 144)}
+# Stride frames keep the head where the first one has it, so it doesn't
+# jitter sideways while the legs swing.
+HEAD_LIKE = {"rooftop_run_pass": "rooftop_run_a"}
 
 
 if __name__ == "__main__":
@@ -350,7 +364,8 @@ if __name__ == "__main__":
             if name in BACKS:
                 seed, prompt, height = BACKS[name]
                 raw = os.path.join(tmp, f"{name}.png")
-                mlxgen("z-image-turbo-8bit", raw, prompt, seed, 8, ["--width", "768", "--height", "1024"])
+                size = ["--width", "1024", "--height", "768"] if name in WIDE else ["--width", "768", "--height", "1024"]
+                mlxgen("z-image-turbo-8bit", raw, prompt, seed, 8, size)
             else:
                 character, edit, height = POSES[name]
                 raw = stands[character]
@@ -359,5 +374,7 @@ if __name__ == "__main__":
                     raw = os.path.join(tmp, f"{name}.png")
                     mlxgen("qwen-image-edit-2511-8bit", raw, prompt, seed, 20,
                            ["--image", stands[character]])
-            place(key_green(Image.open(raw)), height).save(os.path.join(OUT, f"{name}.png"))
+            head = stance(os.path.join(OUT, f"{HEAD_LIKE[name]}.png"))[3] if name in HEAD_LIKE else None
+            place(key_green(Image.open(raw)), height, WIDE.get(name, CANVAS), head=head).save(
+                os.path.join(OUT, f"{name}.png"))
             print(f"  {name}.png")
