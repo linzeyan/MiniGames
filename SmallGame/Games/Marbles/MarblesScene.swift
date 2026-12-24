@@ -6,8 +6,9 @@ import SpriteKit
 /// strings are left to place after level 40.
 /// Each level sets some strings down already; any way of filling the rest
 /// clears it. No timer and no losing; flat, pyramid and triangle boards
-/// each have their own line of levels for each way the marbles touch
-/// (Settings: square or 60°), and the record is all the lines' sum.
+/// (on the square grid flat or stacked) each have their own line of levels
+/// for each way the marbles touch (Settings: square or 60°), and the record
+/// is all the lines' sum.
 final class MarblesScene: MiniGameScene {
     enum T {
         static let buttonY: CGFloat = 76
@@ -19,11 +20,12 @@ final class MarblesScene: MiniGameScene {
         static let tagGap: CGFloat = 6
         static let tagFont: CGFloat = 16
         static let pauseClear: CGFloat = 66
-        static let trayBottom: CGFloat = 114
-        static let trayHeight: ClosedRange<CGFloat> = 180...280
+        static let trayBottom: CGFloat = 108
+        static let trayHeight: CGFloat = 96
         static let barHeight: CGFloat = 60
         static let boardTop: CGFloat = 112
-        static let boardRoom: CGFloat = 300
+        static let stackTagDrop: CGFloat = 46
+        static let stackTagHeight: CGFloat = 32
         static let lift: CGFloat = 44
         static let dragStart: CGFloat = 10
         static let longPress: TimeInterval = 0.45
@@ -61,6 +63,8 @@ final class MarblesScene: MiniGameScene {
 
     enum Grab {
         case tray(Int)
+        /// The tray between pieces: it can only slide.
+        case shelf
         case board(piece: Int, cell: Int)
     }
 
@@ -78,12 +82,22 @@ final class MarblesScene: MiniGameScene {
 
     var dragging: Drag?
     var isOrbiting = false
+    /// A finger sliding the tray sideways, and how fast it last moved.
+    var isScrolling = false
+    var scrollSpeed: CGFloat = 0
+    var lastScroll: (x: CGFloat, time: TimeInterval) = (0, 0)
     var isClearing = false
     var spinLeft: Float = 0
     var lastUpdate: TimeInterval = 0
 
     let levelLabel = SKLabelNode(fontNamed: "AvenirNext-Bold")
-    let lineTags = Rules.Line.allCases.map { _ in SKNode() }
+    let lineTags = Rules.Line.tabs.map { _ in SKNode() }
+    let stackLines: [Rules.Line] = [.triangle, .triangleStack]
+    let stackTags = [SKNode(), SKNode()]
+    /// The line the triangle tag opens: the last of its two played.
+    var triangleLine = Rules.Line.triangle
+
+    var showsStackTags: Bool { lattice == .square && line.tab == .triangle }
     let undoButton = MarblesStyle.button("arrow.uturn.backward")
     let hintButton = MarblesStyle.button("lightbulb")
     let restartButton = MarblesStyle.button("arrow.counterclockwise")
@@ -99,11 +113,14 @@ final class MarblesScene: MiniGameScene {
         var save = SaveStore().load(MarblesSave.self, for: .marbles)
         // Debug/automation hooks: `-marbles.mode pyramid` opens that line,
         // `-marbles.level N` opens level N of it.
-        let line = UserDefaults.standard.string(forKey: "marbles.mode").flatMap(Rules.Line.init) ?? save.lastLine
+        let lattice = SettingsStore().marblesLattice
+        let line = (UserDefaults.standard.string(forKey: "marbles.mode").flatMap(Rules.Line.init) ?? save.lastLine)
+            .on(lattice)
         save.mode = line.rawValue
         self.save = save
         self.line = line
         super.init(size: size)
+        if line.tab == .triangle { triangleLine = line }
         let pinned = UserDefaults.standard.integer(forKey: "marbles.level")
         let number = pinned > 0 ? pinned : save.cleared(line, lattice: lattice) + 1
         sessions[line] = Rules.Session(level: Rules.level(number, line: line, lattice: lattice))
@@ -129,7 +146,7 @@ final class MarblesScene: MiniGameScene {
         levelLabel.position = CGPoint(x: 66, y: size.height - T.hudY)
         levelLabel.zPosition = 11
         addChild(levelLabel)
-        for tag in lineTags { addChild(tag) }
+        for tag in lineTags + stackTags { addChild(tag) }
         for (index, button) in [undoButton, hintButton, restartButton].enumerated() {
             button.position = CGPoint(x: size.width / 2 + CGFloat(index - 1) * T.buttonGap, y: T.buttonY)
             addChild(button)
@@ -146,17 +163,18 @@ final class MarblesScene: MiniGameScene {
         refresh(animated: false)
     }
 
-    /// The board keeps `T.boardRoom`; the tray takes the rest, within its bounds.
+    /// One row right above the buttons, edge to edge so a scrolled slot
+    /// slides off the screen's side.
     static func trayRect(in size: CGSize) -> CGRect {
-        let spare = size.height - T.boardTop - T.barHeight - T.trayBottom - T.boardRoom
-        let height = min(max(spare, T.trayHeight.lowerBound), T.trayHeight.upperBound)
-        return CGRect(x: 16, y: T.trayBottom, width: size.width - 32, height: height)
+        CGRect(x: 0, y: T.trayBottom, width: size.width, height: T.trayHeight)
     }
 
-    /// Between the bar over the tray and the HUD.
-    static func boardRect(in size: CGSize) -> CGRect {
+    /// Between the bar over the tray and the HUD, lower when the HUD has the
+    /// flat/stacked tags under it.
+    static func boardRect(in size: CGSize, stackTags: Bool = false) -> CGRect {
         let bottom = trayRect(in: size).maxY + T.barHeight
-        return CGRect(x: 0, y: bottom, width: size.width, height: size.height - T.boardTop - bottom)
+        let top = T.boardTop + (stackTags ? T.stackTagDrop : 0)
+        return CGRect(x: 0, y: bottom, width: size.width, height: size.height - top - bottom)
     }
 
     var trayRect: CGRect { Self.trayRect(in: size) }
@@ -177,7 +195,7 @@ final class MarblesScene: MiniGameScene {
         shapes = Dictionary(uniqueKeysWithValues: level.loose.map {
             ($0, Rules.normalized(Rules.shapes(lattice)[$0]))
         })
-        let room = Self.boardRect(in: size)
+        let room = Self.boardRect(in: size, stackTags: showsStackTags)
         switch level.board.mode {
         case .flat:
             let board = MarblesFlatBoard(room: room.size, board: level.board)
@@ -199,34 +217,11 @@ final class MarblesScene: MiniGameScene {
         refresh(animated: false)
     }
 
-    func drawLineTags() {
-        let texts = Rules.Line.allCases.map { shown in
-            switch shown {
-            case .flat: String(localized: "marbles.mode.flat")
-            case .pyramid: String(localized: "marbles.mode.pyramid")
-            case .triangle: String(localized: "marbles.mode.triangle")
-            }
-        }
-        let widths = texts.map { MarblesStyle.textWidth($0, fontSize: T.tagFont) }
-        let room = size.width - T.pauseClear - T.tagX - CGFloat(texts.count) * 2 * T.tagPad
-            - CGFloat(texts.count - 1) * T.tagGap
-        let scale = min(1, room / widths.reduce(0, +))
-        var x = T.tagX
-        for (index, (tag, shown)) in zip(lineTags, Rules.Line.allCases).enumerated() {
-            let width = max(44, widths[index] * scale + 2 * T.tagPad)
-            tag.removeAllChildren()
-            tag.addChild(MarblesStyle.tag(texts[index], width: width, height: 36, fontSize: T.tagFont * scale,
-                                          active: shown == line))
-            tag.position = CGPoint(x: x + width / 2, y: size.height - T.hudY)
-            x += width + T.tagGap
-        }
-    }
-
     /// Lines everything up with the session; a full board clears the level.
     func refresh(animated: Bool) {
         flatBoard?.sync(session, hiding: dragging?.piece)
         pyramid?.sync(session, animated: animated)
-        tray?.sync(showing: session.tray.filter { $0 != dragging?.piece }, shapes: shapes, selected: selected)
+        tray?.sync(session.tray, hiding: dragging?.piece, shapes: shapes, selected: selected)
         undoButton.alpha = session.canUndo ? 1 : 0.35
         restartButton.alpha = session.canRestart ? 1 : 0.35
         hintButton.alpha = session.isSolved ? 0.35 : 1
@@ -277,6 +272,7 @@ final class MarblesScene: MiniGameScene {
         case let .place(piece, cells):
             selected = piece
             refresh(animated: false)
+            tray?.reveal(piece)
             tray?.nudge(piece)
             if isFlat {
                 shapes[piece] = cells.map { session.level.board.cells[$0] }
@@ -295,20 +291,6 @@ final class MarblesScene: MiniGameScene {
             let blink = SKAction.sequence([.fadeAlpha(to: 0.25, duration: 0.18), .fadeIn(withDuration: 0.18)])
             flatBoard?.node(of: piece)?.run(.repeat(blink, count: 2))
         }
-    }
-
-    func switchLine(to next: Rules.Line) {
-        guard next != line, !isClearing else { return }
-        endDrag()
-        line = next
-        save.mode = next.rawValue
-        SaveStore().save(save, for: .marbles)
-        if sessions[next] == nil {
-            sessions[next] = Rules.Session(level: Rules.level(save.cleared(next, lattice: lattice) + 1, line: next,
-                                                              lattice: lattice))
-        }
-        AudioManager.shared.play("sfx_marbles_turn")
-        layOut()
     }
 
     private func clearLevel() {

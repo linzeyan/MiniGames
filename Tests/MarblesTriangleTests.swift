@@ -1,10 +1,14 @@
 import Testing
 @testable import SmallGame
 
-/// The triangle line: equilateral boards at 60°; on the square grid a
-/// staircase triangle on odd levels and a stack of them on even ones.
+/// The triangle tag: equilateral boards at 60°; on the square grid two
+/// lines, staircase triangles lying flat and a stack of them.
 struct MarblesTriangleTests {
     private typealias Rules = MarblesRules
+
+    private func lines(_ lattice: Rules.Lattice) -> [Rules.Line] {
+        Rules.Line.lines(lattice).filter { $0.tab == .triangle }
+    }
 
     private static let sampled = Array(Set(Array(1...45) + Array(stride(from: 48, through: 1000, by: 16))
             + [199, 200, 201, 202])).sorted()
@@ -27,10 +31,12 @@ struct MarblesTriangleTests {
     /// 6 and 1, every upper ball resting on four below, like the pyramid's.
     @Test func squareBoardsAreStaircasesAndAStack() {
         let boards = Rules.squareTriangleBoards
-        #expect(boards.map(\.count) == [36, 50, 55])
-        #expect(boards.map(\.mode) == [.flat, .pyramid, .flat])
+        #expect(boards.map(\.count) == [36, 55])
+        #expect(boards.allSatisfy { $0.mode == .flat })
         #expect(rows(boards[0], by: \.c1) == Dictionary(uniqueKeysWithValues: (0..<8).map { (2 * $0, 8 - $0) }))
-        let stack = boards[1]
+        #expect(Rules.squareTriangleStackBoards.map(\.count) == [50])
+        let stack = Rules.squareTriangleStackBoards[0]
+        #expect(stack.mode == .pyramid)
         #expect(rows(stack, by: \.c3) == [0: 28, 1: 15, 2: 6, 3: 1])
         for ball in stack.cells where ball.c3 > 0 {
             let below = stack.cells.filter { $0.c3 == ball.c3 - 1 && $0.isNeighbor(of: ball, in: .square) }
@@ -40,7 +46,7 @@ struct MarblesTriangleTests {
 
     /// Every placement on the stack stays inside it and keeps the piece's bonds.
     @Test func stackPlacementsKeepTheirShape() {
-        let stack = Rules.squareTriangleBoards[1]
+        let stack = Rules.squareTriangleStackBoards[0]
         for (piece, shape) in Rules.squareShapes.enumerated() {
             let placements = stack.placements[piece]
             #expect(!placements.isEmpty, "\(piece)")
@@ -58,36 +64,47 @@ struct MarblesTriangleTests {
 
     // MARK: - Levels
 
-    /// Odd square-grid levels lie flat and even ones stack; at 60° every level lies flat.
-    @Test func squareLevelsTakeTurnsAndSixtyDegreeOnesLieFlat() {
+    /// On the square grid every flat level lies flat and every stacked one
+    /// stacks; at 60° there is only the flat line, which a stacked one opens.
+    @Test func eachSquareLineKeepsItsShapeAndSixtyDegreeOnesLieFlat() {
+        #expect(lines(.square) == [.triangle, .triangleStack] && lines(.triangular) == [.triangle])
+        #expect(Rules.Line.triangleStack.on(.triangular) == .triangle)
         for number in Self.sampled {
-            let square = Rules.level(number, line: .triangle, lattice: .square)
-            #expect(square.board.mode == (number.isMultiple(of: 2) ? .pyramid : .flat), "\(number)")
+            #expect(Rules.level(number, line: .triangle, lattice: .square).board.mode == .flat, "\(number)")
+            #expect(Rules.level(number, line: .triangleStack, lattice: .square).board.mode == .pyramid)
             #expect(Rules.level(number, line: .triangle, lattice: .triangular).board.mode == .flat)
+            #expect(Rules.level(number, line: .triangleStack, lattice: .triangular)
+                == Rules.level(number, line: .triangle, lattice: .triangular))
         }
     }
 
     @Test func everyLevelIsAFillableBoard() {
         for lattice in Rules.Lattice.allCases {
-            for number in Self.sampled {
-                let level = Rules.level(number, line: .triangle, lattice: lattice)
-                let stage = Rules.stage(level: number, line: .triangle, lattice: lattice)
-                #expect(level.board == stage.board)
-                let all = level.fixed.merging(level.solution) { $1 }
-                #expect(all.count == stage.pieces, "\(lattice) \(number)")
-                #expect(all.values.flatMap { $0 }.sorted() == Array(0..<level.board.count), "\(lattice) \(number)")
-                for (piece, cells) in all {
-                    #expect(level.board.placements[piece].contains(cells))
+            for line in lines(lattice) {
+                for number in Self.sampled {
+                    check(Rules.level(number, line: line, lattice: lattice),
+                          stage: Rules.stage(level: number, line: line, lattice: lattice))
                 }
-                #expect(Set(level.loose) == Set(level.solution.keys))
-                #expect(level.loose.count == Rules.looseCount(level: number, line: .triangle, lattice: lattice))
-                #expect(level.fixed.count >= 2)
             }
         }
     }
 
+    private func check(_ level: Rules.Level, stage: Rules.Stage) {
+        let number = level.number, lattice = level.board.lattice, line = level.line
+        #expect(level.board == stage.board)
+        let all = level.fixed.merging(level.solution) { $1 }
+        #expect(all.count == stage.pieces, "\(lattice) \(line) \(number)")
+        #expect(all.values.flatMap { $0 }.sorted() == Array(0..<level.board.count), "\(lattice) \(line) \(number)")
+        for (piece, cells) in all {
+            #expect(level.board.placements[piece].contains(cells))
+        }
+        #expect(Set(level.loose) == Set(level.solution.keys))
+        #expect(level.loose.count == Rules.looseCount(level: number, line: line, lattice: lattice))
+        #expect(level.fixed.count >= 2)
+    }
+
     /// A stage's pieces can add up to its board, and the first level's set
-    /// fills it more than one way (the stack's fewest: 4 on level 2).
+    /// fills it more than one way (the stack's level 1 has the fewest: 2).
     @Test func everyStagesPiecesFillItsBoardManyWays() {
         var rng: SeededRandom?
         for lattice in Rules.Lattice.allCases {
@@ -96,33 +113,33 @@ struct MarblesTriangleTests {
             for size in sizes {
                 for state in reach { reach.insert([state[0] + 1, state[1] + size]) }
             }
-            for stage in Rules.stages(.triangle, lattice: lattice) {
-                #expect(reach.contains([stage.pieces, stage.board.count]), "\(lattice) \(stage.board.count)")
-                guard let first = (stage.from...).first(where: stage.holds) else { continue }
-                let level = Rules.level(first, line: .triangle, lattice: lattice)
-                #expect(level.board == stage.board)
-                let count = Rules.fill(stage.board, free: [Bool](repeating: true, count: stage.board.count),
-                                       pieces: level.fixed.keys.sorted() + level.loose,
-                                       counting: .init(limit: 10, keep: 0), using: &rng).count
-                #expect(count >= 4, "\(lattice) \(stage.board.count)")
+            for line in lines(lattice) {
+                for stage in Rules.stages(line, lattice: lattice) {
+                    #expect(reach.contains([stage.pieces, stage.board.count]), "\(lattice) \(stage.board.count)")
+                    let level = Rules.level(stage.from, line: line, lattice: lattice)
+                    #expect(level.board == stage.board)
+                    let count = Rules.fill(stage.board, free: [Bool](repeating: true, count: stage.board.count),
+                                           pieces: level.fixed.keys.sorted() + level.loose,
+                                           counting: .init(limit: 10, keep: 0), using: &rng).count
+                    #expect(count >= 2, "\(lattice) \(stage.board.count)")
+                }
             }
         }
     }
 
     /// The same promise as the other lines: at most three pieces to place
-    /// in the first 40 levels, then boards and pieces to place only grow —
-    /// on the square grid separately for the flat and the stacked levels.
+    /// in the first 40 levels, then boards and pieces to place only grow.
     @Test func boardsAndPiecesToPlaceOnlyGrow() {
         for lattice in Rules.Lattice.allCases {
-            #expect((1...40).allSatisfy { Rules.looseCount(level: $0, line: .triangle, lattice: lattice) <= 3 })
-            for parity in [1, 2] {
-                let numbers = Array(stride(from: parity, through: 1000, by: 2))
-                let counts = numbers.map { Rules.looseCount(level: $0, line: .triangle, lattice: lattice) }
-                let stages = numbers.map { Rules.stage(level: $0, line: .triangle, lattice: lattice) }
-                #expect(zip(counts, counts.dropFirst()).allSatisfy { $0 <= $1 }, "\(lattice) \(parity)")
+            for line in lines(lattice) {
+                #expect((1...40).allSatisfy { Rules.looseCount(level: $0, line: line, lattice: lattice) <= 3 })
+                let numbers = Array(1...1000)
+                let counts = numbers.map { Rules.looseCount(level: $0, line: line, lattice: lattice) }
+                let stages = numbers.map { Rules.stage(level: $0, line: line, lattice: lattice) }
+                #expect(zip(counts, counts.dropFirst()).allSatisfy { $0 <= $1 }, "\(lattice) \(line)")
                 #expect(zip(stages, stages.dropFirst()).allSatisfy { $0.board.count <= $1.board.count })
                 #expect(zip(counts, stages).allSatisfy { $0 <= $1.pieces - 2 })
-                #expect((counts.last ?? 0) >= 8, "\(lattice) \(parity)")
+                #expect((counts.last ?? 0) >= 8, "\(lattice) \(line)")
             }
         }
     }
@@ -130,19 +147,21 @@ struct MarblesTriangleTests {
     /// Same number, same puzzle.
     @Test func levelsAreFixedBySeed() {
         for lattice in Rules.Lattice.allCases {
-            for number in [1, 2, 40, 333] {
-                #expect(Rules.level(number, line: .triangle, lattice: lattice)
-                    == Rules.level(number, line: .triangle, lattice: lattice))
+            for line in lines(lattice) {
+                for number in [1, 2, 40, 333] {
+                    #expect(Rules.level(number, line: line, lattice: lattice)
+                        == Rules.level(number, line: line, lattice: lattice))
+                }
+                #expect(Rules.level(7, line: line, lattice: lattice).solution
+                    != Rules.level(9, line: line, lattice: lattice).solution)
             }
-            #expect(Rules.level(7, line: .triangle, lattice: lattice).solution
-                != Rules.level(9, line: .triangle, lattice: lattice).solution)
         }
     }
 
     @Test func followingHintsSolvesTheLevel() {
         for lattice in Rules.Lattice.allCases {
-            for number in [1, 2, 41, 150, 260, 421] {
-                var session = Rules.Session(level: Rules.level(number, line: .triangle, lattice: lattice))
+            for (line, number) in lines(lattice).flatMap({ line in [1, 2, 41, 150, 260, 421].map { (line, $0) } }) {
+                var session = Rules.Session(level: Rules.level(number, line: line, lattice: lattice))
                 while !session.isSolved {
                     guard case let .place(piece, cells) = session.hint else {
                         Issue.record("\(lattice) \(number): no placement hinted")

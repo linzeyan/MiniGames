@@ -151,21 +151,22 @@ final class MarblesFlatBoard: SKNode {
     }
 }
 
-/// The shelf below the board: the loose pieces not yet placed, each in its
-/// own slot, so a piece taken back always returns to the same spot. Up to six
-/// slots sit in two rows of three, up to eight in two rows of four, more in
-/// three rows of four; balls are sized so every turn of every piece fits.
+/// The shelf below the board: one row of slots for the pieces not yet
+/// placed, in level order, that scrolls sideways when they don't all fit.
+/// Every slot is the same size and holds every turn of every loose piece.
 final class MarblesTray: SKNode {
-    private(set) var slots: [Int: CGRect] = [:]
+    let rect: CGRect
     let diameter: CGFloat
     let lattice: MarblesRules.Lattice
+    let slotWidth: CGFloat
     private let corner: CGFloat
+    private let crop = SKCropNode()
+    private let content = SKNode()
+    private var order: [Int] = []
     private var nodes: [Int: SKNode] = [:]
+    private(set) var offset: CGFloat = 0
 
     init(rect: CGRect, loose: [Int], lattice: MarblesRules.Lattice) {
-        let perRow = loose.count > 6 ? 4 : 3
-        let rows = loose.count > 8 ? 3 : 2
-        let width = rect.width / CGFloat(perRow), height = rect.height / CGFloat(rows)
         let reach = loose.flatMap {
             MarblesRules.orientations(of: MarblesRules.shapes(lattice)[$0], in: .flat, lattice: lattice)
         }
@@ -175,19 +176,18 @@ final class MarblesTray: SKNode {
                 return CGSize(width: max(reach.width, (xs.max() ?? 0) - (xs.min() ?? 0) + 1),
                               height: max(reach.height, (ys.max() ?? 0) - (ys.min() ?? 0) + 1))
             }
-        diameter = min(24, (width - 16) / reach.width, (height - 14) / reach.height)
-        corner = min(14, height * 0.2)
+        self.rect = rect
+        diameter = min(18, (rect.height - 14) / reach.height)
+        slotWidth = max(56, reach.width * diameter + 18)
+        corner = min(14, rect.height * 0.16)
         self.lattice = lattice
         super.init()
-        let used = (loose.count + perRow - 1) / perRow
-        let top = rect.midY + CGFloat(used) * height / 2
-        for (order, piece) in loose.enumerated() {
-            let row = order / perRow, column = order % perRow
-            let inRow = min(perRow, loose.count - row * perRow)
-            let left = rect.midX - CGFloat(inRow) * width / 2
-            slots[piece] = CGRect(x: left + CGFloat(column) * width, y: top - CGFloat(row + 1) * height,
-                                  width: width, height: height)
-        }
+        let mask = SKSpriteNode(color: .white, size: rect.size)
+        mask.position = CGPoint(x: rect.midX, y: rect.midY)
+        crop.maskNode = mask
+        crop.addChild(content)
+        addChild(crop)
+        order = loose
     }
 
     @available(*, unavailable)
@@ -195,34 +195,84 @@ final class MarblesTray: SKNode {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// The row starts and ends this far in from the screen's sides, and slides past them.
+    static let inset: CGFloat = 12
+
+    var contentWidth: CGFloat { CGFloat(order.count) * slotWidth + 2 * Self.inset }
+    var maxOffset: CGFloat { max(0, contentWidth - rect.width) }
+    var canScroll: Bool { maxOffset > 0 }
+
+    /// Each shown piece's slot in the tray's parent, the scroll applied;
+    /// slots scrolled out of view lie outside `rect`.
+    var slots: [Int: CGRect] {
+        let left = (canScroll ? rect.minX - offset : rect.midX - contentWidth / 2) + Self.inset
+        return Dictionary(uniqueKeysWithValues: order.enumerated().map { index, piece in
+            (piece, CGRect(x: left + CGFloat(index) * slotWidth, y: rect.minY, width: slotWidth, height: rect.height))
+        })
+    }
+
     func slot(at point: CGPoint) -> Int? {
-        slots.first { $0.value.contains(point) }?.key
+        guard rect.contains(point) else { return nil }
+        return slots.first { $0.value.contains(point) }?.key
     }
 
     /// Ball centers of `piece` as drawn in its slot, in the tray's parent.
     func spots(of piece: Int, shape: MarblesRules.Shape) -> [CGPoint] {
-        guard let rect = slots[piece] else { return [] }
+        guard let slot = slots[piece] else { return [] }
         return MarblesLayout.spots(shape, diameter: diameter, in: lattice)
-            .map { CGPoint(x: $0.x + rect.midX, y: $0.y + rect.midY) }
+            .map { CGPoint(x: $0.x + slot.midX, y: $0.y + slot.midY) }
     }
 
-    func sync(showing pieces: [Int], shapes: [Int: MarblesRules.Shape], selected: Int?) {
-        removeAllChildren()
+    /// Draws `pieces` in order; `hidden` keeps its slot empty while it's dragged.
+    func sync(_ pieces: [Int], hiding hidden: Int?, shapes: [Int: MarblesRules.Shape], selected: Int?) {
+        order = pieces
+        offset = min(max(offset, 0), maxOffset)
+        content.removeAllChildren()
         nodes = [:]
-        for (piece, rect) in slots {
-            let card = SKShapeNode(rect: rect.insetBy(dx: 5, dy: 5), cornerRadius: corner)
+        for (piece, slot) in slots {
+            let card = SKShapeNode(rect: slot.insetBy(dx: 4, dy: 5), cornerRadius: corner)
             card.fillColor = UIColor(red: 0.12, green: 0.07, blue: 0.04, alpha: 0.42)
             card.strokeColor = piece == selected ? MarblesStyle.amber : UIColor(white: 1, alpha: 0.1)
             card.lineWidth = piece == selected ? 3 : 1
-            addChild(card)
-            guard pieces.contains(piece), let shape = shapes[piece] else { continue }
+            content.addChild(card)
+            guard piece != hidden, let shape = shapes[piece] else { continue }
             let spots = spots(of: piece, shape: shape)
             let node = MarblesStyle.piece(piece, spots: spots, diameter: diameter, fixed: false)
             node.zPosition = 1
-            addChild(node)
+            content.addChild(node)
             nodes[piece] = node
         }
+        content.position = .zero
     }
+
+    /// Slides the row by `dx` (a finger moving right shows earlier slots).
+    func scroll(by dx: CGFloat) {
+        let next = min(max(offset - dx, 0), maxOffset)
+        content.position.x += offset - next
+        offset = next
+    }
+
+    /// Scrolls just far enough to show `piece`'s whole slot.
+    func reveal(_ piece: Int) {
+        guard canScroll, let slot = slots[piece] else { return }
+        if slot.minX < rect.minX + Self.inset { scroll(by: rect.minX + Self.inset - slot.minX) }
+        if slot.maxX > rect.maxX - Self.inset { scroll(by: rect.maxX - Self.inset - slot.maxX) }
+    }
+
+    /// Keeps sliding after a flick, slowing to a stop.
+    func coast(from velocity: CGFloat) {
+        guard canScroll, abs(velocity) > 60 else { return }
+        let duration: CGFloat = 0.5
+        var last: CGFloat = 0
+        run(.customAction(withDuration: duration) { [weak self] _, elapsed in
+            let time = min(elapsed / duration, 1)
+            let travelled = velocity * duration / 2 * (1 - (1 - time) * (1 - time))
+            self?.scroll(by: travelled - last)
+            last = travelled
+        }, withKey: "coast")
+    }
+
+    func stopCoasting() { removeAction(forKey: "coast") }
 
     func node(of piece: Int) -> SKNode? { nodes[piece] }
 

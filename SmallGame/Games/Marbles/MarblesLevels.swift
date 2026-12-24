@@ -76,18 +76,18 @@ nonisolated extension MarblesRules {
     static let squareFlatBoards = [squareFlatBoard(columns: 11, rows: 5), squareFlatBoard(columns: 11, rows: 6)]
     static let squarePyramidBoards = [squarePyramidBoard(base: 5, layers: 5)]
     static let triangleBoards = [triangleBoard(side: 9), triangleBoard(side: 10)]
-    /// Odd levels' flat board, even levels' stack, odd levels' late board.
-    static let squareTriangleBoards = [squareTriangleBoard(side: 8), squareTrianglePyramidBoard(side: 7),
-                                       squareTriangleBoard(side: 10)]
+    static let squareTriangleBoards = [squareTriangleBoard(side: 8), squareTriangleBoard(side: 10)]
+    static let squareTriangleStackBoards = [squareTrianglePyramidBoard(side: 7)]
 
     static func boards(_ line: Line, lattice: Lattice) -> [Board] {
-        switch (lattice, line) {
+        switch (lattice, line.on(lattice)) {
         case (.triangular, .flat): flatBoards
         case (.triangular, .pyramid): pyramidBoards
-        case (.triangular, .triangle): triangleBoards
+        case (.triangular, .triangle), (.triangular, .triangleStack): triangleBoards
         case (.square, .flat): squareFlatBoards
         case (.square, .pyramid): squarePyramidBoards
         case (.square, .triangle): squareTriangleBoards
+        case (.square, .triangleStack): squareTriangleStackBoards
         }
     }
 
@@ -97,12 +97,6 @@ nonisolated extension MarblesRules {
         let from: Int
         let board: Board
         let pieces: Int
-        /// Only even (true) or odd (false) levels; nil for every level.
-        var even: Bool?
-
-        func holds(_ level: Int) -> Bool {
-            from <= level && even.map { $0 == level.isMultiple(of: 2) } ?? true
-        }
     }
 
     static let flatStages = [Stage(from: 1, board: flatBoards[0], pieces: 10),
@@ -114,24 +108,25 @@ nonisolated extension MarblesRules {
     static let squarePyramidStages = [Stage(from: 1, board: squarePyramidBoards[0], pieces: 12)]
     static let triangleStages = [Stage(from: 1, board: triangleBoards[0], pieces: 9),
                                  Stage(from: 200, board: triangleBoards[1], pieces: 10)]
-    static let squareTriangleStages = [Stage(from: 1, board: squareTriangleBoards[0], pieces: 8, even: false),
-                                       Stage(from: 1, board: squareTriangleBoards[1], pieces: 11, even: true),
-                                       Stage(from: 200, board: squareTriangleBoards[2], pieces: 12, even: false)]
+    static let squareTriangleStages = [Stage(from: 1, board: squareTriangleBoards[0], pieces: 8),
+                                       Stage(from: 200, board: squareTriangleBoards[1], pieces: 12)]
+    static let squareTriangleStackStages = [Stage(from: 1, board: squareTriangleStackBoards[0], pieces: 11)]
 
     static func stages(_ line: Line, lattice: Lattice) -> [Stage] {
-        switch (lattice, line) {
+        switch (lattice, line.on(lattice)) {
         case (.triangular, .flat): flatStages
         case (.triangular, .pyramid): pyramidStages
-        case (.triangular, .triangle): triangleStages
+        case (.triangular, .triangle), (.triangular, .triangleStack): triangleStages
         case (.square, .flat): squareFlatStages
         case (.square, .pyramid): squarePyramidStages
         case (.square, .triangle): squareTriangleStages
+        case (.square, .triangleStack): squareTriangleStackStages
         }
     }
 
     static func stage(level: Int, line: Line, lattice: Lattice) -> Stage {
         let stages = stages(line, lattice: lattice)
-        return stages.last { $0.holds(level) } ?? stages[0]
+        return stages.last { $0.from <= level } ?? stages[0]
     }
 
     /// Pieces left to place at `level`: 2 to start, 3 from level 35; past
@@ -152,10 +147,12 @@ nonisolated extension MarblesRules {
     static func level(_ number: Int, line: Line, lattice: Lattice) -> Level {
         let number = max(1, number)
         let stage = stage(level: number, line: line, lattice: lattice)
+        let line = line.on(lattice)
         let salt: UInt64 = switch line {
         case .flat: 0x5DEE_CE66
         case .pyramid: 0xB5AD_4ECE
         case .triangle: 0x3C6E_F372
+        case .triangleStack: 0xA54F_F53A
         }
         var rng = SeededRandom(seed: UInt64(number) &* 0x9E37_79B9_7F4A_7C15
             ^ salt ^ (lattice == .square ? 0x5A_0000_0000 : 0))

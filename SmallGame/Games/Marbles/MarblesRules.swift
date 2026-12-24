@@ -18,11 +18,23 @@ nonisolated enum MarblesRules {
         var dimensions: Int { self == .flat ? 3 : 4 }
     }
 
-    /// A line of levels with its own price tag and progress. Triangle
-    /// boards lie flat at 60°; on the square grid odd levels lie flat and
-    /// even ones stack.
+    /// A line of levels with its own progress. The triangle tag holds two
+    /// on the square grid, flat and stacked; at 60° triangles only lie flat.
     enum Line: String, CaseIterable, Codable, Sendable {
-        case flat, pyramid, triangle
+        case flat, pyramid, triangle, triangleStack
+
+        static let tabs: [Line] = [.flat, .pyramid, .triangle]
+
+        var tab: Line { self == .triangleStack ? .triangle : self }
+
+        static func lines(_ lattice: Lattice) -> [Line] {
+            lattice == .square ? allCases : tabs
+        }
+
+        /// The line as played on `lattice`: a stacked triangle at 60° is the flat one.
+        func on(_ lattice: Lattice) -> Line {
+            Self.lines(lattice).contains(self) ? self : tab
+        }
     }
 
     struct Point: Hashable, Comparable, Sendable {

@@ -176,12 +176,15 @@ struct MarblesRulesTests {
 
     /// Players part-way through keep the levels they knew: levels 1-40 of
     /// every line stay the same puzzles (fingerprints pinned 2026-12-13,
-    /// when level 1 moved to the large boards; the triangle lines 2026-12-22).
+    /// when level 1 moved to the large boards; the triangle lines 2026-12-22,
+    /// the 90° ones again 2026-12-24 when flat and stacked became two lines
+    /// before either had shipped).
     @Test func theFirstFortyLevelsNeverChange() {
         let pinned: [(Rules.Lattice, Rules.Line, String)] = [
             (.triangular, .flat, "2c1ea41bc5b163c7"), (.triangular, .pyramid, "8048af333be6e766"),
             (.square, .flat, "8ac2c62b234e65dd"), (.square, .pyramid, "c26ac4bbcae5c05"),
-            (.triangular, .triangle, "17de7fcb539749ce"), (.square, .triangle, "8cb2a715a4271bd8")
+            (.triangular, .triangle, "17de7fcb539749ce"), (.square, .triangle, "3347517cd480831f"),
+            (.square, .triangleStack, "c2f3a9cfac44aabe")
         ]
         for (lattice, line, fingerprint) in pinned {
             var text = ""

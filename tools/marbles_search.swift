@@ -57,7 +57,8 @@ struct MarblesSearch {
             }
             for shape in Rules.squareShapes {
                 print(describeSquare(shape), "turns", Rules.orientations(of: shape, in: .flat, lattice: .square).count,
-                      "placements", (Rules.squareFlatBoards + Rules.squarePyramidBoards + Rules.squareTriangleBoards).map {
+                      "placements", (Rules.squareFlatBoards + Rules.squarePyramidBoards + Rules.squareTriangleBoards
+                                     + Rules.squareTriangleStackBoards).map {
                           "\($0.mode) \($0.count): \(Rules.placements(of: shape, on: $0).count)"
                       })
             }
@@ -214,7 +215,7 @@ struct MarblesSearch {
     }
 
     static func bench(_ lattice: Rules.Lattice, levels: [Int]) {
-        for track in Rules.Line.allCases {
+        for track in Rules.Line.lines(lattice) {
             var slowest: [Int: (ms: Double, level: Int)] = [:]
             var total = 0.0
             var used = [Int](repeating: 0, count: Rules.shapes(lattice).count)
@@ -264,7 +265,7 @@ struct MarblesSearch {
         }
         for lattice in Rules.Lattice.allCases {
             let sizes = Rules.shapes(lattice).map(\.count)
-            for track in Rules.Line.allCases {
+            for track in Rules.Line.lines(lattice) {
                 let stages = Rules.stages(track, lattice: lattice)
                 for stage in stages {
                     let board = stage.board

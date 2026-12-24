@@ -7,6 +7,8 @@ import Testing
 /// phone, the pyramid's middle marbles included, while every board stays
 /// tappable on the 375-pt iPhone SE; and a tray slot holds every turn of its
 /// piece without spilling into the next slot, however many pieces are loose.
+/// The tray is one sliding row so the board gets the rest of the screen
+/// (player, 2026-12-24: 「要拼的碎片可以再下方一點，多個時可以左右滑動」).
 struct MarblesLayoutTests {
     private typealias Rules = MarblesRules
     private static let phone = CGSize(width: 402, height: 874)
@@ -24,29 +26,40 @@ struct MarblesLayoutTests {
         }
     }
 
-    /// Triangles waste half their frame, so their marbles run smaller: the
-    /// sizes the player agreed to on the 402-pt phone, still over 17 pt on the SE.
-    @Test func triangleMarblesKeepTheAgreedSizes() {
-        let agreed: [(Rules.Board, CGFloat)] = [
-            (Rules.squareTriangleBoards[0], 35), (Rules.squareTriangleBoards[2], 28),
-            (Rules.triangleBoards[0], 35.3), (Rules.triangleBoards[1], 31.8)
+    /// The board takes what the one-row tray frees: on the 402-pt phone
+    /// over 480 pt of height, where the two-row tray left about 300.
+    @Test func theBoardGetsTheRoomTheTrayGaveUp() {
+        #expect(MarblesScene.boardRect(in: Self.phone).height >= 480)
+        #expect(MarblesScene.boardRect(in: Self.small).height >= 280)
+        let buttonsTop = MarblesScene.T.buttonY + 28
+        #expect(MarblesScene.trayRect(in: Self.small).minY >= buttonsTop)
+    }
+
+    /// Triangles waste half their frame, so their marbles run smaller than
+    /// the rectangles' and grow with the room: these sizes on the 402-pt
+    /// phone, still over 24 pt on the SE.
+    @Test func triangleMarblesKeepTheirSizes() {
+        let measured: [(Rules.Board, CGFloat)] = [
+            (Rules.squareTriangleBoards[0], 46.8), (Rules.squareTriangleBoards[1], 37.4),
+            (Rules.triangleBoards[0], 41.6), (Rules.triangleBoards[1], 37.4)
         ]
-        for (board, size) in agreed {
+        for (board, size) in measured {
             let shown = MarblesFlatBoard(room: MarblesScene.boardRect(in: Self.phone).size, board: board)
             #expect(abs(shown.diameter - size) < 0.2, "\(board.lattice) \(board.count): \(shown.diameter)")
             let tight = MarblesFlatBoard(room: MarblesScene.boardRect(in: Self.small).size, board: board)
-            #expect(tight.diameter >= 17, "\(board.lattice) \(board.count): \(tight.diameter)")
+            #expect(tight.diameter >= 24, "\(board.lattice) \(board.count): \(tight.diameter)")
         }
-        let stack = Rules.squareTriangleBoards[1]
-        for (size, least) in [(Self.phone, CGFloat(25)), (Self.small, 16)] {
-            let shown = MarblesPyramidNode(size: MarblesScene.boardRect(in: size).size, board: stack).board
+        let stack = Rules.squareTriangleStackBoards[0]
+        for (size, least) in [(Self.phone, CGFloat(30)), (Self.small, 18)] {
+            let room = MarblesScene.boardRect(in: size, stackTags: true).size
+            let shown = MarblesPyramidNode(size: room, board: stack).board
             let ball = shown.project(shown.center).scale * 0.84
             #expect(ball >= least, "stack \(size): \(ball)")
         }
     }
 
     private func stacks(_ lattice: Rules.Lattice) -> [Rules.Board] {
-        Rules.Line.allCases.flatMap { Rules.boards($0, lattice: lattice) }.filter { $0.mode == .pyramid }
+        Rules.Line.lines(lattice).flatMap { Rules.boards($0, lattice: lattice) }.filter { $0.mode == .pyramid }
     }
 
     @Test func pyramidMarblesAreCappedOnBigPhonesAndKeepTheirSizeOnSmallOnes() {
@@ -66,8 +79,7 @@ struct MarblesLayoutTests {
     }
 
     /// Ten loose pieces on a big phone still show marbles big enough to make
-    /// out; the tray grows only into room the board can spare, so the
-    /// pyramid keeps its marbles' size.
+    /// out, and the pyramid keeps its marbles' size.
     @Test func aFullTrayStaysReadableOnBigPhones() {
         let rect = MarblesScene.trayRect(in: Self.phone)
         let room = MarblesScene.boardRect(in: Self.phone).size
@@ -98,10 +110,24 @@ struct MarblesLayoutTests {
         }
     }
 
+    /// Every slot sits in the row; a row too long for the screen slides, and
+    /// sliding to any piece shows its whole slot.
     private func check(_ tray: MarblesTray, loose: [Int], in rect: CGRect) {
+        tray.sync(loose, hiding: nil, shapes: [:], selected: nil)
         let slots = loose.compactMap { tray.slots[$0] }
         #expect(slots.count == loose.count)
-        #expect(slots.allSatisfy { rect.insetBy(dx: -0.01, dy: -0.01).contains($0) }, "\(loose)")
+        #expect(slots.allSatisfy { $0.minY >= rect.minY - 0.01 && $0.maxY <= rect.maxY + 0.01 }, "\(loose)")
+        #expect(tray.canScroll == (tray.contentWidth > rect.width), "\(loose)")
+        if !tray.canScroll {
+            #expect(slots.allSatisfy { rect.insetBy(dx: -0.01, dy: -0.01).contains($0) }, "\(loose)")
+        }
+        for piece in loose {
+            tray.reveal(piece)
+            if let slot = tray.slots[piece] {
+                #expect(rect.insetBy(dx: -0.01, dy: -0.01).contains(slot), "\(loose) \(piece)")
+            }
+        }
+        tray.scroll(by: .greatestFiniteMagnitude)
         for (index, slot) in slots.enumerated() {
             for other in slots[(index + 1)...] {
                 let overlap = slot.intersection(other)

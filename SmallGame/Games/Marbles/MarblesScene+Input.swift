@@ -1,8 +1,9 @@
 import SpriteKit
 
-/// Touch: buttons and tags first, then the tray, then the board. On the flat
-/// tray pieces are dragged, tapped to turn and held to flip; in the pyramid
-/// a piece is chosen, then a spot, then one of the ways it fits there.
+/// Touch: buttons and tags first, then the tray, then the board. The tray
+/// slides sideways under a sideways finger. On the flat tray pieces are
+/// dragged up, tapped to turn and held to flip; in the pyramid a piece is
+/// chosen, then a spot, then one of the ways it fits there.
 extension MarblesScene {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard !isHeld, !isClearing else { return }
@@ -17,14 +18,16 @@ extension MarblesScene {
         grabTime = touch.timestamp
         didLongPress = false
         if pressButton(at: point) || pressBar(at: point) { return }
-        for (tag, next) in zip(lineTags, Rules.Line.allCases)
-        where tag.calculateAccumulatedFrame().insetBy(dx: -2, dy: -6).contains(point) {
-            press(tag)
-            switchLine(to: next)
-            return
-        }
-        if let piece = tray?.slot(at: point), session.tray.contains(piece) {
-            grab = .tray(piece)
+        if pressTag(at: point) { return }
+        if let tray, tray.rect.contains(point) {
+            tray.stopCoasting()
+            lastScroll = (point.x, touch.timestamp)
+            scrollSpeed = 0
+            if let piece = tray.slot(at: point), session.tray.contains(piece) {
+                grab = .tray(piece)
+            } else {
+                grab = .shelf
+            }
             return
         }
         if let flatBoard {
@@ -42,6 +45,19 @@ extension MarblesScene {
         where hypot(point.x - button.position.x, point.y - button.position.y) < T.buttonReach {
             press(button)
             action()
+            return true
+        }
+        return false
+    }
+
+    /// The line tags, then the flat/stacked pair when it's shown.
+    private func pressTag(at point: CGPoint) -> Bool {
+        let tags = Array(zip(lineTags, Rules.Line.tabs.map { $0 == .triangle ? triangleLine : $0 }))
+            + zip(stackTags, stackLines)
+        for (tag, next) in tags
+        where !tag.isHidden && tag.calculateAccumulatedFrame().insetBy(dx: -2, dy: -6).contains(point) {
+            press(tag)
+            switchLine(to: next)
             return true
         }
         return false
@@ -129,8 +145,15 @@ extension MarblesScene {
             pyramid.follow()
             return
         }
-        guard isFlat, let grab, let point = touches.first?.location(in: self) else { return }
+        guard let grab, let touch = touches.first else { return }
+        let point = touch.location(in: self)
+        if isScrolling || dragging == nil && slides(grab, to: point) {
+            scrollTray(to: point, at: touch.timestamp)
+            return
+        }
+        guard isFlat else { return }
         if dragging == nil {
+            if case .shelf = grab { return }
             guard !didLongPress, hypot(point.x - grabStart.x, point.y - grabStart.y) > T.dragStart else { return }
             startDrag(grab, at: grabStart)
         }
@@ -154,6 +177,8 @@ extension MarblesScene {
         guard let flatBoard else { return }
         let piece: Int, shape: Rules.Shape, held: Int
         switch grab {
+        case .shelf:
+            return
         case .tray(let slotPiece):
             guard let trayShape = shapes[slotPiece], let tray else { return }
             let spots = tray.spots(of: slotPiece, shape: trayShape)
@@ -189,6 +214,12 @@ extension MarblesScene {
         }
         defer { grab = nil }
         guard let grab else { return }
+        if isScrolling {
+            isScrolling = false
+            tray?.coast(from: scrollSpeed)
+            return
+        }
+        if case .shelf = grab { return }
         guard let dragging else {
             if !didLongPress { tap(grab) }
             return
@@ -209,9 +240,33 @@ extension MarblesScene {
             pyramid.board.touchesCancelled(touches)
             isOrbiting = false
         }
+        isScrolling = false
         grab = nil
         endDrag()
         refresh(animated: false)
+    }
+
+    /// A finger on the tray going more sideways than up, past the drag
+    /// threshold, slides the row instead of lifting a piece.
+    private func slides(_ grab: Grab, to point: CGPoint) -> Bool {
+        guard let tray, tray.canScroll, !didLongPress else { return false }
+        switch grab {
+        case .tray, .shelf: break
+        case .board: return false
+        }
+        let dx = point.x - grabStart.x, dy = point.y - grabStart.y
+        guard hypot(dx, dy) > T.dragStart, abs(dx) > abs(dy) else { return false }
+        isScrolling = true
+        return true
+    }
+
+    private func scrollTray(to point: CGPoint, at time: TimeInterval) {
+        guard let tray else { return }
+        let dx = point.x - lastScroll.x
+        tray.scroll(by: dx)
+        let elapsed = time - lastScroll.time
+        if elapsed > 0 { scrollSpeed = dx / CGFloat(elapsed) }
+        lastScroll = (point.x, time)
     }
 
     func endDrag() {
@@ -224,6 +279,8 @@ extension MarblesScene {
     /// placed piece turns where it lies. Pyramid: a tray piece is chosen.
     private func tap(_ grab: Grab) {
         switch grab {
+        case .shelf:
+            return
         case .tray(let piece):
             if isFlat, selected == piece {
                 shapes[piece] = shapes[piece].map(turned)
@@ -257,10 +314,15 @@ extension MarblesScene {
 
     /// Holding a piece still flips it over.
     func checkLongPress(at time: TimeInterval) {
-        guard isFlat, let grab, dragging == nil, !didLongPress, time - grabTime > T.longPress else { return }
+        guard isFlat, let grab, dragging == nil, !isScrolling, !didLongPress, time - grabTime > T.longPress else {
+            return
+        }
+        if case .shelf = grab { return }
         didLongPress = true
         Haptics.impact(.medium)
         switch grab {
+        case .shelf:
+            return
         case .tray(let piece):
             shapes[piece] = shapes[piece].map(flipped)
             selected = piece
