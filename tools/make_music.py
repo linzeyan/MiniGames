@@ -4,13 +4,16 @@ One soft track for the menu plus a tighter, faster one per game, so each
 screen has its own mood. Trash Truck Dash's track is our own arrangement of
 Beethoven's Für Elise (public domain), the tune Taiwan's garbage trucks play;
 the notes are written out here, nothing is sampled. SFX live in make_audio.py;
-this script owns bgm_*.wav only.
+this script owns bgm_*.m4a only. Tracks are rendered to WAV, then encoded
+to 48 kbps AAC with macOS afconvert (about a seventh of the WAV's size).
 
     python3 tools/make_music.py
 """
 import math
 import os
 import struct
+import subprocess
+import tempfile
 import wave
 
 # Relative to this script, so a git worktree writes into its own checkout.
@@ -19,13 +22,16 @@ os.makedirs(OUT, exist_ok=True)
 SR = 22050
 
 
-def write_wav(name, samples):
+def write_track(name, samples):
     clipped = [max(-1.0, min(1.0, s)) for s in samples]
-    with wave.open(OUT + name + ".wav", "wb") as f:
-        f.setnchannels(1)
-        f.setsampwidth(2)
-        f.setframerate(SR)
-        f.writeframes(b"".join(struct.pack("<h", int(s * 32767)) for s in clipped))
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = os.path.join(tmp, name + ".wav")
+        with wave.open(wav, "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(SR)
+            f.writeframes(b"".join(struct.pack("<h", int(s * 32767)) for s in clipped))
+        subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "48000", wav, OUT + name + ".m4a"], check=True)
     print("wrote", name, f"{len(samples) / SR:.2f}s")
 
 
@@ -1083,7 +1089,7 @@ for track_name, builder in [("bgm_menu", menu), ("bgm_tower", tower),
                             ("bgm_paddy", paddy),
                             ("bgm_alley", alley),
                             ("bgm_gallery", gallery)]:
-    write_wav(track_name, builder())
+    write_track(track_name, builder())
 
 
 # --- Marbles: an evening in the corner shop. A music box turning over a
@@ -1113,7 +1119,7 @@ def marbles():
     return buf
 
 
-write_wav("bgm_marbles", marbles())
+write_track("bgm_marbles", marbles())
 
 
 # --- Coaster Builder: a sunny amusement park. A calliope-like square lead over
@@ -1149,7 +1155,7 @@ def rails():
     return buf
 
 
-write_wav("bgm_rails", rails())
+write_track("bgm_rails", rails())
 
 
 # --- Magnet Ball: science class on a sunny afternoon. A curious marimba-like
@@ -1179,7 +1185,7 @@ def magnets():
     return buf
 
 
-write_wav("bgm_magnets", magnets())
+write_track("bgm_magnets", magnets())
 
 
 # --- Rooftop Run: a windy afternoon dash across the rooftops. A bright square
@@ -1229,7 +1235,7 @@ def rooftop():
     return buf
 
 
-write_wav("bgm_rooftop", rooftop())
+write_track("bgm_rooftop", rooftop())
 
 
 # --- Chain Reaction: a sunny science room. A dry xylophone tune over a plucked
@@ -1257,7 +1263,7 @@ def machine():
     return buf
 
 
-write_wav("bgm_machine", machine())
+write_track("bgm_machine", machine())
 
 
 # --- Pipe Fixer: a sunny afternoon on the rooftop with a job to finish. A
@@ -1290,4 +1296,4 @@ def pipes():
     return buf
 
 
-write_wav("bgm_pipes", pipes())
+write_track("bgm_pipes", pipes())

@@ -55,6 +55,7 @@ final class AudioManager {
 
 nonisolated final class AudioMixer: @unchecked Sendable {
     private static let stale: TimeInterval = 0.2
+    static let musicExtension = "m4a"
     private let queue = DispatchQueue(label: "com.zeyanlin.smallgame.audio", qos: .userInitiated)
     private var players: [String: AVAudioPlayer] = [:]
     private var musicPlayer: AVAudioPlayer?
@@ -82,14 +83,14 @@ nonisolated final class AudioMixer: @unchecked Sendable {
 
     func playMusic(_ name: String, volume: Float) {
         queue.async { [self] in
-            if let musicPlayer, musicPlayer.url?.lastPathComponent == "\(name).wav" {
+            if let musicPlayer, musicPlayer.url?.lastPathComponent == "\(name).\(Self.musicExtension)" {
                 musicPlayer.volume = volume
                 if !musicPlayer.isPlaying { musicPlayer.play() }
                 return
             }
-            guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
+            guard let url = Bundle.main.url(forResource: name, withExtension: Self.musicExtension),
                   let player = try? AVAudioPlayer(contentsOf: url) else {
-                print("AudioManager: missing music '\(name).wav'")
+                print("AudioManager: missing music '\(name).\(Self.musicExtension)'")
                 return
             }
             musicPlayer?.stop()

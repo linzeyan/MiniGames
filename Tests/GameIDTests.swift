@@ -1,3 +1,5 @@
+import AVFoundation
+import Foundation
 import Testing
 @testable import SmallGame
 
@@ -73,5 +75,17 @@ struct GameIDTests {
                 == GameID.allCases.sorted { $0.rawValue < $1.rawValue })
         #expect(sections.allSatisfy { !$0.games.isEmpty })
         #expect(sections.map(\.category) == [.action, .puzzle, .versus, .adventure])
+    }
+
+    /// A track the player can't find or open plays silence with no error a player
+    /// would see, so every game, the menu and the camp night must ship one.
+    @Test func everyMusicTrackIsBundled() {
+        let tracks = GameID.allCases.map(\.musicTrack) + ["bgm_menu", "bgm_camp_night"]
+        for track in tracks {
+            let url = Bundle.main.url(forResource: track, withExtension: AudioMixer.musicExtension)
+            #expect(url != nil, "\(track)")
+            let player = url.flatMap { try? AVAudioPlayer(contentsOf: $0) }
+            #expect((player?.duration ?? 0) > 1, "\(track)")
+        }
     }
 }
