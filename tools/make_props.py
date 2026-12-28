@@ -57,7 +57,7 @@ BUG_TOP = ("top-down view seen from directly above, dorsal view, the body lying 
 PROPS = {
     # Lawn bugs (defense and swarm): seen from above like the lawn they walk
     # on, with the outline weight of the rest of the lawn cast (BUG_TOP).
-    "bug_ant": (1, ("a cute chibi cartoon red ant, three round body parts in a row: head, thorax and a big "
+    "bug_ant": (18, ("a cute chibi cartoon red ant, three round body parts in a row: head, thorax and a big "
                     "round abdomen, exactly six thin jointed legs all attached to the middle body part, three on each "
                     "side, two elbowed antennae, "
                     f"{BUG_TOP}")),
@@ -104,9 +104,9 @@ PROPS = {
     "lab_rack": (3, ("a small wooden test tube rack holding three glass test tubes filled with bright "
                      f"red, blue and yellow potions, front view, {STYLE}")),
     # Pressed into a tube's mouth once it holds one color; drawn ~60 pt wide.
-    "lab_cork": (1, ("a single tapered cork stopper for a test tube, a short plump cone wider at the top than at "
-                     "the bottom, light tan cork with tiny darker brown speckles and a soft highlight on its rounded "
-                     f"top rim, side view, upright, {STYLE}")),
+    "lab_cork": (2, ("one short thick cork bottle stopper standing upright, a squat cylinder a little narrower at "
+                     "the bottom, a wide flat round top and a flat bottom, light tan cork with a few darker brown "
+                     f"specks, front view, {STYLE}")),
     "train_engine": (5, ("a small boxy diesel sugar cane railway locomotive, only its flat roof visible, a square "
                          "footprint exactly as wide as it is long filling the whole picture, a square red cab roof "
                          "with a round yellow headlamp at the top edge, a short dark grey engine hood with a little "
@@ -245,16 +245,17 @@ PROPS = {
                           "shoulders, a short white beard, a dark brown traditional robe with a high collar, "
                           "holding three lit red incense sticks with thin grey smoke, gentle smile, front "
                           f"view, {STYLE}")),
-    "island_icon": (1, ("two white dice with red pips, a small toy house with a red roof and a tiny red pennant "
-                        "flag on top, and a short stack of shiny gold coins, grouped together, nothing written "
-                        f"on them, front view, {STYLE}")),
+    "island_icon": (21, ("a white die with one red dot on its top face, two dark dots on its left face and three dark dots in "
+                        "a diagonal line on its right face, beside it a toy house with a red roof as tall as the die, "
+                        "and a short stack of shiny gold coins in front, nothing written on them, front view, "
+                        f"{STYLE}")),
 
     # Scout Camp: everything stands on a top-down grass map, drawn front on
     # like the lawn bugs. Anything leafy goes on magenta (see SCREEN).
     "camp_tree": (1, ("a round fluffy cartoon broadleaf tree, a short thick brown trunk and one big round "
                       f"bushy dark green canopy, no fruit, front view, {STYLE}")),
-    "camp_stump": (1, ("a short cut tree stump with pale rings on its flat top and brown bark, a small wood "
-                       f"chip beside it, front view, {STYLE}")),
+    "camp_stump": (1, ("a short cut tree stump with pale rings on its flat top and brown bark, front view, "
+                       f"{STYLE}")),
     "camp_fruit_tree": (2, ("a small round cartoon fruit tree, a short brown trunk and a round light green "
                             f"canopy dotted with many shiny bright red round fruits, front view, {STYLE}")),
     "camp_fruit_bare": (2, ("a small round cartoon fruit tree, a short brown trunk and a round light green "
@@ -545,8 +546,9 @@ PROPS.update({
                           f"cord, lying diagonally, one single staff, {STYLE}")),
     "puppets_cleaver": (1, ("a wide rectangular Chinese chopping cleaver knife with a shiny steel blade and a dark "
                             f"wooden handle bound with red cord, lying diagonally, one single cleaver, {STYLE}")),
-    "puppets_saber": (1, ("a curved single edged Chinese broadsword dao with a gold ring guard and a red silk tassel "
-                          f"on its pommel, lying diagonally, one single saber, {STYLE}")),
+    "puppets_saber": (3, ("a curved single edged Chinese broadsword dao with a gold ring guard, a red silk tassel "
+                          "tied with a short cord to the end of its handle, lying diagonally, one single saber in one "
+                          f"piece, {STYLE}")),
     "puppets_sword": (1, ("a precious straight double edged Chinese jian sword with an ornate gold hilt set with a "
                           "red gem, a long gold silk tassel, a gleaming silver blade with a soft glow, lying "
                           f"diagonally, one single sword, {STYLE}")),
@@ -650,7 +652,7 @@ PUPPET_TOKEN = ("a round game map token, a thick carved {} lacquered wooden disc
                 "{}, seen straight from the front, no writing, no letters, " + STYLE)
 PROPS.update({
     "puppets_node_fight": (1, PUPPET_TOKEN.format("deep red", "two crossed swords with red tassels")),
-    "puppets_node_event": (1, PUPPET_TOKEN.format("deep blue", "a folded paper fan and a small scroll")),
+    "puppets_node_event": (13, PUPPET_TOKEN.format("deep blue", "one open folding paper fan")),
     "puppets_node_temple": (1, PUPPET_TOKEN.format("dark teal", "a small bronze incense burner with three incense "
                                                    "sticks and a curl of smoke")),
     "puppets_node_shop": (1, PUPPET_TOKEN.format("warm gold brown", "a little cloth money pouch and a silver "
@@ -795,12 +797,14 @@ PROPS.update({
     "pet_icon_train": (1, f"a small pair of chunky red cartoon dumbbells crossed, {STYLE}"),
     "pet_icon_clean": (1, ("a small wooden scrub brush with stiff bristles and a heap of white soap foam and "
                            f"shiny bubbles, an object only, no face, no eyes, no character, {STYLE}")),
-    "pet_icon_lamp_on": (1, ("a small cute yellow desk lamp switched on, a warm glow from its shade, front view, "
-                             f"{STYLE}")),
-    "pet_icon_lamp_off": (1, ("a small cute dark blue desk lamp switched off beside a yellow crescent moon, front "
-                              f"view, {STYLE}")),
+    "pet_icon_lamp_on": (2, ("a small cute yellow desk lamp switched on, a round bright bulb under its shade and "
+                             f"three short thick yellow light rays, front view, {STYLE}")),
+    "pet_icon_lamp_off": (2, ("a small cute dark blue desk lamp switched off, a round grey bulb under its shade, "
+                              f"front view, one single object, {STYLE}")),
     "pet_mood_sleep": (1, f"a small yellow crescent moon wearing a striped nightcap, two tiny stars, {STYLE}"),
-    "pet_mood_sick": (1, f"a red and white medical thermometer with a red bulb, lying diagonally, {STYLE}"),
+    "pet_mood_sick": (14, ("one single thermometer, a thick rounded white tube with a big round red bulb at the bottom, a "
+                          "thick red line rising out of the bulb halfway up the tube, four short dark marks along one "
+                          f"side, slightly tilted, {STYLE}")),
     "pet_mood_sad": (1, f"a single big glossy light blue teardrop, {STYLE}"),
     "pet_mood_grumpy": (1, f"a small grey storm cloud with a little zigzag of lightning, {STYLE}"),
 })
@@ -856,8 +860,8 @@ QUEST_BOSSES = {
     "quest_boss_model": (1, "smiling wooden art class mannequin doll dancing on tiptoe with its arms raised"),
     "quest_boss_piano": (1, "little black upright piano playing itself, its white keys grinning like teeth, "
                             "music notes floating around it"),
-    "quest_boss_portrait": (1, "framed painting of a curly haired old music teacher in a gold frame, his eyes "
-                               "glancing sideways"),
+    "quest_boss_portrait": (12, "framed painting of a curly haired old music teacher in a gold frame, his eyes "
+                               "glancing sideways, a plain dark red canvas behind him filling the whole frame"),
     "quest_boss_shadow": (1, "dark navy blue shadow kid running fast, made of soft shadow, glowing white eyes"),
     "quest_boss_statue": (1, "small bronze statue of a kind middle aged cartoon school headmaster with round "
                              "glasses, a neat comb over and a suit with a bow tie, holding a long pointer stick, "
@@ -874,8 +878,10 @@ QUEST_GEARS = {
     "quest_gear_stapler": (1, "red stapler"),
     "quest_gear_marker": (1, "bundle of three markers, red, blue and yellow"),
     "quest_gear_pencilcase": (1, "shiny blue tin pencil case with a little cartoon rocket painted on its lid"),
-    "quest_gear_pad": (1, "translucent pink plastic school desk pad with rounded corners"),
-    "quest_gear_eraser": (1, "white rectangular eraser in a blue paper sleeve"),
+    "quest_gear_pad": (22, "thin flat rectangular pink plastic writing board with rounded corners, a yellow star and two small white "
+                          "clouds printed in its middle"),
+    "quest_gear_eraser": (13, "chunky white rectangular eraser with a wide blue paper band around its middle, both white ends "
+                             "showing"),
     "quest_gear_dictionary": (1, "thick red dictionary book with a gold spine"),
     "quest_gear_glue": (1, "small bottle of white school glue with an orange cap"),
     "quest_gear_sharpener": (1, "small silver metal pencil sharpener with curly wood shavings"),
@@ -891,21 +897,24 @@ PROPS["quest_icon"] = (1, ("a yellow flashlight shining a soft beam, a cute litt
 # Heroes stand ~96 pt tall and the bosses ~150 pt wide in the battle; 3x of it.
 CANVAS.update({name: 288 for name in QUEST_HEROES})
 CANVAS.update({name: 448 for name in QUEST_BOSSES})
+SCREEN["quest_gear_eraser"] = "magenta"
 
-# Each class leader's attack pose: the stand's prompt on its own seed with the
-# pose changed, so the model keeps the same kid.
+# Each class leader's attack pose: the stand's prompt with the pose changed, on
+# its own seed unless another one keeps the kid closer to the stand.
 QUEST_ACTS = {
     "quest_hero_sports": "winding up and hurling the big red rubber dodgeball forward with both arms, mouth open shouting",
     "quest_hero_discipline": "leaning forward blowing the silver whistle hard, one arm thrust out pointing, cheeks puffed",
-    "quest_hero_arts": "flicking the long white chalk stick forward like casting a spell, a burst of chalk dust",
+    "quest_hero_arts": ("one arm stretched out forward, the long white chalk stick gripped in that closed fist "
+                         "like a wand, a small burst of chalk dust at the far tip of the chalk"),
     "quest_hero_hygiene": "swinging the big straw broom forward in a wide sweep, a cloud of dust flying",
     "quest_hero_monitor": "raising the brown clipboard high and calling out with one arm stretched forward",
 }
+QUEST_ACT_SEEDS = {"quest_hero_arts": 4, "quest_hero_hygiene": 3}
 for _name, (_seed, (_kid, _legs)) in QUEST_HEROES.items():
-    PROPS[f"{_name}_act"] = (_seed, QUEST_KID.format(_kid + ", " + QUEST_ACTS[_name], _legs))
+    PROPS[f"{_name}_act"] = (QUEST_ACT_SEEDS.get(_name, _seed), QUEST_KID.format(_kid + ", " + QUEST_ACTS[_name], _legs))
     CANVAS[f"{_name}_act"] = 288
-PROPS["quest_fx_chalk"] = (1, ("a single short stick of white classroom chalk flying to the right with a puff of "
-                               f"chalk dust trailing behind, side view, {STYLE}"))
+PROPS["quest_fx_chalk"] = (1, ("one thick short stick of white classroom chalk lying level, three round puffs of pale "
+                               f"grey chalk dust in a row behind its left end, side view, {STYLE}"))
 PROPS["quest_fx_spark"] = (1, ("a small bright cartoon impact burst star, white center with yellow and orange "
                                f"spikes, {STYLE}"))
 CANVAS.update({"quest_fx_chalk": 128, "quest_fx_spark": 128})
@@ -929,10 +938,11 @@ PROPS.update({
                              "lit, front view, nothing written on it, " + STYLE)),
     "prism_pot": (2, ("a small round terracotta flower pot with a bushy green leafy plant, seen from slightly above, "
                       + STYLE)),
-    "prism_icon": (1, ("a clear glass triangular prism splitting a white beam of light into a red, green and blue "
-                       "rainbow fan, a small glowing red paper lantern beside it, " + STYLE)),
+    "prism_icon": (1, ("a big triangular prism of thick pale blue glass standing upright, one white beam of light "
+                       "entering its left side and a wide fan of three solid beams, red, green and blue, leaving its "
+                       "right side, " + STYLE)),
 })
-SCREEN.update({"prism_pot": "magenta", "prism_icon": "blue"})
+SCREEN.update({"prism_pot": "magenta", "prism_icon": "white"})
 
 
 # Paddy Patrol: four towers in three levels each, the goose that waddles out
@@ -1106,11 +1116,11 @@ def gallery_frame(raw, side):
 PROPS["fishing_icon"] = (1, ("a cartoon bamboo fishing rod bent in a deep curve, a plump grey pink tilapia fish with big "
                              "round eyes leaping out of a splash of bright blue water on the end of the line, drops "
                              f"flying, {STYLE}"))
-PROPS["shaft_icon"] = (2, ("a cheerful Taiwanese elementary school boy wearing a soft round yellow cloth school hat with "
+PROPS["shaft_icon"] = (14, ("a cheerful Taiwanese elementary school boy wearing a soft round yellow cloth school hat with "
                            "a short brim all around, white short sleeve school shirt with a collar, navy blue shorts, "
-                           "white socks, black sneakers, upside down and falling head first down a narrow stone cave "
-                           "shaft, arms flailing, wide surprised eyes and a round open mouth, a grey stone ledge with a "
-                           "row of big sharp silver spikes pointing up just below his head, chibi proportions with big "
+                           "white socks, black sneakers, in mid air dropping down, both arms flung up above his head, "
+                           "knees bent, wide surprised eyes and a round open mouth, a wide grey stone ledge topped with "
+                           "a row of big sharp silver spikes some way below his shoes, chibi proportions with big "
                            f"head, {STYLE}"))
 PROPS["coming_soon_icon"] = (1, ("a closed brown cardboard box sealed with a strip of yellow tape, a small wooden toy "
                                  "hammer leaning against its side, a red ribbon bow on top, a few nails "
@@ -1174,9 +1184,9 @@ SCREEN["rooftop_plants"] = "magenta"
 
 # Chain Reaction: the menu icon only; the parts are drawn in code. No green
 # glass or liquid on the green screen.
-PROPS["machine_icon"] = (1, ("a small clear glass laboratory beaker with bright pink liquid inside, a short wooden "
-                             "ramp leaning into it with a shiny silver steel ball rolling down the ramp, a red coil "
-                             f"spring and two white dominoes standing beside the beaker, {STYLE}"))
+PROPS["machine_icon"] = (14, ("a shiny silver steel ball rolling down a short wooden ramp on the left towards three white "
+                             "dominoes standing in a row on the right, a small clear glass laboratory beaker of bright "
+                             f"pink liquid behind them, every object whole, {STYLE}"))
 
 
 # Pipe Fixer: the rooftop tanks (one blue, one orange; the scene tells them
@@ -1215,7 +1225,9 @@ FISHES = {
     "fish_mullet": (1, "plump grey mullet with a silver belly and thin dark stripes along its side"),
     "fish_mackerel": (1, "mackerel with wavy dark blue stripes on a blue back and a shiny silver belly"),
     "fish_snapper": (1, "bright crimson red snapper with a pink belly and spiny red fins"),
-    "fish_flounder": (1, "flat oval sandy brown flounder with dark spots and both eyes on its upper side"),
+    "fish_flounder": (2, ("flounder, a flatfish with a wide flat body shaped like an oval leaf, one frilly fin running "
+                          "all along its top edge and another all along its bottom edge, sandy brown with big dark "
+                          "round spots, two eyes close together on the same side of its head")),
     "fish_bass": (1, "silver grey sea bass with a dark grey back and a spiny dorsal fin"),
     "fish_carp": (1, "golden orange koi carp with white patches, long whiskers and big scales"),
     "fish_angelfish": (1, "tall triangular angelfish with purple and yellow stripes and long flowing fins"),
@@ -1302,8 +1314,9 @@ PROPS.update({
     "camp_tent_3": (1, ("a large sturdy khaki canvas scout patrol tent on a low wooden platform, door flaps tied "
                         "open, a tall wooden pole beside it with a red flag, a small lantern hanging at the door, front "
                         "view, " + STYLE)),
-    "camp_fire_2": (1, ("a campfire in a ring of grey stones, crossed brown logs and bright orange flames, a black "
-                        "cooking pot hanging from a wooden tripod above it, front view, " + STYLE)),
+    "camp_fire_2": (3, ("a campfire in a ring of grey stones, three long wooden poles standing around it with their "
+                        "tops tied together in a tripod, a black cooking pot hanging on a chain from the top of the "
+                        "poles above bright orange flames, front view, " + STYLE)),
     "camp_fire_3": (1, ("a big cozy bonfire in a wide ring of grey stones, tall orange and yellow flames, a black "
                         "cooking pot on a wooden tripod, two short log seats beside it, front view, " + STYLE)),
     "camp_workbench_2": (1, ("a sturdy wooden carpentry workbench with a vise on one end, a hand saw, a hammer and "
@@ -1315,14 +1328,14 @@ PROPS.update({
 CANVAS["camp_clearing"] = 768
 SCREEN.update({name: "magenta" for name in ("train_car", "item_cane", "camp_tree_pine", "camp_tree_bamboo",
                                             "camp_clearing")})
-PADDY_SLING = ("pulling a big Y-shaped wooden slingshot, the forked wooden handle held out in one fist and a wide red "
-               "rubber band stretched back to his cheek, a grey pebble in the band's brown leather pouch")
+PADDY_SLING = ("proudly holding up in one fist a big wooden slingshot shaped like the letter Y, a straight tight red "
+               "rubber band joining its two tips like a crossbar, his other hand on his hip")
 PADDY_GEESE = "big white farm geese with orange beaks and orange feet"
 PROPS.update({name: (seed, PADDY_TOWER.format(text)) for name, (seed, text) in {
-    "paddy_slingshot_1": (1, f"{PADDY_FARMER} sitting on a small wooden stool, {PADDY_SLING}"),
-    "paddy_slingshot_2": (1, f"{PADDY_FARMER} standing on a low square bamboo platform, {PADDY_SLING}, a small "
+    "paddy_slingshot_1": (24, f"{PADDY_FARMER} sitting on a small wooden stool, {PADDY_SLING}"),
+    "paddy_slingshot_2": (23, f"{PADDY_FARMER} standing on a low square bamboo platform, {PADDY_SLING}, a small "
                              "basket of grey pebbles at his feet"),
-    "paddy_slingshot_3": (3, f"{PADDY_FARMER} standing on top of a tall bamboo lookout tower with a straw roof, "
+    "paddy_slingshot_3": (21, f"{PADDY_FARMER} standing on top of a tall bamboo lookout tower with a straw roof, "
                              f"{PADDY_SLING}, a basket of grey pebbles beside him"),
     "paddy_goose_1": (1, "low round bamboo fence goose pen on a patch of straw, one big white farm goose with an "
                          "orange beak standing inside"),
@@ -1616,8 +1629,8 @@ ISLAND_MAP_LANDS = {
         "eluanbi": (1, "the Eluanbi lighthouse, a tall round white lighthouse on a green tropical cape above blue "
                        "sea"),
         "hengchun": (1, "the Hengchun old town gate, a stone city gate with a red tiled Chinese gate tower on top"),
-        "kenting": (1, "Kenting, a white sand beach with coconut palms and a big sail shaped rock standing in "
-                       "turquoise sea"),
+        "kenting": (4, "Kenting, a white sand beach with two coconut palms and, in the turquoise sea, one wide "
+                    "jagged grey rock shaped like a triangle with a sharp pointed top, cracked and flat sided"),
     },
     "eastern Taiwan": {
         "fuli": (1, "the Sixty Stone Mountain, a hillside covered in bright orange daylily flowers with a little "
@@ -1667,8 +1680,9 @@ ISLAND_MAP_LANDS = {
         "jinsha": (1, "the Shanhou folk village, rows of old Minnan houses with red tile swallowtail roofs"),
         "jincheng": (1, "Juguang Tower in Kinmen, a three story Chinese palace style tower with green roofs on a "
                         "stone base by a pond"),
-        "guishan": (2, "Turtle Island off Yilan, a steep green volcanic island rising from blue sea, a tall rocky "
-                       "peak at one end like a turtle's raised head and a long low hump behind it like its shell"),
+        "guishan": (24, "a green mountain island in the open blue sea, one big wide rounded forest hill and, joined to it "
+                       "by a low neck of land, one much smaller round forest hill at the left end, grey rocky cliffs "
+                       "and white surf along the shore, blue water all around"),
         "liuqiu": (2, "the Liuqiu vase rock, a tall brown coral rock with a narrow bottom and a wide top like a "
                       "flower vase, a tuft of green bushes on its top, standing in turquoise water"),
         "orchid": (4, "a Tao tatala canoe from Orchid Island, side view of a long narrow wooden rowing boat lying on a "
@@ -1685,7 +1699,8 @@ ISLAND_MAP_LANDS = {
                       "beside a small temple"),
         "hujing": (1, "the Hujing sunken city, a small fishing boat over clear water above old sunken stone walls, a "
                       "small cliff island behind"),
-        "wangan": (1, "Wang-an green sea turtles, a big green sea turtle crawling on a sandy beach toward the sea"),
+        "wangan": (1, "Wang-an green sea turtles, a big green sea turtle crawling on a flat sandy beach with one low "
+                    "flat strip of blue water along its edge"),
         "qimei": (1, "the Qimei twin hearts stone weir, two heart shaped stone fish traps in shallow turquoise sea"),
         "magong": (1, "Penghu cactus ice, a cup of bright purple pink cactus fruit ice cream beside a prickly pear "
                       "cactus with red fruit"),
@@ -1696,12 +1711,13 @@ PROPS.update({f"island_land_{slug}": (seed, ISLAND_LOT.format(text, region))
 ISLAND_CORNER = ("{}, a cute small game board corner illustration, three-quarter view from above, soft light from the "
                  "upper left, no lettering, " + STYLE)
 PROPS.update({
-    "island_corner_start": (1, ISLAND_CORNER.format(
-        "a red and white arch gate decorated with colorful balloons over a short road")),
+    "island_corner_start": (2, ISLAND_CORNER.format(
+        "a plain red arch gate with yellow, blue and green balloons on top over a short road")),
     "island_corner_rest": (1, ISLAND_CORNER.format(
         "a cozy roadside rest stop pavilion with a red roof and a cup of steaming tea on a stone table")),
-    "island_corner_typhoon": (1, ISLAND_CORNER.format(
-        "a swirling grey typhoon cloud spiral with heavy rain and wind over a small house with a red roof")),
+    "island_corner_typhoon": (22, ISLAND_CORNER.format(
+        "a palm tree bent far over sideways by a storm, all its leaves blown to the right, a dark grey storm cloud "
+        "above it, slanting blue raindrops and one curly light blue swirl of wind")),
     "island_corner_rail": (1, ISLAND_CORNER.format(
         "a white Taiwanese high speed train with an orange and black stripe, front three-quarter view")),
     "island_chance": (1, ISLAND_CORNER.format(
@@ -1828,6 +1844,39 @@ def fit_round(sprite, side):
 DEF_FILL_HOLES = {"def_hedge"}
 
 
+STRAY_LINES = {"paddy_slingshot_3": ((355, 158), (397, 197))}
+
+
+def erase_line(raw, start, end):
+    """Paint a thin line the model added over the background back to background."""
+    import numpy as np
+    pixels = np.asarray(raw.convert("RGB")).copy()
+    along = np.subtract(end, start) / np.hypot(*np.subtract(end, start))
+    y, x = np.mgrid[:raw.height, :raw.width]
+    dx, dy = x - start[0], y - start[1]
+    run, off = dx * along[0] + dy * along[1], np.abs(dx * along[1] - dy * along[0])
+    line = (run >= -2) & (run <= np.hypot(*np.subtract(end, start)) + 2) & (off < 5) & (pixels[..., 0] > 90)
+    pixels[line] = np.median(pixels[0], axis=0)
+    return Image.fromarray(pixels)
+
+
+def sudoku_grid(sprite):
+    """The model can't count: it prints 5 x 6 squares. Rule the paper 9 x 9 instead."""
+    from PIL import ImageDraw
+    zoom, left, top, cell = 8, 37, 45, 13
+    sheet = sprite.resize((sprite.width * zoom, sprite.height * zoom), Image.LANCZOS)
+    pen = ImageDraw.Draw(sheet)
+    pen.rectangle([(left - 4) * zoom, (top - 10) * zoom, (left + 9 * cell + 4) * zoom, (top + 9 * cell + 9) * zoom],
+                  fill=(255, 255, 255, 255))
+    for line in sorted(range(10), key=lambda n: n % 3 == 0):
+        width = 2.4 if line % 3 == 0 else 1
+        color = (45, 52, 84, 255) if line % 3 == 0 else (150, 160, 185, 255)
+        for box in ((line * cell - width / 2, -1.2, line * cell + width / 2, 9 * cell + 1.2),
+                    (-1.2, line * cell - width / 2, 9 * cell + 1.2, line * cell + width / 2)):
+            pen.rectangle([round((v + (left, top)[i % 2]) * zoom) for i, v in enumerate(box)], fill=color)
+    return sheet.resize(sprite.size, Image.LANCZOS)
+
+
 def def_fill_holes(sprite):
     from PIL import ImageFilter
     alpha = sprite.getchannel("A")
@@ -1857,7 +1906,7 @@ if __name__ == "__main__":
             raw = os.path.join(tmp, f"{name}.png")
             if name in EDITS:
                 draw_edit(name, raw)
-                sprite = fit_floor(key(Image.open(raw), screen), CANVAS.get(name, SIZE))
+                sprite = fit_floor(key(Image.open(raw)), CANVAS.get(name, SIZE))
                 if name in EDIT_MIRROR:
                     sprite = sprite.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
                 sprite.save(os.path.join(OUT, f"{name}.png"))
@@ -1876,14 +1925,19 @@ if __name__ == "__main__":
                 gilt.save(out)
                 gallery_walnut(gilt).save(os.path.join(OUT, "gallery_frame_walnut.png"))
                 continue
+            image = Image.open(raw)
+            if name in STRAY_LINES:
+                image = erase_line(image, *STRAY_LINES[name])
             if name in FIT_WIDE:
-                sprite = fit_wide(key(Image.open(raw), screen), FIT_WIDE[name])
+                sprite = fit_wide(key(image), FIT_WIDE[name])
             else:
                 fitter = fit_round if name in ROUND else fit
-                sprite = fitter(key(Image.open(raw), screen), CANVAS.get(name, SIZE))
+                sprite = fitter(key(image), CANVAS.get(name, SIZE))
             if name in DEF_FILL_HOLES:
                 sprite = def_fill_holes(sprite)
             if name in DROP_HAZE:
                 sprite = drop_haze(sprite)
+            if name == "sudoku_paper":
+                sprite = sudoku_grid(sprite)
             sprite.save(out)
             print(f"  {name}.png")

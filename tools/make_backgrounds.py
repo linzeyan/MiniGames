@@ -422,6 +422,35 @@ def tile_vertically(image):
     return Image.fromarray(np.concatenate([top, pixels[BLEND:cut]]).round().astype(np.uint8))
 
 
+SEAM = 96
+
+
+def cut_vertically(image):
+    """Make a texture of separate pieces (bricks, slabs, tiles) repeat downwards. A
+    cross-fade shows every piece twice there, so the picture is cut to the length at which
+    its rows line up again, along the path where the two ends differ least."""
+    pixels = np.asarray(image).astype(np.float32)
+    top = pixels[:SEAM]
+    best = None
+    for length in range(pixels.shape[0] // 2, pixels.shape[0] - SEAM + 1):
+        gap = np.abs(top - pixels[length:length + SEAM]).sum(-1)
+        cost, steps = gap[:, 0], []
+        for x in range(1, gap.shape[1]):
+            around = np.stack([np.roll(cost, 1), cost, np.roll(cost, -1)])
+            around[0, 0] = around[2, -1] = np.inf
+            steps.append(around.argmin(0))
+            cost = around.min(0) + gap[:, x]
+        if best is None or cost.min() < best[0]:
+            best = (cost.min(), length, int(cost.argmin()), steps)
+    _, length, row, steps = best
+    path = [row]
+    for step in reversed(steps):
+        path.append(path[-1] + int(step[path[-1]]) - 1)
+    keep = np.clip((np.arange(SEAM)[:, None] - np.array(path[::-1])) / 3 + 0.5, 0, 1)[..., None]
+    band = top * keep + pixels[length:length + SEAM] * (1 - keep)
+    return Image.fromarray(np.concatenate([band, pixels[SEAM:length]]).round().astype(np.uint8))
+
+
 def generate(name, width, height, seed, prompt):
     with tempfile.TemporaryDirectory() as tmp:
         png = os.path.join(tmp, f"{name}.png")
@@ -434,7 +463,8 @@ def generate(name, width, height, seed, prompt):
             image = tile_vertically(image)
         if name in TILES_2D:
             flip = Image.Transpose.TRANSPOSE
-            image = tile_vertically(tile_vertically(image).transpose(flip)).transpose(flip)
+            tile = cut_vertically if name in PIECES else tile_vertically
+            image = tile(tile(image).transpose(flip)).transpose(flip)
         image.save(os.path.join(OUT, f"{name}.jpg"), quality=85)
 
 
@@ -539,6 +569,7 @@ BACKDROPS.update({
                                      f"grey, dark thin seams, a few small cracks, {ALLEY_TEXTURE}")),
 })
 TILES_2D.update({"bg_alley_roof", "bg_alley_brick", "bg_alley_floor"})
+PIECES = {"bg_alley_roof", "bg_alley_brick", "bg_alley_floor"}
 
 # Masterpiece Jigsaw: one museum wall behind both the scrolling wall of
 # paintings and the puzzle frame. The scene hangs the paintings in code, so

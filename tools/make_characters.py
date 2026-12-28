@@ -31,6 +31,7 @@ import tempfile
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 # Relative to this script, so a git worktree writes into its own checkout.
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../SmallGame/Resources/Sprites/")
@@ -69,8 +70,9 @@ POSES = {
     "player_jump": ("player", (2, ("Make this same boy jump in the air: both arms raised up high, "
                                    "knees bent with feet tucked up, excited open-mouth smile. "
                                    f"{KEEP}")), 1.0),
-    "player_duck": ("player", (2, ("Make this same boy crouch down low, charging up to jump: knees "
-                                   "deeply bent, body lowered, arms pulled back, determined face. "
+    "player_duck": ("player", (3, ("Make this same boy squat all the way down like a frog about to leap: "
+                                   "both sneakers flat on the floor side by side, knees bent wide apart, "
+                                   "arms pulled back, determined face. "
                                    f"{KEEP}")), 0.8),
     # Down We Go's spikes and ceiling, Up We Go's fall off the bottom.
     "player_hurt": ("player", (1, ("Make this same boy get hurt: flinching backward off balance, eyes squeezed "
@@ -216,8 +218,9 @@ WALKS = {
     # the passing pose (seed 1) or for the near leg behind (seed 2), the
     # profile came out the same stride line for line, flat shading drawing
     # both legs alike. The scene alternates this stride with the side stand.
-    "camp_scout_back": ("camp_scout", None, 1, SCOUT_BACK.format(
-        "standing still with his arms at his sides and both feet together"), 1.0),
+    "camp_scout_back": ("camp_scout", None, 14, SCOUT_BACK.format(
+        "standing still with his arms at his sides and both feet together, the backpack has one flap closed by a "
+        "single yellow buckle, the neckerchief's point tucked under the backpack"), 1.0),
     "camp_scout_back_b": ("camp_scout", None, 2, SCOUT_BACK.format(
         "walking away from the viewer, the sole of his right boot lifted behind him, his left foot down"), 1.0),
     # Seed 1 gave arts navy hair and outline, and hygiene a hand brush for
@@ -247,31 +250,63 @@ def draw_stand(character, output):
     mlxgen("z-image-turbo-8bit", output, prompt, seed, 8, ["--width", "768", "--height", "1024"])
 
 
-# Key colors: the RGB channels a screen is made of, and the ones it lacks.
-# Sprites with green in them are painted on magenta or blue instead.
-SCREENS = {"green": ([1], [0, 2]), "magenta": ([0, 2], [1]), "blue": ([2], [0, 1])}
+EDGE = 3        # px either side of the cut-out line that may be partly transparent
+SAME = 34       # RGB distance still counted as the painted background
+HOLE = 60       # px of pure background enclosed by the subject before it is a hole
 
 
-def key_green(img):
-    return key(img, "green")
-
-
-def key(img, screen):
-    """Flat `screen` background -> alpha. Screen strength (its channels above
-    all the others) is measured against the background's own, so the soft
-    drop shadow the model paints anyway keys out with it; edge pixels get
-    partial alpha and have the screen's spill pulled out so outlines don't
-    glow."""
-    made_of, lacks = SCREENS[screen]
+def key(img):
+    """Flat background -> alpha, whatever color the model really painted (asked for magenta it
+    paints dull pink). The background is what the picture's border reaches, its soft shadow
+    included, plus enclosed patches of the same color; everything else stays opaque and keeps
+    its own colors. Only the EDGE px next to it are blended, against the subject color beside
+    them, so outlines don't glow. Smoke and steam over the background become white, as clear as
+    they are thin."""
     rgb = np.asarray(img.convert("RGB")).astype(np.float32)
-    strength = rgb[..., made_of].min(axis=-1) - rgb[..., lacks].max(axis=-1)
-    border = np.concatenate([strength[0], strength[-1], strength[:, 0], strength[:, -1]])
-    bg = np.median(border)
-    lo, hi = bg * 0.25, bg * 0.6
-    alpha = np.clip((hi - strength) / (hi - lo), 0, 1)
-    rgb[..., made_of] -= np.maximum(strength, 0)[..., None]
-    rgba = np.dstack([rgb, alpha * 255]).round().astype(np.uint8)
-    return Image.fromarray(rgba, "RGBA")
+    back = np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), axis=0)
+    shade = np.clip(rgb @ back / (back @ back), 0.45, 1.05)
+    off = np.linalg.norm(rgb - shade[..., None] * back, axis=-1)
+    grey = rgb.mean(axis=-1)
+    steep = ndimage.maximum_filter(grey, 3) - ndimage.minimum_filter(grey, 3)
+    pure = np.linalg.norm(rgb - back, axis=-1) < SAME
+    paint, tint = back - back.mean(), rgb - grey[..., None]
+    share = tint @ paint / (paint @ paint)
+    hue_off = np.linalg.norm(tint - share[..., None] * paint, axis=-1)
+    same_hue = hue_off < SAME * 0.4
+    shadow = (off < SAME * 0.6) | (same_hue & (share > 0.8) & (shade > 0.6) & (grey < back.mean()))
+    haze = 1 - share
+    smoke = same_hue & (haze > 0.2) & (haze < 0.9) & (
+        np.abs(grey - back.mean() - haze * (255 - back.mean())) < SAME * 0.4)
+    puffs, _ = ndimage.label(ndimage.binary_opening(smoke, iterations=EDGE))
+    smoke &= ndimage.binary_dilation((np.bincount(puffs.ravel()) >= HOLE * 4)[puffs] & (puffs > 0), iterations=EDGE)
+    beside = ndimage.binary_dilation(off >= SAME, iterations=EDGE)
+    clear = pure | (shadow & ((steep < 14) | ~beside)) | smoke
+    patches, _ = ndimage.label(clear)
+    rim = np.unique(np.concatenate([patches[0], patches[-1], patches[:, 0], patches[:, -1]]))
+    outside = np.isin(patches, rim[rim > 0])
+    holes, count = ndimage.label(pure & ~outside)
+    if count:
+        size = np.bincount(holes.ravel())
+        big = np.flatnonzero(size >= HOLE)
+        outside |= np.isin(holes, big[big > 0])
+    leftover = (hue_off < SAME * 0.8) & (share > 0.7) & (shade > 0.6) & (grey < back.mean()) & (steep < 14)
+    outside = ndimage.binary_dilation(outside, iterations=EDGE * 5, mask=leftover | outside)
+    left, count = ndimage.label(~outside)
+    size = np.bincount(left.ravel(), minlength=count + 1)
+    faint = ndimage.mean(off, left, np.arange(count + 1)) < SAME
+    outside |= ((size < 400) & faint)[left] & (left > 0)
+    solid = ndimage.distance_transform_edt(~outside) > EDGE
+    reach = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+    subject = rgb[tuple(reach)]
+    span = subject - back
+    mix = ((rgb - back) * span).sum(axis=-1) / np.maximum((span ** 2).sum(axis=-1), 1)
+    alpha = np.where(outside, 0, np.where(solid, 1, np.clip(mix, 0, 1)))
+    band = ~outside & ~solid
+    rgb[band] = subject[band]
+    smoke &= outside
+    rgb[smoke] = 255
+    alpha[smoke] = haze[smoke]
+    return Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype(np.uint8), "RGBA")
 
 
 def solid(sprite):
@@ -345,7 +380,7 @@ def make_walks(names):
             make_props.draw(*make_props.PROPS[name], raw)
         # The stand's raw is redrawn, not stored: if the model drifted, the
         # frames would no longer match the shipped stand.
-        redrawn = make_props.fit(key_green(Image.open(raw)), make_props.CANVAS.get(name, make_props.SIZE))
+        redrawn = make_props.fit(key(Image.open(raw)), make_props.CANVAS.get(name, make_props.SIZE))
         shipped = Image.open(os.path.join(OUT, f"{name}.png")).convert("RGBA")
         drift = np.abs(np.asarray(redrawn, np.int16) - np.asarray(shipped, np.int16)).max()
         print(f"  {name} stand redrawn, max channel drift from the shipped sprite: {drift}")
@@ -357,7 +392,7 @@ def make_walks(names):
         raw = Image.open(walk_raw(MIRRORS.get(name, name), sprite_raw))
         if name in MIRRORS:
             raw = raw.transpose(Image.FLIP_LEFT_RIGHT)
-        sprite = place(key_green(raw), body * height, canvas, floor, head)
+        sprite = place(key(raw), body * height, canvas, floor, head)
         sprite.save(os.path.join(OUT, f"{name}.png"))
         print(f"  {name}.png")
 
@@ -438,6 +473,6 @@ if __name__ == "__main__":
                     mlxgen("qwen-image-edit-2511-8bit", raw, prompt, seed, 20,
                            ["--image", stands[character]])
             head = stance(os.path.join(OUT, f"{HEAD_LIKE[name]}.png"))[3] if name in HEAD_LIKE else None
-            place(key_green(Image.open(raw)), height, WIDE.get(name, CANVAS), head=head).save(
+            place(key(Image.open(raw)), height, WIDE.get(name, CANVAS), head=head).save(
                 os.path.join(OUT, f"{name}.png"))
             print(f"  {name}.png")

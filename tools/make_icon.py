@@ -25,7 +25,7 @@ import subprocess
 
 from PIL import Image
 
-from make_characters import MODELS, RAWS, key_green
+from make_characters import MODELS, RAWS, key
 
 # Relative to this script, so a git worktree writes into its own checkout.
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../SmallGame/Resources/AppIcon.icon/")
@@ -103,7 +103,7 @@ def raw(name):
 
 
 def layer(sprite, height, x, y, angle):
-    sprite = key_green(sprite)
+    sprite = key(sprite)
     sprite = sprite.crop(sprite.getchannel("A").point(lambda a: 255 if a > 25 else 0).getbbox())
     width = round(sprite.width * height / sprite.height)
     sprite = sprite.convert("RGBa").resize((width, height), Image.LANCZOS)

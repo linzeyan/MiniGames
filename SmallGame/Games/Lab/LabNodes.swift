@@ -19,9 +19,9 @@ final class LabTubeNode: SKNode {
     /// How far a pouring tube tips: well past level, so a full run empties,
     /// short of upside down.
     private static let pourTilt: CGFloat = 1.15
-    /// The sprite is a whole tapered cork; only its wide top shows, the
+    /// The sprite is a whole cork; only its wide head shows, the
     /// rest would be inside the glass.
-    private static let corkTexture = SKTexture(rect: CGRect(x: 0.156, y: 0.552, width: 0.683, height: 0.448),
+    private static let corkTexture = SKTexture(rect: CGRect(x: 0.135, y: 0.56, width: 0.73, height: 0.44),
                                                in: SKTexture(imageNamed: "lab_cork"))
 
     let scale: CGFloat
@@ -33,7 +33,7 @@ final class LabTubeNode: SKNode {
     init(scale: CGFloat) {
         self.scale = scale
         let corkWidth = Self.width * 1.02
-        cork = SKSpriteNode(texture: Self.corkTexture, size: CGSize(width: corkWidth, height: corkWidth * 0.66))
+        cork = SKSpriteNode(texture: Self.corkTexture, size: CGSize(width: corkWidth, height: corkWidth * 0.6))
         super.init()
         setScale(scale)
         addChild(LabStyle.glass(front: false, scale: scale))

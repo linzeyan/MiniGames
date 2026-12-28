@@ -66,7 +66,7 @@ def ledge_make(name, seed=None, out_dir=OUT):
         raw = os.path.join(tmp, f"{name}.png")
         ledge_draw(seed, prompt.replace("pure green background", f"pure {screen} background"), raw)
         path = os.path.join(out_dir, f"{name}.png")
-        ledge_fit(key(Image.open(raw), screen), width).save(path)
+        ledge_fit(key(Image.open(raw)), width).save(path)
     return path
 
 
