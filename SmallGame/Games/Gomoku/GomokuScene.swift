@@ -11,9 +11,10 @@ final class GomokuScene: MiniGameScene {
     private typealias Stone = GomokuRules.Stone
 
     private enum T {
-        /// Point spacing is `floor((width − 2 × sideMargin) / 14)`: 25 pt on
-        /// a 393 pt phone — less than a fingertip, hence preview-and-lift.
-        static let sideMargin: CGFloat = 16
+        /// Point spacing is `floor((width − 2 × sideMargin) / (14 + 2 ×
+        /// frameMargin))`, so the board and its rim fit: 24 pt on a 393 or
+        /// 402 pt phone — less than a fingertip, hence preview-and-lift.
+        static let sideMargin: CGFloat = 14
         /// Board center, as a fraction of the height.
         static let boardCenter: CGFloat = 0.5
         /// The computer takes at least this long over a move; grandpa's
@@ -102,10 +103,14 @@ final class GomokuScene: MiniGameScene {
     }
 
     private func makeBoard() -> GomokuBoard {
-        let spacing = floor((size.width - 2 * T.sideMargin) / CGFloat(Rules.size - 1))
+        let spacing = Self.spacing(width: size.width)
         let side = spacing * CGFloat(Rules.size - 1)
         return GomokuBoard(origin: CGPoint(x: (size.width - side) / 2, y: size.height * T.boardCenter - side / 2),
                            spacing: spacing)
+    }
+
+    static func spacing(width: CGFloat) -> CGFloat {
+        floor((width - 2 * T.sideMargin) / (CGFloat(Rules.size - 1) + 2 * GomokuBoard.frameMargin))
     }
 
     /// GameHostView's restart (never reached: there's no game-over card)
@@ -130,7 +135,7 @@ final class GomokuScene: MiniGameScene {
         table.grid.isHidden = true
         hud.isHidden = true
         let cards = Rules.Opponent.allCases.map { opponent in
-            OpponentPicker.Card(icon: GomokuStyle.cardIcon(opponent == .friend ? [.black, .white] : [.white]),
+            OpponentPicker.Card(icon: GomokuStyle.cardFace(opponent),
                                 name: GomokuStyle.name(of: opponent), level: GomokuStyle.level(of: opponent))
         }
         let toggle = OpponentPicker.Toggle(title: String(localized: "gomoku.renju"),
@@ -297,10 +302,11 @@ final class GomokuScene: MiniGameScene {
         let turn: Stone? = phase == .playing ? board.turn : nil
         if opponent.level == nil {
             hud.show(left: (.black, String(localized: "gomoku.black")),
-                     right: (.white, String(localized: "gomoku.white")), turn: turn)
+                     right: (.white, String(localized: "gomoku.white")), face: nil, turn: turn)
         } else {
             hud.show(left: (player, String(localized: "gomoku.you")),
-                     right: (player.other, GomokuStyle.name(of: opponent)), turn: turn)
+                     right: (player.other, GomokuStyle.name(of: opponent)), face: GomokuStyle.face(of: opponent),
+                     turn: turn)
         }
     }
 

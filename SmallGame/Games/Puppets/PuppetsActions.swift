@@ -41,6 +41,7 @@ extension PuppetsScene {
         switch taken {
         case let .fought(damage, _, blocked):
             AudioManager.shared.play("sfx_hit")
+            stageFight(card, damage: damage)
             if damage > 0 {
                 Haptics.impact(.medium)
                 floatText("−\(damage)", at: point, color: PuppetsStyle.blood)
@@ -52,13 +53,17 @@ extension PuppetsScene {
             }
         case .armed:
             AudioManager.shared.play("sfx_card")
+            pose("win", hold: 0.6)
+            glow(UIColor(red: 0.7, green: 0.82, blue: 1, alpha: 1))
             floatText(PuppetsText.name(card.id), at: point, color: .white)
         case .healed(let amount):
             AudioManager.shared.play(amount > 0 ? "sfx_right" : "sfx_wrong", volume: 0.6)
+            if amount > 0 { glow(UIColor(red: 0.5, green: 0.95, blue: 0.6, alpha: 1)) }
             floatText(amount > 0 ? "+\(amount)" : String(localized: "puppets.wasted"), at: point,
                       color: amount > 0 ? UIColor(red: 0.5, green: 0.95, blue: 0.6, alpha: 1) : .lightGray)
         case .looted(let amount):
             AudioManager.shared.play("sfx_coin")
+            glow(PuppetsStyle.gold)
             floatText("+\(amount)", at: point, color: PuppetsStyle.gold)
         }
     }
@@ -70,6 +75,7 @@ extension PuppetsScene {
         if won {
             AudioManager.shared.play("sfx_gong")
             showBanner(String(localized: "puppets.battle_won"))
+            pose("win", hold: 0)
         }
         run(.sequence([.wait(forDuration: T.battleEnd), .run { [weak self] in
             guard let self, var run = ongoing else { return }
@@ -138,15 +144,18 @@ extension PuppetsScene {
     // MARK: - Effects
 
     func floatText(_ text: String, at point: CGPoint, color: UIColor) {
-        let label = PuppetsStyle.label(text, size: 26, color: color)
+        let label = Chrome.label(text, font: Chrome.numberFont(size: 28), color: color)
         label.position = point
-        let shadow = PuppetsStyle.label(text, size: 26, color: UIColor(white: 0, alpha: 0.6))
-        shadow.position = CGPoint(x: 1.5, y: -1.5)
-        shadow.zPosition = -1
-        label.addChild(shadow)
         effects.addChild(label)
-        label.run(.sequence([.group([.moveBy(x: 0, y: 46, duration: 0.8), .sequence([.wait(forDuration: 0.45),
-                                                                                    .fadeOut(withDuration: 0.35)])]),
+        guard !calm else {
+            label.run(.sequence([.wait(forDuration: 0.7), .fadeOut(withDuration: 0.2), .removeFromParent()]))
+            return
+        }
+        label.setScale(0.6)
+        let pop = SKAction.scale(to: 1, duration: 0.14)
+        pop.timingMode = .easeOut
+        label.run(.sequence([pop, .group([.moveBy(x: 0, y: 40, duration: 0.7),
+                                          .sequence([.wait(forDuration: 0.4), .fadeOut(withDuration: 0.3)])]),
                              .removeFromParent()]))
     }
 
@@ -154,16 +163,9 @@ extension PuppetsScene {
     /// next act, the next round.
     func showBanner(_ text: String) {
         effects.childNode(withName: "banner")?.removeFromParent()
-        let label = PuppetsStyle.label(text, size: 26, color: PuppetsStyle.gold)
-        let width = label.frame.width + 64
-        let banner = PuppetsStyle.panel(CGRect(x: -width / 2, y: -30, width: width, height: 60),
-                                        fill: PuppetsStyle.lacquer, edge: PuppetsStyle.gold, radius: 30)
-        banner.addChild(label)
+        let banner = Chrome.banner(text, fill: PuppetsStyle.lacquer,
+                                   at: CGPoint(x: size.width / 2, y: size.height * 0.55), duration: 1.3)
         banner.name = "banner"
-        banner.position = CGPoint(x: size.width / 2, y: size.height * 0.55)
-        banner.setScale(0.6)
         effects.addChild(banner)
-        banner.run(.sequence([.scale(to: 1.06, duration: 0.14), .scale(to: 1, duration: 0.08),
-                              .wait(forDuration: 1.3), .fadeOut(withDuration: 0.3), .removeFromParent()]))
     }
 }

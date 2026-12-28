@@ -69,31 +69,77 @@ enum PuppetsStyle {
         return button
     }
 
-    /// A dark HUD pill: an SF Symbol in gold, then a value.
-    static func stat(_ symbol: String, _ text: String, at origin: CGPoint, width: CGFloat) -> SKNode {
-        let rect = CGRect(x: origin.x, y: origin.y, width: width, height: 32)
-        let pill = SKShapeNode(rect: rect, cornerRadius: 16)
-        pill.fillColor = UIColor(white: 0, alpha: 0.5)
-        pill.strokeColor = gold.withAlphaComponent(0.5)
-        pill.lineWidth = 1
-        let icon = symbolSprite(symbol, size: 15, color: gold)
-        icon.position = CGPoint(x: rect.minX + 17, y: rect.midY)
-        pill.addChild(icon)
-        let value = label(text, size: 15, color: .white)
-        value.horizontalAlignmentMode = .left
-        value.position = CGPoint(x: rect.minX + 30, y: rect.midY)
-        fit(value, width: width - 36)
-        pill.addChild(value)
-        return pill
+    /// A HUD counter: a lacquer plate from the shared kit with its icon.
+    static func stat(_ icon: Chrome.Icon, _ text: String) -> ChromePlate {
+        let plate = ChromePlate(icon: icon, fill: lacquer, height: 36, minWidth: 64, fontSize: 19)
+        plate.text = text
+        return plate
     }
 
-    static func symbolSprite(_ symbol: String, size: CGFloat, color: UIColor) -> SKSpriteNode {
-        let config = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
-        guard let image = UIImage(systemName: symbol, withConfiguration: config)?
-            .withTintColor(color, renderingMode: .alwaysOriginal) else { return SKSpriteNode() }
-        // Redrawn at screen scale; a symbol's own image comes out soft as a texture.
-        let sharp = UIGraphicsImageRenderer(size: image.size).image { _ in image.draw(at: .zero) }
-        return SKSpriteNode(texture: SKTexture(image: sharp), size: image.size)
+    private static var rowCache: [String: (lower: CGFloat, upper: CGFloat)] = [:]
+
+    /// The fraction of a picture's height below its lowest and highest
+    /// painted rows, so a puppet can stand on its hem whatever its canvas.
+    static func rows(of name: String) -> (lower: CGFloat, upper: CGFloat) {
+        if let cached = rowCache[name] { return cached }
+        guard let image = UIImage(named: name)?.cgImage else { return (0, 1) }
+        let width = image.width, height = image.height
+        var alpha = [UInt8](repeating: 0, count: width * height)
+        let painted: (lower: CGFloat, upper: CGFloat) = alpha.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return (0, 1) }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            let rows = buffer.bindMemory(to: UInt8.self)
+            let opaque = (0..<height).filter { row in
+                (0..<width).contains { rows[row * width + $0] > 40 }
+            }
+            guard let top = opaque.first, let bottom = opaque.last else { return (0, 1) }
+            return (CGFloat(height - 1 - bottom) / CGFloat(height), CGFloat(height - top) / CGFloat(height))
+        }
+        rowCache[name] = painted
+        return painted
+    }
+
+    /// The picture on a field card: the puppet, or the prop for its id.
+    static func fieldPicture(_ card: FieldCard) -> String {
+        switch card.kind {
+        case .monster: puppet(card.id)
+        case .weapon, .potion: "puppets_" + (card.id.split(separator: ".").last.map(String.init) ?? card.id)
+        case .silver: "puppets_ingot"
+        }
+    }
+
+    /// The vignette on a skill card: a round lacquer token carrying a kit
+    /// icon or a painted prop for what its first effect does.
+    static func vignette(_ skill: PuppetsContent.Skill, side: CGFloat) -> SKNode {
+        let sky = UIColor(red: 0.2, green: 0.36, blue: 0.62, alpha: 1)
+        let ember = UIColor(red: 0.86, green: 0.42, blue: 0.1, alpha: 1)
+        let mark: (fill: UIColor, icon: Chrome.Icon?, prop: String?) =
+            if ["card.hot_oil", "card.fire_attack"].contains(skill.id) {
+                (ember, .bolt, nil)
+            } else {
+                switch skill.effects.first {
+                case .weaken, .weakenTurn, .combo: (lacquer, .bolt, nil)
+                case .skip, .avoid: (jade, .flag, nil)
+                case .heal: (paper, .heart, nil)
+                case .shield: (sky, .heart, nil)
+                case .silver, .silverBonus: (ink, .coin, nil)
+                case .sharpen, .hone: (paper, nil, "puppets_sword")
+                case .qi: (sky, .bolt, nil)
+                case .draw: (jade, .layers, nil)
+                case .everyPotion: (paper, nil, "puppets_salve")
+                case .slay: (paper, nil, "puppets_slash")
+                case .fame, nil: (lacquer, .star, nil)
+                }
+            }
+        let token = Chrome.plateNode(size: CGSize(width: side, height: side), fill: mark.fill, radius: side / 2)
+        let inner = side * 0.62
+        let art = mark.icon.map { Chrome.iconNode($0, size: inner) }
+            ?? picture(mark.prop ?? "puppets_slash", fitting: CGSize(width: inner, height: inner))
+        art.zPosition = 1
+        token.addChild(art)
+        return token
     }
 
     /// A puppet or prop picture fitted into `box`, keeping its shape.
@@ -191,15 +237,9 @@ enum PuppetsCards {
         inner.fillColor = UIColor(white: 1, alpha: 0.12)
         inner.strokeColor = .clear
         node.addChild(inner)
-        let pictureName = switch card.kind {
-        case .monster: PuppetsStyle.puppet(card.id)
-        case .weapon: "puppets_weapon"
-        case .potion: "puppets_gourd"
-        case .silver: "puppets_ingot"
-        }
         let pictureBox = card.kind == .monster ? CGSize(width: size.width - 10, height: size.height * 0.62)
-                                               : CGSize(width: size.width * 0.62, height: size.height * 0.45)
-        let picture = PuppetsStyle.picture(pictureName, fitting: pictureBox)
+                                               : CGSize(width: size.width * 0.8, height: size.height * 0.58)
+        let picture = PuppetsStyle.picture(PuppetsStyle.fieldPicture(card), fitting: pictureBox)
         picture.position = CGPoint(x: 0, y: size.height * 0.1)
         node.addChild(picture)
         let name = PuppetsStyle.label(PuppetsText.name(card.id), size: 12, color: .white)
@@ -250,9 +290,18 @@ enum PuppetsCards {
         node.addChild(pips)
         if showsText {
             let text = PuppetsStyle.paragraph(PuppetsText.describe(skill), width: size.width - 16, size: 12,
-                                              color: PuppetsStyle.faded)
+                                              color: PuppetsStyle.ink.withAlphaComponent(0.78))
             text.position = CGPoint(x: 0, y: size.height / 2 - 46)
             node.addChild(text)
+            let side = min(40, size.height * 0.4)
+            let art = PuppetsStyle.vignette(skill, side: side)
+            art.position = CGPoint(x: -size.width / 2 + side / 2 + 6, y: size.height / 2 - side / 2 - 6)
+            node.addChild(art)
+        } else {
+            let side = min(size.width - 10, size.height - 52)
+            let art = PuppetsStyle.vignette(skill, side: side * 0.8)
+            art.position = CGPoint(x: 0, y: -size.height / 2 + side / 2 + 6)
+            node.addChild(art)
         }
         return node
     }

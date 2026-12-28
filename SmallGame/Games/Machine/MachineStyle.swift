@@ -7,17 +7,12 @@ enum MachineStyle {
     static let pegHole = color(0x6E4E33)
     static let frame = color(0x8A6440)
     static let iron = color(0x3B4148)
-    static let bolt = color(0x9AA3AD)
-    static let glass = color(0xD8EEF2)
     static let pink = color(0xE2457A)
     static let chalk = color(0xF3F1E7)
     static let desk = color(0x23262A)
     static let slate = color(0x2E4B3C)
     static let wood = color(0xE7C38A)
-    static let woodEdge = color(0x9C6B35)
     static let red = color(0xD9534F)
-    static let blue = color(0x4F8FBF)
-    static let rubber = color(0x2F3237)
     static let yellow = color(0xF2C14E)
     static let water = color(0xBFE3EA)
     static let steel = color(0xC9CED6)
@@ -102,20 +97,9 @@ enum MachineStyle {
     }
 
     static func ball(cell: CGFloat) -> SKNode {
-        let radius = CGFloat(MachineRules.ballRadius) * cell
-        let node = SKNode()
-        node.addChild(disc(.zero, radius, fill: steel, stroke: color(0x5A6069), width: 1.5))
-        node.addChild(disc(CGPoint(x: radius * 0.2, y: -radius * 0.25), radius * 0.55, fill: color(0xAEB4BD)))
-        node.addChild(disc(CGPoint(x: -radius * 0.32, y: radius * 0.34), radius * 0.26, fill: .white))
+        let side = CGFloat(MachineRules.ballRadius) * cell * 2.1
+        let node = MachineArt.sprite("machine_ball", in: CGRect(x: -side / 2, y: -side / 2, width: side, height: side))
         node.zPosition = 6
         return node
-    }
-
-    static func symbol(_ name: String, size: CGFloat, color: UIColor) -> SKSpriteNode {
-        let config = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
-        guard let symbol = UIImage(systemName: name, withConfiguration: config)?
-            .withTintColor(color, renderingMode: .alwaysOriginal) else { return SKSpriteNode() }
-        let image = UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }
-        return SKSpriteNode(texture: SKTexture(image: image), size: symbol.size)
     }
 }

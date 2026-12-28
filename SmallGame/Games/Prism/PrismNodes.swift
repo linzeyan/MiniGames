@@ -17,11 +17,13 @@ final class PrismPieceNode: SKNode {
         turn = piece.turn
         super.init()
         if piece.kind.isRotatable || Self.isFilter(piece.kind) {
-            let base = SKShapeNode(rectOf: CGSize(width: side - 8, height: side - 8), cornerRadius: 9)
-            base.fillColor = piece.isFixed ? PrismStyle.stone : PrismStyle.wood
-            base.strokeColor = UIColor(white: piece.isFixed ? 1 : 0, alpha: 0.18)
-            base.lineWidth = 1
+            let base = SKSpriteNode(texture: PrismStyle.base(side: side - 10, fixed: piece.isFixed))
+            base.size = CGSize(width: side - 10 + 2 * (Chrome.outline + Chrome.drop),
+                               height: side - 10 + 2 * (Chrome.outline + Chrome.drop))
+            base.zPosition = -0.5
             addChild(base)
+        } else {
+            addContactShadow(width: side * 0.7, below: side * 0.36, alpha: 0.4)
         }
         art.zRotation = Self.angle(piece.kind, turn: turn)
         addChild(art)
@@ -53,8 +55,8 @@ final class PrismPieceNode: SKNode {
         case .source: art.addChild(sprite("prism_flashlight", side * 0.95))
         case .mirror: art.addChild(sprite("prism_mirror", side * 1.05))
         case .splitter: art.addChild(sprite("prism_splitter", side * 1.05))
-        case .prism: art.addChild(PrismStyle.prism(side: side * 0.62))
-        case .filter(let color): art.addChild(PrismStyle.cellophane(color, side: side * 0.66))
+        case .prism: art.addChild(sprite("prism_prism", side * 0.8))
+        case .filter(let color): art.addChild(PrismStyle.cellophane(color, side: side * 0.72))
         case .lantern(let color): drawLantern(color, side: side)
         }
     }
@@ -141,8 +143,9 @@ final class PrismPieceNode: SKNode {
 
 /// Palette, light and HUD factories for the lantern alley.
 enum PrismStyle {
-    static let stone = UIColor(red: 0.43, green: 0.45, blue: 0.52, alpha: 0.95)
-    static let wood = UIColor(red: 0.55, green: 0.36, blue: 0.2, alpha: 0.95)
+    static let stone = UIColor(red: 0.43, green: 0.45, blue: 0.52, alpha: 1)
+    static let wood = UIColor(red: 0.55, green: 0.36, blue: 0.2, alpha: 1)
+    static let curb = UIColor(red: 0.24, green: 0.25, blue: 0.33, alpha: 1)
     static let amber = UIColor(red: 1, green: 0.78, blue: 0.4, alpha: 1)
     static let night = UIColor(red: 0.06, green: 0.07, blue: 0.16, alpha: 1)
 
@@ -200,47 +203,27 @@ enum PrismStyle {
         return node
     }
 
-    /// The glass prism: a triangle pointing along its heading, a rainbow
-    /// glinting off the front edges.
-    static func prism(side: CGFloat) -> SKNode {
-        let height = side * sqrt(3) / 2
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: 0, y: height * 2 / 3))
-        path.addLine(to: CGPoint(x: side / 2, y: -height / 3))
-        path.addLine(to: CGPoint(x: -side / 2, y: -height / 3))
-        path.closeSubpath()
-        let glass = SKShapeNode(path: path)
-        glass.fillColor = UIColor(red: 0.8, green: 0.92, blue: 1, alpha: 0.35)
-        glass.strokeColor = UIColor(white: 1, alpha: 0.9)
-        glass.lineWidth = 2
-        glass.lineJoin = .round
-        for (index, light) in [PrismRules.Light.blue, .green, .red].enumerated() {
-            let edge = CGMutablePath()
-            let inset = CGFloat(index + 1) * 3
-            edge.move(to: CGPoint(x: 0, y: height * 2 / 3 - inset * 1.6))
-            edge.addLine(to: CGPoint(x: side / 2 - inset * 1.4, y: -height / 3 + inset * 0.8))
-            let stripe = SKShapeNode(path: edge)
-            stripe.strokeColor = color(light).withAlphaComponent(0.8)
-            stripe.lineWidth = 1.5
-            glass.addChild(stripe)
-        }
-        return glass
+    private static var bases: [String: SKTexture] = [:]
+
+    /// The block a turnable piece or a filter stands on: grey stone when
+    /// fixed, wood when it can move, as a small plate in the kit's outline.
+    static func base(side: CGFloat, fixed: Bool) -> SKTexture {
+        let key = "\(side)-\(fixed)"
+        if let texture = bases[key] { return texture }
+        let texture = Chrome.plate(size: CGSize(width: side, height: side), fill: fixed ? stone : wood, radius: 10)
+        bases[key] = texture
+        return texture
     }
 
-    /// A sheet of colored cellophane in a paper frame, its dot naming the color.
+    /// A sheet of colored cellophane in a paper frame, its dots naming the color.
     static func cellophane(_ light: PrismRules.Light, side: CGFloat) -> SKNode {
-        let sheet = SKShapeNode(rectOf: CGSize(width: side, height: side), cornerRadius: 5)
-        sheet.fillColor = color(light).withAlphaComponent(0.55)
-        sheet.strokeColor = UIColor(red: 0.96, green: 0.9, blue: 0.78, alpha: 1)
-        sheet.lineWidth = 3
-        let shine = SKShapeNode(rectOf: CGSize(width: side * 0.5, height: 3), cornerRadius: 1.5)
-        shine.fillColor = UIColor(white: 1, alpha: 0.45)
-        shine.strokeColor = .clear
-        shine.position = CGPoint(x: -side * 0.12, y: side * 0.28)
-        shine.zRotation = 0.5
-        sheet.addChild(shine)
+        let sheet = SKSpriteNode(texture: SKTexture(imageNamed: "prism_cellophane"),
+                                 size: CGSize(width: side, height: side))
+        sheet.color = color(light)
+        sheet.colorBlendFactor = 0.7
         let pips = pips(light, side: side * 1.3)
         pips.position.y = -side * 0.08
+        pips.zPosition = 1
         sheet.addChild(pips)
         return sheet
     }
@@ -253,37 +236,33 @@ enum PrismStyle {
         for (index, primary) in PrismRules.Light.primaries.enumerated() {
             let dot = SKShapeNode(circleOfRadius: radius)
             let isOn = light.contains(primary)
-            dot.fillColor = isOn ? color(primary) : UIColor(white: 0, alpha: 0.35)
-            dot.strokeColor = UIColor(white: 1, alpha: isOn ? 0.9 : 0.45)
-            dot.lineWidth = 1
+            dot.fillColor = isOn ? color(primary) : UIColor(white: 0.85, alpha: 1)
+            dot.strokeColor = Chrome.ink
+            dot.lineWidth = 1.5
             dot.position = CGPoint(x: CGFloat(index - 1) * radius * 2.8, y: -side * 0.42)
             node.addChild(dot)
         }
         return node
     }
 
-    /// The HUD's row of lanterns: each dot rimmed in the color it wants,
-    /// filled once it glows.
+    /// The HUD's row of lanterns on a plate: each dot rimmed in the color
+    /// it wants, filled once it glows.
     static func status(_ lanterns: [(target: PrismRules.Light, isLit: Bool)]) -> SKNode {
-        let node = pill(CGRect(x: 0, y: -18, width: 18 + CGFloat(lanterns.count) * 22, height: 36))
+        let width = 20 + CGFloat(lanterns.count) * 22
+        let node = Chrome.plateNode(size: CGSize(width: width, height: 40), fill: GameID.prism.plateColor)
+        node.position.x = width / 2
         for (order, lantern) in lanterns.enumerated() {
-            let dot = SKShapeNode(circleOfRadius: 7)
-            dot.fillColor = lantern.isLit ? color(lantern.target) : UIColor(white: 0, alpha: 0.3)
-            dot.strokeColor = color(lantern.target).withAlphaComponent(lantern.isLit ? 1 : 0.7)
-            dot.lineWidth = 1.5
-            dot.position = CGPoint(x: 20 + CGFloat(order) * 22, y: 0)
+            let dot = SKShapeNode(circleOfRadius: 7.5)
+            dot.fillColor = lantern.isLit ? color(lantern.target) : night
+            dot.strokeColor = lantern.isLit ? Chrome.ink : color(lantern.target)
+            dot.lineWidth = lantern.isLit ? 2 : 2.5
+            dot.position = CGPoint(x: -width / 2 + 21 + CGFloat(order) * 22, y: 0)
+            dot.zPosition = 1
             node.addChild(dot)
         }
-        return node
-    }
-
-    static func pill(_ rect: CGRect) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: rect.height / 2)
-        pill.fillColor = UIColor(white: 0, alpha: 0.4)
-        pill.strokeColor = UIColor(white: 1, alpha: 0.1)
-        pill.lineWidth = 1
-        pill.zPosition = 10
-        return pill
+        let holder = SKNode()
+        holder.addChild(node)
+        return holder
     }
 
     /// A dashed amber ring round a piece the board still needs: in the
@@ -309,40 +288,13 @@ enum PrismStyle {
         return ring
     }
 
-    /// Centered announcement on a pill.
-    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval, size: CGFloat = 18) -> SKNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = text
-        label.fontSize = size
-        label.fontColor = amber
-        label.verticalAlignmentMode = .center
-        let width = label.frame.width + 40
-        let banner = pill(CGRect(x: -width / 2, y: -22, width: width, height: 44))
-        banner.fillColor = UIColor(red: 0.1, green: 0.06, blue: 0.08, alpha: 0.75)
-        banner.strokeColor = amber.withAlphaComponent(0.4)
-        banner.addChild(label)
-        banner.position = position
-        banner.zPosition = 20
-        banner.alpha = 0
-        banner.run(.sequence([.fadeIn(withDuration: 0.2), .wait(forDuration: duration),
-                              .fadeOut(withDuration: 0.3), .removeFromParent()]))
-        return banner
+    /// Centered announcement on a plate.
+    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval) -> SKNode {
+        Chrome.banner(text, fill: GameID.prism.plateAccent, at: position, duration: duration)
     }
 
-    /// A round HUD button showing an SF Symbol.
-    static func button(_ symbol: String) -> SKShapeNode {
-        let disc = SKShapeNode(circleOfRadius: 28)
-        disc.fillColor = UIColor(white: 0, alpha: 0.38)
-        disc.strokeColor = UIColor(white: 1, alpha: 0.25)
-        disc.lineWidth = 1
-        disc.zPosition = 10
-        let config = UIImage.SymbolConfiguration(pointSize: 21, weight: .bold)
-        if let symbol = UIImage(systemName: symbol, withConfiguration: config)?
-            .withTintColor(.white, renderingMode: .alwaysOriginal) {
-            // Redrawn at screen scale; a symbol's own image can come out soft as a texture.
-            let image = UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }
-            disc.addChild(SKSpriteNode(texture: SKTexture(image: image), size: symbol.size))
-        }
-        return disc
+    /// A round HUD button: a night plate with a white glyph.
+    static func button(_ glyph: Chrome.Glyph) -> SKNode {
+        Chrome.roundButton(glyph, fill: GameID.prism.plateColor, diameter: 56)
     }
 }

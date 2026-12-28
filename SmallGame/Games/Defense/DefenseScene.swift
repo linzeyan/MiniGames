@@ -5,12 +5,13 @@ import SpriteKit
 /// slipper swats one leak; the next leak there ends the run. Score is bugs
 /// squashed.
 final class DefenseScene: MiniGameScene {
-    private enum T {
+    enum T {
         static let gridBottom: CGFloat = 160
         /// Room above the board where bugs show up before they reach it.
         static let spawnZone: CGFloat = 200
         static let minRows = 4
         static let trayY: CGFloat = 76
+        static let lunchWidth: CGFloat = 70
         static let cardHeight: CGFloat = 80
         static let cardGap: CGFloat = 12
         static let slipperY: CGFloat = 142
@@ -22,20 +23,20 @@ final class DefenseScene: MiniGameScene {
         static let biteReach: CGFloat = 0.55
     }
 
-    private var board = DefenseRules.Board(rows: 0)
-    private var cellSize: CGFloat = 0
-    private var defenders: [DefenseRules.Cell: DefenderNode] = [:]
-    private var bugs: [BugNode] = []
-    private var marbles: [MarbleNode] = []
+    var board = DefenseRules.Board(rows: 0)
+    var cellSize: CGFloat = 0
+    var defenders: [DefenseRules.Cell: DefenderNode] = [:]
+    var bugs: [BugNode] = []
+    var marbles: [MarbleNode] = []
     private var cards: [CardNode] = []
     private var slippers: [Int: SKSpriteNode] = [:]
     private var selected: DefenseRules.Defender?
-    private let coinLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let scoreLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let coinPlate = ChromePlate(icon: .coin, fill: DefenseStyle.plate, minWidth: 96)
+    private let scorePlate = ChromePlate(icon: .star, fill: DefenseStyle.plate, minWidth: 80)
 
     /// Game clock: stops while the scene is held, so recharge and spawn
     /// timers don't run out behind the pause menu.
-    private var elapsed = DefenseRules.start(level: UserDefaults.standard.integer(forKey: "defense.level"))
+    var elapsed = DefenseRules.start(level: UserDefaults.standard.integer(forKey: "defense.level"))
     private var lastUpdate: TimeInterval = 0
     private var nextSpawn = DefenseRules.firstBugDelay
     private var nextAllowance = DefenseRules.allowanceInterval
@@ -80,22 +81,31 @@ final class DefenseScene: MiniGameScene {
         // bugs are seen coming before they reach the board.
         let rows = max(T.minRows, Int((size.height - T.gridBottom - T.spawnZone) / cellSize))
         board = DefenseRules.Board(rows: rows)
-        for tile in DefenseStyle.boardTiles(cell: cellSize, rows: rows, bottom: T.gridBottom) {
-            addChild(tile)
-        }
+        addChild(DefenseStyle.board(cell: cellSize, rows: rows, bottom: T.gridBottom))
         addChild(DefenseStyle.tray(width: size.width, height: T.slipperY - 18))
+        setUpHedge()
         for lane in 0..<DefenseRules.lanes {
-            let slipper = SKSpriteNode(texture: DefenseStyle.slipper, size: CGSize(width: 34, height: 34))
+            let slipper = SKSpriteNode(texture: DefenseStyle.slipper, size: CGSize(width: 44, height: 44))
             slipper.position = CGPoint(x: laneX(lane), y: T.slipperY)
             slipper.zPosition = 6
             addChild(slipper)
             slippers[lane] = slipper
         }
+        // The lunchbox the bugs are after sits at the tray's left end, the
+        // four cards share the rest.
+        let lunchAspect = DefenseStyle.lunchbox.size().height / max(1, DefenseStyle.lunchbox.size().width)
+        let lunch = SKSpriteNode(texture: DefenseStyle.lunchbox,
+                                 size: CGSize(width: T.lunchWidth, height: T.lunchWidth * lunchAspect))
+        lunch.position = CGPoint(x: T.cardGap + T.lunchWidth / 2 - 4, y: T.trayY)
+        lunch.zPosition = 9
+        addChild(lunch)
         let kinds = DefenseRules.Defender.allCases
-        let cardWidth = (size.width - T.cardGap * CGFloat(kinds.count + 1)) / CGFloat(kinds.count)
+        let left = T.cardGap + T.lunchWidth
+        let cardWidth = (size.width - left - T.cardGap * CGFloat(kinds.count + 1)) / CGFloat(kinds.count)
         for (index, kind) in kinds.enumerated() {
             let card = DefenseStyle.makeCard(for: kind, size: CGSize(width: cardWidth, height: T.cardHeight))
-            card.position = CGPoint(x: T.cardGap + cardWidth / 2 + CGFloat(index) * (cardWidth + T.cardGap),
+            card.baseY = T.trayY
+            card.position = CGPoint(x: left + T.cardGap + cardWidth / 2 + CGFloat(index) * (cardWidth + T.cardGap),
                                     y: T.trayY)
             addChild(card)
             cards.append(card)
@@ -105,30 +115,49 @@ final class DefenseScene: MiniGameScene {
     }
 
     private func setUpHUD() {
-        let top = size.height - 70
-        addChild(DefenseStyle.pill(CGRect(x: 10, y: top - 18, width: 170, height: 36)))
-        let coin = SKSpriteNode(texture: DefenseStyle.coin, size: CGSize(width: 24, height: 24))
-        coin.position = CGPoint(x: 32, y: top)
-        coin.zPosition = 11
-        addChild(coin)
-        for label in [coinLabel, scoreLabel] {
-            label.fontSize = 18
-            label.fontColor = .white
-            label.verticalAlignmentMode = .center
-            label.zPosition = 11
-            addChild(label)
+        coinPlate.position = CGPoint(x: 14, y: pauseRowY)
+        scorePlate.position = CGPoint(x: 14 + 104, y: pauseRowY)
+        for plate in [coinPlate, scorePlate] {
+            plate.zPosition = 100
+            addChild(plate)
         }
-        coinLabel.horizontalAlignmentMode = .left
-        coinLabel.position = CGPoint(x: 50, y: top)
-        scoreLabel.horizontalAlignmentMode = .right
-        scoreLabel.position = CGPoint(x: 166, y: top)
+    }
+
+    /// The hedge across the top of the lawn, behind the HUD: the bugs walk
+    /// out from under it instead of through the status bar and the HUD.
+    private func setUpHedge() {
+        let aspect = DefenseStyle.hedge.size().height / max(1, DefenseStyle.hedge.size().width)
+        let width = size.width + 40
+        let hedge = SKSpriteNode(texture: DefenseStyle.hedge, size: CGSize(width: width, height: width * aspect))
+        let bottom = pauseRowY - 36
+        hedge.anchorPoint = CGPoint(x: 0.5, y: 0)
+        hedge.position = CGPoint(x: size.width / 2, y: bottom)
+        hedge.zPosition = 8
+        addChild(hedge)
+        let shade = Chrome.shadow(width: size.width * 1.4, height: 26, alpha: 0.3)
+        shade.position = CGPoint(x: size.width / 2, y: bottom + 4)
+        shade.zPosition = 2
+        addChild(shade)
+        let tuck = hedge.size.height * 0.3
+        let gap = size.height - (bottom + hedge.size.height - tuck)
+        if gap > 0 {
+            let leaves = SKTexture(rect: CGRect(x: 0, y: 0.3, width: 1, height: 0.7), in: DefenseStyle.hedge)
+            let height = max(gap, hedge.size.height * 0.7)
+            let back = SKSpriteNode(texture: leaves, size: CGSize(width: width, height: height))
+            back.anchorPoint = CGPoint(x: 0.5, y: 1)
+            back.yScale = -1
+            back.xScale = -1
+            back.position = CGPoint(x: size.width / 2, y: bottom + hedge.size.height - tuck)
+            back.zPosition = 7.9
+            addChild(back)
+        }
     }
 
     private func laneX(_ lane: Int) -> CGFloat {
         cellSize * (CGFloat(lane) + 0.5)
     }
 
-    private func center(of cell: DefenseRules.Cell) -> CGPoint {
+    func center(of cell: DefenseRules.Cell) -> CGPoint {
         CGPoint(x: laneX(cell.lane), y: T.gridBottom + cellSize * (CGFloat(cell.row) + 0.5))
     }
 
@@ -139,8 +168,8 @@ final class DefenseScene: MiniGameScene {
     }
 
     private func showBanner(_ text: String, duration: TimeInterval) {
-        addChild(DefenseStyle.banner(text, at: CGPoint(x: size.width / 2, y: size.height * 0.62),
-                                     duration: duration))
+        addChild(Chrome.banner(text, fill: DefenseStyle.plate, at: CGPoint(x: size.width / 2, y: size.height * 0.62),
+                               duration: duration))
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -151,7 +180,9 @@ final class DefenseScene: MiniGameScene {
         }
         if !hintShown {
             hintShown = true
-            showBanner(String(localized: "hint.defense"), duration: 3.0)
+            addChild(PlateHint.make(String(localized: "hint.defense"), fill: DefenseStyle.plate,
+                                    width: size.width - 40, at: CGPoint(x: size.width / 2, y: size.height * 0.55),
+                                    duration: 3.0))
         }
         let dt = lastUpdate == 0 ? 0 : min(currentTime - lastUpdate, 1.0 / 30.0)
         lastUpdate = currentTime
@@ -160,7 +191,7 @@ final class DefenseScene: MiniGameScene {
 
         if elapsed >= nextAllowance {
             nextAllowance += DefenseRules.allowanceInterval
-            earn(DefenseRules.allowance, at: CGPoint(x: 80, y: size.height - 110))
+            earn(DefenseRules.allowance, at: CGPoint(x: 60, y: pauseRowY - 40))
         }
         spawnBugs()
         moveBugs(dt: dt)
@@ -169,7 +200,7 @@ final class DefenseScene: MiniGameScene {
         updateHUD()
     }
 
-    private func earn(_ amount: Int, at position: CGPoint) {
+    func earn(_ amount: Int, at position: CGPoint) {
         board.earn(amount)
         addChild(DefenseStyle.floatingText("+\(amount)", at: position))
     }
@@ -206,9 +237,14 @@ final class DefenseScene: MiniGameScene {
     private func moveBugs(dt: TimeInterval) {
         for bug in bugs where bug.hp > 0 {
             let meal = defender(chewedBy: bug)
-            // A waddle while walking and a faster chomp while eating keep the
-            // static sprites from reading as stuck.
-            bug.zRotation = meal == nil ? sin(elapsed * 9 + Double(bug.lane)) * 0.08 : sin(elapsed * 24) * 0.18
+            // A waddle and a stepping mirror while walking and a faster chomp
+            // while eating keep the static sprites from reading as stuck.
+            bug.zRotation = meal == nil ? sin(elapsed * 9 + Double(bug.lane)) * 0.06 : sin(elapsed * 24) * 0.18
+            bug.zPosition = 3 + (1 - bug.position.y / size.height)
+            if meal == nil, !UIAccessibility.isReduceMotionEnabled {
+                let stride = Int(elapsed / (bug.kind == .beetle ? 0.22 : 0.14) + Double(bug.lane))
+                bug.xScale = stride.isMultiple(of: 2) ? 1 : -1
+            }
             if let meal {
                 meal.hp -= bug.kind.bite * dt
                 if meal.hp <= 0 { remove(meal) }
@@ -246,8 +282,11 @@ final class DefenseScene: MiniGameScene {
         }
     }
 
-    private func hurt(_ bug: BugNode, by damage: Double) {
+    func hurt(_ bug: BugNode, by damage: Double) {
         bug.hp -= damage
+        addChild(BitBurst.make(at: CGPoint(x: bug.position.x, y: bug.position.y - bug.size.height * 0.3),
+                               colors: [.white, UIColor(red: 0.6, green: 0.85, blue: 1, alpha: 1)],
+                               count: 5, size: 6, reach: 16, duration: 0.25))
         if bug.hp <= 0 {
             squash(bug)
         } else {
@@ -262,21 +301,35 @@ final class DefenseScene: MiniGameScene {
         squashed += 1
         Haptics.impact(.light)
         AudioManager.shared.play("sfx_catch")
-        bug.run(.sequence([.wait(forDuration: delay),
-                           .group([.scaleY(to: 0.2, duration: 0.15), .fadeOut(withDuration: 0.3)]),
+        let splat = SKAction.run { [weak self, weak bug] in
+            guard let self, let bug else { return }
+            addChild(BitBurst.make(at: bug.position, colors: [UIColor(red: 0.45, green: 0.3, blue: 0.15, alpha: 1),
+                                                              UIColor(red: 0.95, green: 0.85, blue: 0.5, alpha: 1)],
+                                   count: 7, size: bug.size.width * 0.16, reach: bug.size.width * 0.6, duration: 0.35))
+            bug.zPosition = 1.5
+        }
+        bug.run(.sequence([.wait(forDuration: delay), splat,
+                           .group([.scaleY(to: 0.25, duration: 0.12), .colorize(with: .black, colorBlendFactor: 0.35,
+                                                                               duration: 0.12)]),
+                           .wait(forDuration: 0.6), .fadeOut(withDuration: 0.3),
                            .removeFromParent()]))
     }
 
     // MARK: - HUD and input
 
     private func updateHUD() {
-        coinLabel.text = "\(board.coins)"
-        scoreLabel.text = "✕\(squashed)"
+        coinPlate.text = "\(board.coins)"
+        scorePlate.text = "\(squashed)"
+        scorePlate.position.x = coinPlate.position.x + coinPlate.size.width + 8
         for card in cards {
             card.show(selected: card.kind == selected,
                       affordable: board.coins >= card.kind.cost,
                       recharge: board.rechargeLeft(card.kind, now: elapsed))
         }
+    }
+
+    override var overNote: String? {
+        wave > 1 ? String(localized: "defense.held \(wave - 1)") : nil
     }
 
     private func endGame() {
@@ -311,87 +364,5 @@ final class DefenseScene: MiniGameScene {
             selected = nil
         }
         updateHUD()
-    }
-}
-
-extension DefenseScene {
-    // MARK: - Defenders
-
-    private func place(_ kind: DefenseRules.Defender, at cell: DefenseRules.Cell) {
-        let defender = DefenseStyle.makeDefender(kind, cell: cellSize)
-        defender.cell = cell
-        defender.position = center(of: cell)
-        defender.nextAction = switch kind {
-        case .piggyBank: elapsed + DefenseRules.piggyInterval / 2
-        case .slingshot: elapsed
-        case .schoolbag: .infinity
-        case .firecracker: elapsed + DefenseRules.firecrackerFuse
-        }
-        addChild(defender)
-        defenders[cell] = defender
-        Haptics.impact(.medium)
-        AudioManager.shared.play("sfx_land")
-    }
-
-    private func remove(_ defender: DefenderNode) {
-        board.clear(defender.cell)
-        defenders[defender.cell] = nil
-        defender.run(.sequence([.fadeOut(withDuration: 0.15), .removeFromParent()]))
-    }
-
-    private func runDefenders() {
-        for defender in defenders.values where elapsed >= defender.nextAction {
-            switch defender.kind {
-            case .piggyBank:
-                defender.nextAction = elapsed + DefenseRules.piggyInterval
-                earn(DefenseRules.piggyIncome, at: defender.position)
-            case .slingshot:
-                // Hold fire until a bug is on screen in the lane ahead.
-                guard bugs.contains(where: { $0.hp > 0 && $0.lane == defender.cell.lane
-                                        && $0.position.y > defender.position.y && $0.position.y < size.height })
-                else { continue }
-                defender.nextAction = elapsed + DefenseRules.slingshotInterval
-                shoot(from: defender)
-            case .firecracker:
-                explode(defender)
-            case .schoolbag:
-                break
-            }
-        }
-    }
-
-    private func shoot(from slingshot: DefenderNode) {
-        let marble = DefenseStyle.makeMarble(lane: slingshot.cell.lane)
-        marble.position = CGPoint(x: slingshot.position.x, y: slingshot.position.y + cellSize * 0.3)
-        addChild(marble)
-        marbles.append(marble)
-        slingshot.run(.sequence([.scaleY(to: 0.85, duration: 0.06), .scaleY(to: 1, duration: 0.1)]))
-    }
-
-    private func moveMarbles(dt: TimeInterval) {
-        for marble in marbles {
-            marble.position.y += T.marbleSpeed * cellSize * dt
-            if let bug = bugs.first(where: { $0.hp > 0 && $0.lane == marble.lane
-                                        && abs($0.position.y - marble.position.y) < cellSize * T.hitReach }) {
-                marble.removeFromParent()
-                hurt(bug, by: 1)
-            } else if marble.position.y > size.height {
-                marble.removeFromParent()
-            }
-        }
-        marbles.removeAll { $0.parent == nil }
-    }
-
-    private func explode(_ firecracker: DefenderNode) {
-        remove(firecracker)
-        addChild(DefenseStyle.blast(at: firecracker.position, radius: cellSize * 1.5))
-        Haptics.impact(.heavy)
-        AudioManager.shared.play("sfx_hurt")
-        for bug in bugs where bug.hp > 0 {
-            let rows = Double((bug.position.y - firecracker.position.y) / cellSize)
-            if DefenseRules.isInBlast(laneOffset: bug.lane - firecracker.cell.lane, rowOffset: rows) {
-                hurt(bug, by: DefenseRules.firecrackerDamage)
-            }
-        }
     }
 }

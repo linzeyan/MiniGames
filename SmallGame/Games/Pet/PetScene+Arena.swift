@@ -5,7 +5,7 @@ import SpriteKit
 /// once, then the blows land one by one.
 extension PetScene {
     private var petSpot: CGPoint { CGPoint(x: width * 0.3, y: bottom + 250) }
-    private var foeSpot: CGPoint { CGPoint(x: width * 0.7, y: size.height * 0.56) }
+    private var foeSpot: CGPoint { CGPoint(x: width * 0.7, y: size.height * 0.36 + 65) }
 
     func openArena(anyTime: Bool = false) {
         if let refusal = PetRules.refusal(.fight, save.pet, daytime: anyTime ? .day : daytime) {
@@ -61,6 +61,7 @@ extension PetScene {
         sprite.position = spot
         sprite.name = name
         if name == "foe" { sprite.xScale = -1 }
+        sprite.addContactShadow(width: height * 0.62, below: height / 2 - 6, alpha: 0.35)
         ui.addChild(sprite)
         let card = CGRect(x: spot.x - 80, y: spot.y + height / 2 + 6, width: 160, height: 54)
         ui.addChild(PetStyle.panel(card, radius: 12))
@@ -190,7 +191,8 @@ extension PetScene {
                           .moveBy(x: -16, y: 0, duration: 0.08), .moveBy(x: 8, y: 0, duration: 0.04)]))
         AudioManager.shared.play("sfx_hit", volume: hit.move == .special ? 1 : 0.7)
         if hit.move == .special { Haptics.impact(.heavy) } else { Haptics.impact(.light) }
-        let damage = PetStyle.label("−\(hit.damage)", size: hit.move == .special ? 30 : 24, color: PetStyle.capsule)
+        let damage = Chrome.label("−\(hit.damage)", font: Chrome.numberFont(size: hit.move == .special ? 32 : 26),
+                                  color: PetStyle.capsule)
         damage.position = CGPoint(x: to.position.x, y: to.position.y + 40)
         damage.zPosition = 40
         effects.addChild(damage)
@@ -210,13 +212,10 @@ extension PetScene {
     /// A word bubble over a fighter: the move it chose.
     private func say(_ text: String, over name: String) {
         guard let fighter = ui.childNode(withName: name) else { return }
-        let bubble = PetStyle.label(text, size: 18, color: .white)
-        let back = SKShapeNode(rectOf: CGSize(width: bubble.frame.width + 20, height: 30), cornerRadius: 15)
-        back.fillColor = UIColor(white: 0, alpha: 0.6)
-        back.strokeColor = .white
+        let back = ChromePlate(fill: PetStyle.edge, height: 32, fontSize: 17, align: .center)
+        back.text = text
         back.position = CGPoint(x: fighter.position.x + (name == "pet" ? 70 : -70), y: fighter.position.y + 10)
         back.zPosition = 35
-        back.addChild(bubble)
         effects.addChild(back)
         back.run(.sequence([.wait(forDuration: 1.1), .fadeOut(withDuration: 0.2), .removeFromParent()]))
     }

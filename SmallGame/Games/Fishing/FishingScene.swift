@@ -9,38 +9,44 @@ final class FishingScene: MiniGameScene {
         static let waterLine: CGFloat = 0.72   // fraction of scene height
         static let sinkSpeed: CGFloat = 160
         static let reelSpeed: CGFloat = 220
-        static let catchRadiusX: CGFloat = 26
-        static let catchRadiusY: CGFloat = 22
-        static let fishCount = 6
         static let fishSize = CGSize(width: 34, height: 16)
     }
 
     // FishNode / HookState / FishingStyle live in FishingNodes.swift.
 
-    private let fisher = SKSpriteNode(texture: FishingStyle.fisher, size: CGSize(width: 30, height: 38))
-    private let hook = SKShapeNode(circleOfRadius: 5)
+    let fisher = SKSpriteNode(texture: FishingStyle.fisher, size: FishingStyle.fisherSize)
+    let hook = SKNode()
     private let line = SKShapeNode()
-    private let timeLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let scoreLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let comboLabel = SKLabelNode(fontNamed: "Menlo")
+    let rig = SKNode()
+    private let timePlate = ChromePlate(icon: .clock, fill: FishingStyle.plate, minWidth: 88)
+    private let scorePlate = ChromePlate(icon: .star, fill: FishingStyle.plate, minWidth: 88)
+    var comboLabel: SKLabelNode?
+    var distant: [SKSpriteNode] = []
+    var nextBubble: TimeInterval = 0
+    private var timeRunningOut = false
 
-    private var fishes: [FishNode] = []
+    var tuning = FishingRules.tuning
+    private(set) var fishes: [FishNode] = []
     private var hookedFish: [FishNode] = []
-    private var state = HookState.idle
-    private var score = 0
-    private var combo = 0
+    private(set) var state = HookState.idle
+    private(set) var score = 0
+    private var catches: [String: Int] = [:]
+    var combo = 0
     private var comboExpiry: TimeInterval = 0
     private var timeLeft = FishingRules.sessionDuration
     private var lastUpdate: TimeInterval = 0
     private var gameEnded = false
-    private var rng = SeededRandom(seed: UInt64.random(in: 1...UInt64.max))
+    var rng = SeededRandom(seed: UInt64.random(in: 1...UInt64.max))
 
-    private var waterTop: CGFloat { size.height * T.waterLine }
-    /// The rod leans from the fisher's right hand out past his hat brim (with
-    /// no rod, the idle hook sat on his head). The line leaves from its tip;
-    /// the idle hook dangles below it, where casts start and reels end.
-    private var rodTip: CGPoint { CGPoint(x: size.width / 2 + 44, y: waterTop + 60) }
-    private var hookRest: CGPoint { CGPoint(x: rodTip.x, y: rodTip.y - 18) }
+    var waterTop: CGFloat { size.height * T.waterLine }
+    /// The idle hook hangs where it always has, so casts and reels are as
+    /// long as before; the bigger fisher stands left of it and his rod
+    /// reaches out over it.
+    var hookRest: CGPoint { CGPoint(x: size.width / 2 + 44, y: waterTop + 42) }
+    private var rodTip: CGPoint {
+        CGPoint(x: hookRest.x, y: waterTop + 104 + rig.position.y)
+    }
+    var hand: CGPoint { CGPoint(x: size.width / 2 - 22, y: waterTop + 44) }
 
     override func didMove(to view: SKView) {
         backgroundColor = UIColor(red: 0.55, green: 0.78, blue: 0.92, alpha: 1)
@@ -51,9 +57,15 @@ final class FishingScene: MiniGameScene {
         removeAllChildren()
         fishes = []
         hookedFish = []
+        distant = []
+        nextBubble = 0
+        comboLabel = nil
+        timeRunningOut = false
+        timePlate.textColor = .white
         state = .idle
         hintShown = true // returning player, no need to re-show
         score = 0
+        catches = [:]
         combo = 0
         comboExpiry = 0
         timeLeft = FishingRules.sessionDuration
@@ -72,62 +84,44 @@ final class FishingScene: MiniGameScene {
         addBackdrop("bg_fishing_sky.jpg",
                     in: CGRect(x: 0, y: waterTop, width: size.width, height: size.height - waterTop))
 
-        // Rowboat straddling the waterline; the fisher stands on its deck.
-        let boat = FishingStyle.makeBoat()
-        boat.position = CGPoint(x: size.width / 2, y: waterTop + 6)
-        boat.zPosition = 1
-        addChild(boat)
+        setUpBoat()
+        setUpWater()
 
-        fisher.position = CGPoint(x: size.width / 2, y: waterTop + 6 + 19)
-        fisher.zPosition = 2
-        addChild(fisher)
-        addChild(FishingStyle.makeRod(from: CGPoint(x: size.width / 2 + 8, y: waterTop + 16), to: rodTip))
-
-        hook.fillColor = .white
-        hook.strokeColor = .lightGray
+        hook.removeAllChildren()
+        let hookSprite = SKSpriteNode(texture: FishingStyle.hook)
+        let hookAspect = FishingStyle.hook.size().height / max(1, FishingStyle.hook.size().width)
+        hookSprite.size = CGSize(width: 16, height: 16 * hookAspect)
+        hookSprite.position = CGPoint(x: 0, y: -hookSprite.size.height * 0.2)
+        hook.addChild(hookSprite)
         hook.position = hookRest
-        hook.zPosition = 2
+        hook.zPosition = 5
         addChild(hook)
 
-        line.strokeColor = UIColor(white: 0.1, alpha: 0.6) // white vanished against the pale sky
-        line.lineWidth = 1
+        line.strokeColor = Chrome.ink.withAlphaComponent(0.75)
+        line.lineWidth = 1.5
+        line.lineCap = .round
+        line.zPosition = 4
         addChild(line)
 
-        timeLabel.fontSize = 20
-        timeLabel.horizontalAlignmentMode = .left
-        timeLabel.position = CGPoint(x: 16, y: size.height - 60)
-        timeLabel.zPosition = 10
-        addChild(timeLabel)
+        // Along the top-left: the top-right corner belongs to the pause
+        // button, and centred text lands under the Dynamic Island.
+        timePlate.position = CGPoint(x: 14, y: pauseRowY)
+        scorePlate.position = CGPoint(x: 14 + 96, y: pauseRowY)
+        for plate in [timePlate, scorePlate] {
+            plate.zPosition = 100
+            addChild(plate)
+        }
 
-        // Stacked down the left edge: the top-right corner belongs to the
-        // pause button, and centred text lands under the Dynamic Island.
-        scoreLabel.fontSize = 22
-        scoreLabel.horizontalAlignmentMode = .left
-        scoreLabel.position = CGPoint(x: 16, y: size.height - 90)
-        scoreLabel.zPosition = 10
-        addChild(scoreLabel)
-
-        comboLabel.fontSize = 15
-        comboLabel.fontColor = .systemOrange
-        comboLabel.horizontalAlignmentMode = .left
-        comboLabel.position = CGPoint(x: 16, y: size.height - 116)
-        comboLabel.zPosition = 10
-        comboLabel.alpha = 0
-        addChild(comboLabel)
-
-        for _ in 0..<T.fishCount {
+        for _ in 0..<tuning.fishCount {
             spawnFish(anywhere: true)
         }
         updateHUD()
+        drawLine()
     }
 
     // Deferred to the first live frame so it doesn't fade away while the
     // instructions overlay is holding the scene.
     private var hintShown = false
-
-    private func showHint(_ text: String) {
-        addChild(FishingOverlay.hint(text, at: CGPoint(x: size.width / 2, y: waterTop + 90)))
-    }
 
     private func spawnFish(anywhere: Bool = false) {
         let species = FishingRules.randomSpecies(rng: &rng)
@@ -167,6 +161,7 @@ final class FishingScene: MiniGameScene {
         expireCombo(now: currentTime)
         updateFrenzy(now: currentTime)
         moveFishes(dt: dt)
+        moveScenery(dt: dt, now: currentTime)
         advanceHook(dt: dt)
         drawLine()
         updateHUD()
@@ -185,7 +180,7 @@ final class FishingScene: MiniGameScene {
         guard now >= nextFrenzy else { return }
         nextFrenzy = now + FishingRules.frenzyInterval * (0.8 + rng.unit() * 0.4)
         frenzyUntil = now + FishingRules.frenzyDuration
-        for _ in 0..<FishingRules.frenzyBurstCount {
+        for _ in 0..<tuning.frenzyBurst {
             spawnFish(anywhere: true)
         }
         Haptics.impact(.medium)
@@ -201,21 +196,6 @@ final class FishingScene: MiniGameScene {
         combo = 0
     }
 
-    private func showCombo() {
-        guard combo > 1 else { return }
-        comboLabel.text = "combo ×\(combo)"
-        comboLabel.removeAllActions()
-        comboLabel.alpha = 1
-        comboLabel.run(.sequence([
-            .wait(forDuration: FishingRules.comboDisplayDuration),
-            .fadeOut(withDuration: 0.25)
-        ]))
-    }
-
-    private func showBanner(_ text: String) {
-        addChild(FishingOverlay.banner(text, at: CGPoint(x: size.width / 2, y: size.height * 0.5)))
-    }
-
     private func moveFishes(dt: TimeInterval) {
         for fish in fishes {
             // Hooked fish are dragged by the line, not swimming.
@@ -229,8 +209,8 @@ final class FishingScene: MiniGameScene {
         // Refill toward the target population; during a frenzy the water
         // temporarily holds far more fish, then decays back to normal.
         let target = lastUpdate < frenzyUntil
-            ? T.fishCount + FishingRules.frenzyBurstCount
-            : T.fishCount
+            ? tuning.fishCount + tuning.frenzyBurst
+            : tuning.fishCount
         for _ in 0..<max(0, target - fishes.count) {
             spawnFish()
         }
@@ -263,22 +243,15 @@ final class FishingScene: MiniGameScene {
         }
     }
 
-    private func moveHook(toward target: CGPoint, speed: CGFloat, dt: TimeInterval) {
-        let dx = target.x - hook.position.x
-        let dy = target.y - hook.position.y
-        let length = max(0.001, (dx * dx + dy * dy).squareRoot())
-        let step = min(speed * dt, length)
-        hook.position.x += dx / length * step
-        hook.position.y += dy / length * step
-    }
-
     /// Anything within reach of the hook gets caught — but only during the
     /// reel-up. Everything touched accumulates on the line.
     private func checkContact() {
         for fish in fishes where !fish.hooked && fish.position.y < waterTop {
-            guard abs(fish.position.x - hook.position.x) < T.catchRadiusX,
-                  abs(fish.position.y - hook.position.y) < T.catchRadiusY else { continue }
+            guard abs(fish.position.x - hook.position.x) < tuning.reachX,
+                  abs(fish.position.y - hook.position.y) < tuning.reachY else { continue }
             fish.hooked = true
+            fish.removeAction(forKey: "swim")
+            fish.zRotation = fish.xScale > 0 ? 1.2 : -1.2
             hookedFish.append(fish)
             if fish.species.isJunk {
                 Haptics.impact(.rigid)
@@ -286,7 +259,7 @@ final class FishingScene: MiniGameScene {
             } else {
                 Haptics.impact(.medium) // the bite cue — the game's key moment
                 AudioManager.shared.play("sfx_jump")
-                showFloat(String(localized: "fishing.bite"), color: .systemOrange)
+                showFloat(String(localized: "fishing.bite"), color: UIColor(red: 1, green: 0.8, blue: 0.3, alpha: 1))
             }
         }
     }
@@ -298,6 +271,9 @@ final class FishingScene: MiniGameScene {
         let haul = hookedFish
         hookedFish = []
         guard !haul.isEmpty else { return }
+        addChild(BitBurst.make(at: CGPoint(x: hookRest.x, y: waterTop + 6),
+                               colors: [.white, UIColor(red: 0.55, green: 0.85, blue: 0.98, alpha: 1)],
+                               count: 9, size: 8, reach: 34))
 
         var netPoints = 0
         for fish in haul {
@@ -307,6 +283,7 @@ final class FishingScene: MiniGameScene {
                 removeFish(fish)
             } else {
                 netPoints += fish.species.points + combo * FishingRules.comboBonus
+                catches[fish.species.sprite, default: 0] += 1
                 combo += 1
                 comboExpiry = lastUpdate + FishingRules.comboWindow
                 removeFish(fish, caught: true)
@@ -318,9 +295,11 @@ final class FishingScene: MiniGameScene {
         if netPoints > 0 {
             Haptics.notify(.success)
             AudioManager.shared.play("sfx_catch")
-            showFloat(String(localized: "fishing.caught \(netPoints)"), color: .systemGreen)
+            showFloat(String(localized: "fishing.caught \(netPoints)"),
+                      color: UIColor(red: 0.6, green: 1, blue: 0.5, alpha: 1))
         } else {
-            showFloat(String(localized: "fishing.junk \(netPoints)"), color: .systemRed)
+            showFloat(String(localized: "fishing.junk \(netPoints)"),
+                      color: UIColor(red: 1, green: 0.5, blue: 0.45, alpha: 1))
         }
         let bonus = FishingRules.timeBonus(from: previousScore, to: score)
         if bonus > 0 {
@@ -333,8 +312,9 @@ final class FishingScene: MiniGameScene {
         fishes.removeAll { $0 === fish }
         if caught {
             // Fly the fish up to the fisher so the catch reads instantly.
+            let landing = rig.convert(fisher.position, to: self)
             fish.run(.sequence([
-                .group([.move(to: fisher.position, duration: 0.35),
+                .group([.move(to: landing, duration: 0.35),
                         .scale(to: 0.4, duration: 0.35)]),
                 .removeFromParent()
             ]))
@@ -344,19 +324,24 @@ final class FishingScene: MiniGameScene {
         // moveFishes() replenishes toward the population target next frame.
     }
 
-    private func showFloat(_ text: String, color: UIColor) {
-        addChild(FishingOverlay.floater(text, color: color,
-                                        at: CGPoint(x: hook.position.x,
-                                                    y: min(hook.position.y + 30,
-                                                           size.height - 130))))
-    }
-
     private func drawLine() {
+        // Slack while the hook sinks or waits, drawn tight while reeling.
         let path = CGMutablePath()
-        path.move(to: rodTip)
-        path.addLine(to: hook.position)
+        let tip = rodTip
+        path.move(to: tip)
+        let sag: CGFloat
+        switch state {
+        case .reeling: sag = 0
+        case .idle: sag = 0
+        case .casting, .waiting: sag = min(40, abs(hook.position.x - tip.x) * 0.25 + 10)
+        }
+        let middle = CGPoint(x: (tip.x + hook.position.x) / 2 + sag * 0.3,
+                             y: (tip.y + hook.position.y) / 2 - sag)
+        path.addQuadCurve(to: hook.position, control: middle)
         line.path = path
     }
+
+    override var overTally: [TallyItem] { FishingRules.tally(catches) }
 
     private func endGame() {
         guard !gameEnded else { return }
@@ -366,8 +351,14 @@ final class FishingScene: MiniGameScene {
     }
 
     private func updateHUD() {
-        timeLabel.text = "⏱ \(max(0, Int(timeLeft)))s"
-        scoreLabel.text = "\(score)"
+        let seconds = max(0, Int(timeLeft.rounded(.up)))
+        timePlate.text = "\(seconds)"
+        if (seconds <= 10) != timeRunningOut {
+            timeRunningOut = seconds <= 10
+            timePlate.textColor = timeRunningOut ? UIColor(red: 1, green: 0.55, blue: 0.5, alpha: 1) : .white
+        }
+        scorePlate.text = "\(score)"
+        scorePlate.position.x = timePlate.position.x + timePlate.size.width + 8
     }
 
     // MARK: - Touch: tap where the hook should go; tap again to reel back.
@@ -377,9 +368,12 @@ final class FishingScene: MiniGameScene {
         // Never act on the pause button's corner: stealing those near-misses
         // is what made pause feel unresponsive.
         guard !isUnderPauseButton(touch.location(in: self)) else { return }
+        tap(at: touch.location(in: self))
+    }
+
+    func tap(at location: CGPoint) {
         switch state {
         case .idle:
-            let location = touch.location(in: self)
             // The line is exactly as long as the tap is deep: clamp the
             // target into the water body so the hook always submerges.
             let target = CGPoint(x: min(max(location.x, 20), size.width - 20),

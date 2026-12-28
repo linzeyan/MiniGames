@@ -75,44 +75,41 @@ extension PuppetsScene {
         }
     }
 
-    /// The hero puppet, the weapon in hand and how blunt it is, inner
-    /// strength, what's still in effect, and the retreat.
+    /// The weapon in hand and how blunt it is, inner strength, what's still
+    /// in effect, and the retreat; the hero stands on the stage below.
     func drawHero(_ battle: PuppetsBattle, run: PuppetsRun) {
-        let rowY = tableY - T.cardSize.height / 2 - 120
-        let hero = PuppetsStyle.picture(PuppetsStyle.puppet(run.hero), fitting: CGSize(width: 96, height: 128))
-        add(hero, at: CGPoint(x: T.margin + 48, y: rowY))
-        let weaponPoint = CGPoint(x: T.margin + 96 + 12 + T.cardSize.width / 2, y: rowY)
+        let rowY = tableY - T.cardSize.height / 2 - 91
+        let weaponPoint = CGPoint(x: T.margin + T.cardSize.width / 2, y: rowY)
         let fighter = battle.fighter
+        var lines: [String] = []
         if let value = fighter.weapon, let weapon = currentWeapon(battle, value: value) {
             add(PuppetsCards.field(weapon, size: T.cardSize), at: weaponPoint)
-            let edge = fighter.limit.map { String(localized: "puppets.blunt \($0)") }
-                ?? String(localized: "puppets.sharp")
-            let note = PuppetsStyle.label(edge, size: 12, color: .white)
-            add(note, at: CGPoint(x: weaponPoint.x, y: rowY - T.cardSize.height / 2 - 12))
+            lines.append(fighter.limit.map { String(localized: "puppets.blunt \($0)") }
+                ?? String(localized: "puppets.sharp"))
         } else {
             let rect = CGRect(x: weaponPoint.x - T.cardSize.width / 2, y: rowY - T.cardSize.height / 2,
                               width: T.cardSize.width, height: T.cardSize.height)
             let empty = SKShapeNode(rect: rect, cornerRadius: 10)
-            empty.strokeColor = UIColor(white: 1, alpha: 0.4)
-            empty.lineWidth = 1.5
-            empty.fillColor = UIColor(white: 0, alpha: 0.25)
+            empty.strokeColor = PuppetsStyle.gold.withAlphaComponent(0.6)
+            empty.lineWidth = 2
+            empty.fillColor = UIColor(white: 0, alpha: 0.35)
             add(empty)
-            add(PuppetsStyle.label(String(localized: "puppets.bare_hands"), size: 13, color: .white), at: weaponPoint)
+            add(PuppetsStyle.label(String(localized: "puppets.bare_hands"), size: 14, color: .white), at: weaponPoint)
         }
-        var lines = [String(localized: "puppets.stat.qi") + " " + qiPips(battle.qi)]
+        lines.insert(String(localized: "puppets.stat.qi") + " " + qiPips(battle.qi), at: 0)
         if fighter.shield > 0 { lines.append(String(localized: "puppets.shield_left \(fighter.shield)")) }
         if fighter.nextWeaken > 0 { lines.append(String(localized: "puppets.fx.weaken \(fighter.nextWeaken)")) }
         if fighter.turnWeaken > 0 { lines.append(String(localized: "puppets.fx.weaken_turn \(fighter.turnWeaken)")) }
         if fighter.everyPotion { lines.append(String(localized: "puppets.fx.every_potion")) }
-        let statusX = weaponPoint.x + T.cardSize.width / 2 + 12
-        for (index, line) in lines.enumerated() {
-            let label = PuppetsStyle.label(line, size: 13, color: index == 0 ? PuppetsStyle.gold : .white)
+        let statusX = weaponPoint.x + T.cardSize.width / 2 + 14
+        for (index, line) in lines.prefix(4).enumerated() {
+            let label = PuppetsStyle.label(line, size: 14, color: index == 0 ? PuppetsStyle.gold : .white)
             label.horizontalAlignmentMode = .left
-            label.position = CGPoint(x: statusX, y: rowY + 50 - CGFloat(index) * 20)
+            label.position = CGPoint(x: statusX, y: rowY + 50 - CGFloat(index) * 19)
             PuppetsStyle.fit(label, width: width - statusX - 8)
             add(label)
         }
-        let retreat = CGRect(x: statusX, y: rowY - 60, width: width - statusX - 14, height: 42)
+        let retreat = CGRect(x: statusX, y: rowY - 58, width: width - statusX - 14, height: 44)
         button(String(localized: "puppets.retreat \(battle.retreatsLeft)"), retreat, .retreat, primary: false,
                enabled: battle.canRetreat)
     }

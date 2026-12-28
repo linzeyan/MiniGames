@@ -78,6 +78,9 @@ final class PuppetsScene: MiniGameScene {
     var targets: [(frame: CGRect, tap: Tap)] = []
     let stage = SKNode()
     let effects = SKNode()
+    let cast = SKNode()
+    let heroActor = SKSpriteNode()
+    let foeActor = SKSpriteNode()
     /// Battle turn last drawn, so a fresh deal pops in once.
     var shownTurn = 0
     /// A finished battle's last moment on screen; input waits.
@@ -99,6 +102,15 @@ final class PuppetsScene: MiniGameScene {
         if let run = progress.run, !run.isWellFormed || UserDefaults.standard.integer(forKey: "puppets.round") > 0 {
             progress.run = nil
         }
+        #if DEBUG
+        // `-puppets.boss YES` walks the run in progress up to its act's boss,
+        // so the boss battle can be shot without playing the act through.
+        if UserDefaults.standard.bool(forKey: "puppets.boss"), var run = progress.run, run.layers.count > 1 {
+            run.layer = run.layers.count - 2
+            run.node = 0
+            progress.run = run
+        }
+        #endif
         self.progress = progress
         super.init(size: size)
         phase = progress.run == nil ? .plays : .map
@@ -128,6 +140,7 @@ final class PuppetsScene: MiniGameScene {
         veil.zPosition = -5
         addChild(veil)
         addChild(stage)
+        setUpCast()
         effects.zPosition = 50
         addChild(effects)
         render()

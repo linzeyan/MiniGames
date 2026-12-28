@@ -20,6 +20,13 @@ enum RooftopArt {
         context.fill(rect)
     }
 
+    /// The sprites' dark outline around a texture's drawn shape.
+    private static func outline(_ context: CGContext, _ rect: CGRect, width: CGFloat = 2) {
+        context.setStrokeColor(Chrome.ink.cgColor)
+        context.setLineWidth(width)
+        context.stroke(rect.insetBy(dx: width / 2, dy: width / 2))
+    }
+
     private static func cropped(_ name: String, _ rect: CGRect) -> SKTexture {
         let source = SKTexture(imageNamed: name)
         let side = source.size()
@@ -53,6 +60,7 @@ enum RooftopArt {
         context.fillEllipse(in: CGRect(x: 6, y: 41, width: 9, height: 8))
         context.fillEllipse(in: CGRect(x: 30, y: 42, width: 8, height: 7))
         fill(context, UIColor(white: 0, alpha: 0.18), CGRect(x: 2, y: 52, width: 44, height: 4))
+        outline(context, CGRect(x: 0, y: 2, width: 48, height: 50))
     }
 
     static let plainWindow = draw(CGSize(width: 40, height: 48)) { context in
@@ -61,6 +69,7 @@ enum RooftopArt {
         fill(context, UIColor(red: 0.95, green: 0.88, blue: 0.62, alpha: 1), CGRect(x: 3, y: 3, width: 12, height: 40))
         fill(context, UIColor(white: 0.93, alpha: 1), CGRect(x: 19, y: 3, width: 2, height: 40))
         fill(context, UIColor(white: 0, alpha: 0.2), CGRect(x: 0, y: 43, width: 40, height: 5))
+        outline(context, CGRect(x: 0, y: 0, width: 40, height: 48))
     }
 
     static let aircon = draw(CGSize(width: 34, height: 28)) { context in
@@ -74,23 +83,32 @@ enum RooftopArt {
         context.fillEllipse(in: CGRect(x: 9, y: 8, width: 6, height: 6))
         fill(context, UIColor(white: 0.6, alpha: 1), CGRect(x: 24, y: 5, width: 6, height: 2))
         fill(context, UIColor(white: 0.6, alpha: 1), CGRect(x: 24, y: 10, width: 6, height: 2))
+        outline(context, CGRect(x: 0, y: 0, width: 34, height: 23), width: 1.6)
     }
 
+    /// Vertical shop signs with real names, lit boxes in the sprites' outline.
     static let signs: [SKTexture] = [
-        (UIColor(red: 0.86, green: 0.2, blue: 0.18, alpha: 1), UIColor(white: 0.98, alpha: 1)),
-        (UIColor(red: 0.98, green: 0.82, blue: 0.2, alpha: 1), UIColor(red: 0.75, green: 0.14, blue: 0.12, alpha: 1)),
-        (UIColor(red: 0.16, green: 0.38, blue: 0.7, alpha: 1), UIColor(white: 0.98, alpha: 1)),
-        (UIColor(white: 0.97, alpha: 1), UIColor(red: 0.12, green: 0.45, blue: 0.3, alpha: 1))
-    ].map { panel, mark in
+        ("西藥房", UIColor(red: 0.86, green: 0.2, blue: 0.18, alpha: 1), UIColor(white: 0.98, alpha: 1)),
+        ("補習班", UIColor(red: 0.98, green: 0.82, blue: 0.2, alpha: 1),
+         UIColor(red: 0.75, green: 0.14, blue: 0.12, alpha: 1)),
+        ("診所", UIColor(red: 0.16, green: 0.38, blue: 0.7, alpha: 1), UIColor(white: 0.98, alpha: 1)),
+        ("當舖", UIColor(white: 0.97, alpha: 1), UIColor(red: 0.12, green: 0.45, blue: 0.3, alpha: 1))
+    ].map { name, panel, mark in
         draw(CGSize(width: 30, height: 120)) { context in
             fill(context, steel, CGRect(x: 0, y: 0, width: 30, height: 120))
             fill(context, panel, CGRect(x: 2, y: 2, width: 26, height: 116))
-            for row in 0..<4 {
-                let top = 10 + CGFloat(row) * 27
-                fill(context, mark, CGRect(x: 8, y: top, width: 14, height: 4))
-                fill(context, mark, CGRect(x: 13, y: top, width: 4, height: 17))
-                fill(context, mark, CGRect(x: 8, y: top + 10, width: 14, height: 3))
+            fill(context, UIColor(white: 0, alpha: 0.14), CGRect(x: 2, y: 104, width: 26, height: 14))
+            let font = UIFont.systemFont(ofSize: 21, weight: .black)
+            let pitch = min(30, 104 / CGFloat(name.count))
+            let start = 6 + (104 - pitch * CGFloat(name.count)) / 2
+            for (row, character) in name.enumerated() {
+                let glyph = NSAttributedString(string: String(character),
+                                               attributes: [.font: font, .foregroundColor: mark])
+                let size = glyph.size()
+                let top = start + CGFloat(row) * pitch + (pitch - size.height) / 2
+                glyph.draw(at: CGPoint(x: 15 - size.width / 2, y: top))
             }
+            outline(context, CGRect(x: 0, y: 0, width: 30, height: 120))
         }
     }
 

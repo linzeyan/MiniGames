@@ -12,7 +12,7 @@ final class PipesBoardNode: SKNode {
     private var shownLeaks: Set<PipesRules.Leak> = []
 
     /// Fitted into `rect`, cells at most `maxSide` points.
-    init(width: Int, height: Int, in rect: CGRect, maxSide: CGFloat = 80) {
+    init(width: Int, height: Int, in rect: CGRect, maxSide: CGFloat = 92) {
         self.width = width
         self.height = height
         side = floor(min(maxSide, (rect.width - 20) / CGFloat(width), (rect.height - 20) / CGFloat(height)))

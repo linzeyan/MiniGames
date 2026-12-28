@@ -69,12 +69,11 @@ enum PetStyle {
         return button
     }
 
-    /// A care button: a symbol over its name.
-    static func careButton(_ symbol: String, _ text: String, in rect: CGRect, tint: UIColor,
-                           enabled: Bool) -> SKShapeNode {
+    /// A care button: its painted icon over its name.
+    static func careButton(_ picture: String, _ text: String, in rect: CGRect, enabled: Bool) -> SKShapeNode {
         let button = panel(rect, radius: 16)
-        let icon = symbolSprite(symbol, size: 22, color: tint)
-        icon.position = CGPoint(x: rect.midX, y: rect.midY + 10)
+        let icon = self.picture(picture, fitting: CGSize(width: 40, height: 34))
+        icon.position = CGPoint(x: rect.midX, y: rect.midY + 9)
         button.addChild(icon)
         let caption = label(text, size: 14)
         caption.position = CGPoint(x: rect.midX, y: rect.minY + 15)
@@ -82,15 +81,6 @@ enum PetStyle {
         button.addChild(caption)
         button.alpha = enabled ? 1 : 0.45
         return button
-    }
-
-    static func symbolSprite(_ symbol: String, size: CGFloat, color: UIColor) -> SKSpriteNode {
-        let config = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
-        guard let image = UIImage(systemName: symbol, withConfiguration: config)?
-            .withTintColor(color, renderingMode: .alwaysOriginal) else { return SKSpriteNode() }
-        // Redrawn at screen scale; a symbol's own image comes out soft as a texture.
-        let sharp = UIGraphicsImageRenderer(size: image.size).image { _ in image.draw(at: .zero) }
-        return SKSpriteNode(texture: SKTexture(image: sharp), size: image.size)
     }
 
     /// A sprite fitted into `box`, keeping its shape.
@@ -101,32 +91,37 @@ enum PetStyle {
         return SKSpriteNode(texture: texture, size: CGSize(width: size.width * scale, height: size.height * scale))
     }
 
-    /// Four hearts, `filled` of them red.
-    static func hearts(_ filled: Int, size: CGFloat = 15) -> SKNode {
+    /// Four hearts, `filled` of them red, drawn in the shared kit.
+    static func hearts(_ filled: Int, size: CGFloat = 17) -> SKNode {
         let row = SKNode()
         for index in 0..<PetTuning.hearts {
-            let full = index < filled
-            let heart = symbolSprite(full ? "heart.fill" : "heart", size: size,
-                                     color: full ? PetStyle.heart : PetStyle.faded)
-            heart.position = CGPoint(x: CGFloat(index) * (size + 5), y: 0)
+            let heart = Chrome.iconNode(index < filled ? .heart : .heartEmpty, size: size)
+            if index >= filled {
+                heart.color = edge
+                heart.colorBlendFactor = 0.5
+            }
+            heart.position = CGPoint(x: CGFloat(index) * (size + 4), y: 0)
             row.addChild(heart)
         }
         return row
     }
 
-    /// A banner that floats up and fades.
+    /// A tappable chip along the top: a wooden plate from the shared kit.
+    static func chip(_ icon: Chrome.Icon?, _ text: String) -> ChromePlate {
+        let plate = ChromePlate(icon: icon, fill: edge, height: 36, fontSize: 16)
+        plate.text = text
+        return plate
+    }
+
+    /// A banner from the shared kit in the news's color: amber, leaf, red or wood.
     static func banner(_ text: String, at point: CGPoint, color: UIColor = .white) -> SKNode {
-        let node = SKNode()
-        node.position = point
+        let fill = switch color {
+        case gold: UIColor(red: 0.85, green: 0.55, blue: 0.12, alpha: 1)
+        case leaf, capsule: color
+        default: edge
+        }
+        let node = Chrome.banner(text, fill: fill, at: point, duration: 1.1)
         node.zPosition = 80
-        let shadow = label(text, size: 24, color: UIColor(white: 0, alpha: 0.6))
-        shadow.position = CGPoint(x: 1.5, y: -1.5)
-        node.addChild(shadow)
-        node.addChild(label(text, size: 24, color: color))
-        node.setScale(0.6)
-        node.run(.sequence([.scale(to: 1, duration: 0.15), .wait(forDuration: 1.1),
-                            .group([.moveBy(x: 0, y: 30, duration: 0.5), .fadeOut(withDuration: 0.5)]),
-                            .removeFromParent()]))
         return node
     }
 }

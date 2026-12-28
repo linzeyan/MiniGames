@@ -32,7 +32,8 @@ final class AlleyScene: MiniGameScene {
     private var snackNode: SKSpriteNode?
     private var lifeNodes: [SKSpriteNode] = []
     private var levelSnack = SKSpriteNode()
-    private let scoreLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let scorePlate = ChromePlate(icon: .star, fill: AlleyStyle.ink, height: 40, minWidth: 112, fontSize: 20)
+    private var lanterns: [SKSpriteNode] = []
     private var plateLabel = SKLabelNode()
     private var catGait = Gait(T.catGait, calm: UIAccessibility.isReduceMotionEnabled)
     private var dogGaits: [Gait] = []
@@ -88,23 +89,24 @@ final class AlleyScene: MiniGameScene {
         plate.position = CGPoint(x: size.width / 2, y: size.height - 80)
         addChild(plate)
         plateLabel = label
-        addChild(AlleyStyle.pill(CGRect(x: 16, y: size.height - 98, width: 108, height: 36)))
-        scoreLabel.fontSize = 20
-        scoreLabel.fontColor = AlleyStyle.paper
-        scoreLabel.verticalAlignmentMode = .center
-        scoreLabel.horizontalAlignmentMode = .left
-        scoreLabel.position = CGPoint(x: 32, y: size.height - 80)
-        scoreLabel.zPosition = 11
-        addChild(scoreLabel)
-        catNode = AlleyStyle.sprite(AlleyStyle.catFrames[0], side: cell * T.actorScale, layer: 6)
+        scorePlate.position = CGPoint(x: 16, y: size.height - 80)
+        scorePlate.zPosition = 10
+        scorePlate.textColor = AlleyStyle.paper
+        addChild(scorePlate)
+        catNode = AlleyStyle.walker(AlleyStyle.catFrames[0], side: cell * T.actorScale, layer: 6)
         addChild(catNode)
         dogNodes = Rules.Kind.allCases.map {
-            AlleyStyle.sprite(AlleyStyle.dogs[$0.rawValue], side: cell * T.actorScale, layer: 5)
+            AlleyStyle.walker(AlleyStyle.dogs[$0.rawValue][0], side: cell * T.actorScale, layer: 5)
         }
         dogNodes.forEach(addChild)
-        let kennel = AlleyStyle.sprite(AlleyStyle.kennel, side: cell * 1.3, layer: 4)
+        let kennel = AlleyStyle.walker(AlleyStyle.kennel, side: cell * 1.3, layer: 4)
         kennel.position = point(Maze.den)
         addChild(kennel)
+        let sign = Chrome.plateNode(size: CGSize(width: CGFloat(Maze.width) * cell, height: cell * 1.6),
+                                    fill: AlleyStyle.wood, radius: 10)
+        sign.position = CGPoint(x: size.width / 2, y: origin.y - cell * 1.1)
+        sign.zPosition = 9
+        addChild(sign)
         levelSnack = AlleyStyle.sprite(AlleyStyle.snacks[0], side: cell * 1.2, layer: 10)
         levelSnack.position = CGPoint(x: origin.x + CGFloat(Maze.width) * cell - cell * 0.6, y: origin.y - cell * 1.1)
         addChild(levelSnack)
@@ -117,6 +119,8 @@ final class AlleyScene: MiniGameScene {
         node.position = origin
         addChild(node)
         mazeNode = node
+        lanterns = AlleyStyle.lanterns(game.maze, cell: cell)
+        lanterns.forEach(node.addChild)
         fishNodes.values.forEach { $0.removeFromParent() }
         fishNodes = [:]
         for fish in game.fish {
@@ -137,7 +141,8 @@ final class AlleyScene: MiniGameScene {
         snackNode?.removeFromParent()
         snackNode = nil
         levelSnack.texture = AlleyStyle.snacks[game.snackKind]
-        plateLabel.text = String(localized: "alley.level \(game.level)")
+        plateLabel.attributedText = Chrome.text(String(localized: "alley.level \(game.level)"),
+                                                font: Chrome.numberFont(size: 17))
         resetActors()
         refreshHUD()
     }
@@ -162,9 +167,9 @@ final class AlleyScene: MiniGameScene {
     }
 
     private func refreshHUD() {
-        scoreLabel.text = "\(game.score)"
+        scorePlate.text = "\(game.score)"
         while lifeNodes.count < game.lives {
-            let node = AlleyStyle.sprite(AlleyStyle.catFrames[0], side: cell * 1.0, layer: 10)
+            let node = AlleyStyle.sprite(AlleyStyle.catLife, side: cell * 1.0, layer: 10)
             node.position = CGPoint(x: origin.x + cell * (0.6 + 1.05 * CGFloat(lifeNodes.count)),
                                     y: origin.y - cell * 1.1)
             node.xScale = -1
@@ -189,7 +194,8 @@ final class AlleyScene: MiniGameScene {
         if !hintShown {
             hintShown = true
             addChild(AlleyStyle.banner(String(localized: "hint.alley"),
-                                       at: CGPoint(x: size.width / 2, y: bannerPoint.y + cell * 2.4), duration: 3))
+                                       at: CGPoint(x: size.width / 2, y: origin.y + CGFloat(Maze.height) * cell + 40),
+                                       duration: 3))
         }
         carry += dt
         var ticks = 0
@@ -246,6 +252,7 @@ final class AlleyScene: MiniGameScene {
             Haptics.notify(.success)
             AudioManager.shared.play("sfx_alley_clear")
             addChild(AlleyStyle.banner(String(localized: "alley.cleared"), at: bannerPoint, duration: 1.6))
+            AlleyStyle.celebrate(lanterns: lanterns, cat: catNode, cell: cell, calm: calm)
         case .reset:
             resetActors()
         case .nextLevel:
@@ -272,6 +279,7 @@ final class AlleyScene: MiniGameScene {
         AudioManager.shared.play("sfx_hurt")
         catNode.texture = AlleyStyle.catCaught
         catNode.run(.sequence([.wait(forDuration: 0.5), .fadeAlpha(to: 0.35, duration: 0.6)]))
+        AlleyStyle.dizzy(at: catNode.position, cell: cell, screen: size, calm: calm).forEach(addChild)
         refreshHUD()
         if game.lives > 0 {
             addChild(AlleyStyle.banner(String(localized: "alley.caught"), at: bannerPoint, duration: 1))
@@ -336,7 +344,7 @@ extension AlleyScene {
         if game.cat.heading == .left { catFacing = -1 }
         if game.cat.heading == .right { catFacing = 1 }
         if game.stage != .caught && game.stage != .over {
-            catNode.texture = AlleyStyle.catFrames[catGait.isWalking ? catGait.stepIndex % 2 : 0]
+            catNode.texture = AlleyStyle.catFrames[catGait.isWalking ? catGait.stepIndex % 4 : 0]
         }
         catNode.wear(catGait.pose, at: catPoint, facing: catFacing)
         catNode.alpha = game.stage == .caught ? catNode.alpha : tunnelAlpha(game.cat.position.x)
@@ -349,13 +357,12 @@ extension AlleyScene {
             if dog.mover.heading == .right { dogFacings[index] = 1 }
             let scared = dog.state == .scared && !(game.fright < T.blinkFrom && Int(game.fright * 4) % 2 == 0)
             let cowering = scared || dog.state == .returning
-            node.texture = cowering ? AlleyStyle.scaredDogs[index] : AlleyStyle.dogs[index]
-            node.color = AlleyStyle.enamel
-            node.colorBlendFactor = cowering ? 0.45 : 0
+            node.texture = cowering ? AlleyStyle.scaredDogs[index]
+                : AlleyStyle.dogs[index][dogGaits[index].isWalking ? dogGaits[index].stepIndex % 4 : 0]
             node.wear(dogGaits[index].pose, at: spot, facing: dogFacings[index])
             if dog.state == .returning || dog.state == .penned {
-                node.xScale *= 0.8
-                node.yScale *= 0.8
+                node.xScale *= 0.7
+                node.yScale *= 0.7
             }
             node.alpha = (dog.state == .returning ? 0.5 : 1) * tunnelAlpha(dog.mover.position.x)
         }
@@ -374,7 +381,7 @@ extension AlleyScene {
 
     private func penPoint(_ index: Int) -> CGPoint {
         let center = point(Maze.den)
-        return CGPoint(x: center.x + cell * (CGFloat(index) - 1.5) * 0.75, y: center.y)
+        return CGPoint(x: center.x + cell * (CGFloat(index) - 1.5) * 1.0, y: center.y)
     }
 
     private func point(_ spot: Rules.Cell) -> CGPoint {

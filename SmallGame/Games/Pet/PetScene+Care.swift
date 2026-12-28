@@ -20,6 +20,7 @@ extension PetScene {
             AudioManager.shared.play("sfx_flush")
             Haptics.impact(.medium)
             announce(String(localized: "pet.cleaned"), color: PetStyle.leaf)
+            cheer()
         case .medicine:
             _ = PetRules.medicine(&save.pet)
             poke("pet_syringe")
@@ -61,6 +62,26 @@ extension PetScene {
                             .fadeOut(withDuration: 0.15), .removeFromParent()]))
         petNode.run(.sequence([.wait(forDuration: 0.3), .scaleY(to: 1.08, duration: 0.08),
                                .scaleY(to: 1, duration: 0.12)]))
+        cheer(after: 0.35)
+    }
+
+    /// The pet beams in its happy pose and hops for joy twice; with Reduce
+    /// Motion it holds the pose without hopping.
+    func cheer(after delay: TimeInterval = 0) {
+        let pet = save.pet
+        guard pet.exists, pet.stage != .egg, !pet.sick, !daytime.isAsleep else { return }
+        let happy = PetContent.picture(pet.form) + "_happy"
+        let beam = SKAction.run { [weak self] in self?.wear(happy) }
+        let settle = SKAction.run { [weak self] in
+            guard let self, let shown = petNode.name else { return }
+            wear(shown)
+        }
+        let hop = SKAction.sequence([.moveBy(x: 0, y: 18, duration: 0.12), .moveBy(x: 0, y: -18, duration: 0.14)])
+        hop.timingMode = .easeOut
+        let joy: SKAction = UIAccessibility.isReduceMotionEnabled
+            ? .sequence([beam, .wait(forDuration: 1.2), settle])
+            : .sequence([beam, hop, hop, .wait(forDuration: 0.5), settle])
+        petNode.run(.sequence([.wait(forDuration: delay), joy]), withKey: "cheer")
     }
 
     func spin() {

@@ -4,59 +4,86 @@ import UIKit
 enum MachineHUD {
     typealias Style = MachineStyle
 
-    static func pill(_ rect: CGRect) -> SKShapeNode {
-        let pill = Style.box(rect, radius: rect.height / 2, fill: Style.desk.withAlphaComponent(0.88),
-                             stroke: Style.chalk.withAlphaComponent(0.25), width: 1)
-        pill.zPosition = 10
-        return pill
+    static let plateFill = Style.slate
+
+    static func levelPlate() -> ChromePlate {
+        let plate = ChromePlate(icon: .flag, fill: plateFill, height: 44, minWidth: 112, fontSize: 20)
+        plate.zPosition = 10
+        return plate
     }
 
-    static func roundButton(_ symbol: String, radius: CGFloat) -> SKNode {
+    /// The hint button: a chalkboard plate with a lit bulb, drawn in the kit's ink.
+    static func hintButton() -> SKNode {
         let node = SKNode()
         node.zPosition = 10
-        node.addChild(Style.disc(CGPoint(x: 0, y: -2), radius, fill: UIColor(white: 0, alpha: 0.3)))
-        node.addChild(Style.disc(.zero, radius, fill: Style.desk.withAlphaComponent(0.9),
-                                 stroke: Style.chalk.withAlphaComponent(0.3), width: 1))
-        node.addChild(Style.symbol(symbol, size: radius * 0.8, color: Style.yellow))
+        node.addChild(Chrome.plateNode(size: CGSize(width: 46, height: 46), fill: plateFill, radius: 23))
+        let bulb = SKSpriteNode(texture: bulbTexture, size: CGSize(width: 30, height: 30))
+        bulb.zPosition = 1
+        node.addChild(bulb)
         return node
     }
 
-    /// Start while the machine is still; Reset while it runs.
+    private static let bulbTexture: SKTexture = {
+        let side: CGFloat = 30
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+            let cg = context.cgContext
+            let glass = UIBezierPath(ovalIn: CGRect(x: 6, y: 2.5, width: 18, height: 17))
+            cg.setFillColor(Style.yellow.cgColor)
+            cg.addPath(glass.cgPath)
+            cg.fillPath()
+            cg.setFillColor(UIColor(white: 1, alpha: 0.6).cgColor)
+            cg.fillEllipse(in: CGRect(x: 10, y: 6, width: 5, height: 4))
+            let base = UIBezierPath(roundedRect: CGRect(x: 10.5, y: 19.5, width: 9, height: 7.5), cornerRadius: 2)
+            cg.setFillColor(Style.chalk.cgColor)
+            cg.addPath(base.cgPath)
+            cg.fillPath()
+            cg.setStrokeColor(Chrome.ink.cgColor)
+            cg.setLineWidth(Chrome.outline)
+            cg.setLineJoin(.round)
+            cg.addPath(glass.cgPath)
+            cg.addPath(base.cgPath)
+            cg.strokePath()
+            cg.setLineWidth(1.5)
+            cg.move(to: CGPoint(x: 11, y: 23.2))
+            cg.addLine(to: CGPoint(x: 19, y: 23.2))
+            cg.strokePath()
+        }
+        return SKTexture(image: image)
+    }()
+
+    /// Start while the machine is still (the lab's red button); Reset while it runs.
     static func goButton(size: CGSize, running: Bool) -> SKNode {
         let node = SKNode()
         node.zPosition = 10
-        let rect = CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height)
-        let fill = running ? Style.desk : Style.pink
-        node.addChild(Style.box(rect.offsetBy(dx: 0, dy: -4), radius: size.height / 2,
-                                fill: MachineBoardNode.mix(fill, .black, 0.35)))
-        node.addChild(Style.box(rect, radius: size.height / 2, fill: fill,
-                                stroke: running ? Style.chalk : UIColor(white: 1, alpha: 0.35), width: running ? 2 : 1))
-        let icon = Style.symbol(running ? "arrow.counterclockwise" : "play.fill", size: 18, color: Style.chalk)
-        let label = Style.label(String(localized: running ? "machine.reset" : "machine.start"), size: 22)
-        let total = icon.size.width + 8 + label.frame.width
-        icon.position = CGPoint(x: -total / 2 + icon.size.width / 2, y: 0)
-        label.position = CGPoint(x: -total / 2 + icon.size.width + 8 + label.frame.width / 2, y: -1)
-        node.addChild(icon)
+        node.addChild(Chrome.plateNode(size: size, fill: running ? plateFill : Style.red))
+        let label = Chrome.label(String(localized: running ? "machine.reset" : "machine.start"),
+                                 font: Chrome.numberFont(size: 24))
+        label.zPosition = 1
         node.addChild(label)
         return node
     }
 
-    static func banner(_ text: String, at position: CGPoint, width limit: CGFloat, duration: TimeInterval,
-                       color: UIColor = Style.chalk) -> SKNode {
-        let label = Style.label(text, size: 17, color: color)
-        if label.frame.width > limit - 40 {
-            label.fontSize = max(12, (17 * (limit - 40) / label.frame.width).rounded(.down))
-        }
-        let width = label.frame.width + 40
-        let banner = pill(CGRect(x: -width / 2, y: -22, width: width, height: 44))
+    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval,
+                       fill: UIColor = plateFill) -> SKNode {
+        let label = Chrome.label(text, font: Chrome.numberFont(size: 20))
         label.zPosition = 1
+        let banner = Chrome.plateNode(size: CGSize(width: max(140, label.frame.width + 44), height: 48), fill: fill)
         banner.addChild(label)
         banner.position = position
         banner.zPosition = 30
         banner.alpha = 0
+        if UIAccessibility.isReduceMotionEnabled {
+            banner.run(.sequence([.fadeIn(withDuration: 0.15), .wait(forDuration: duration),
+                                  .fadeOut(withDuration: 0.2), .removeFromParent()]))
+        } else {
+            banner.setScale(0.96)
+            let enter = SKAction.group([.fadeIn(withDuration: 0.18), .scale(to: 1, duration: 0.18)])
+            enter.timingMode = .easeOut
+            let exit = SKAction.group([.fadeOut(withDuration: 0.22), .moveBy(x: 0, y: 6, duration: 0.22)])
+            exit.timingMode = .easeOut
+            banner.run(.sequence([enter, .wait(forDuration: duration), exit, .removeFromParent()]))
+        }
         banner.name = "banner"
-        banner.run(.sequence([.fadeIn(withDuration: 0.15), .wait(forDuration: duration),
-                              .fadeOut(withDuration: 0.25), .removeFromParent()]))
         return banner
     }
 

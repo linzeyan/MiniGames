@@ -38,6 +38,7 @@ extension PipesScene {
         for cell in rush.round.blocked {
             let index = cell.x * 7 + cell.y * 3
             let art = PipesStyle.sprite(index % 2 == 0 ? "pipes_ac" : "pipes_planter", side: board.side * 0.9)
+            art.addContactShadow(width: board.side * 0.8, below: board.side * 0.34, alpha: 0.35)
             art.position = board.center(cell)
             art.zPosition = 3
             board.addChild(art)
@@ -59,7 +60,7 @@ extension PipesScene {
             let tip = rush.round.number == 1 ? String(localized: "pipes.tip.rush")
                 : String(localized: "pipes.tip.blocked")
             content.addChild(PipesStyle.banner(tip, at: CGPoint(x: size.width / 2, y: board.frameRect.midY),
-                                               duration: 2.6, size: 16))
+                                               duration: 2.6))
         }
     }
 
@@ -162,7 +163,7 @@ extension PipesScene {
         AudioManager.shared.play("sfx_pipes_clear")
         let middle = CGPoint(x: size.width / 2, y: board?.frameRect.midY ?? size.height / 2)
         content.addChild(PipesStyle.banner(String(localized: "pipes.round.done \(rush.round.number)"), at: middle,
-                                           duration: T.roundDelay - 0.6))
+                                           duration: T.roundDelay - 0.6, done: true))
         run(.sequence([.wait(forDuration: T.roundDelay), .run { [weak self] in
             guard let self, var next = self.rush else { return }
             next.nextRound()

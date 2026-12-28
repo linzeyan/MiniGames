@@ -49,12 +49,11 @@ final class PipesScene: MiniGameScene {
     var queueNode: PipesQueueNode?
     let head = SKShapeNode()
     let tapStatus = SKNode()
-    let levelLabel = PipesStyle.label("", size: 17)
-    let levelPill = SKNode()
-    let modeButton = PipesStyle.button("arrow.left.arrow.right")
-    let undoButton = PipesStyle.button("arrow.uturn.backward")
-    let hintButton = PipesStyle.button("lightbulb")
-    let restartButton = PipesStyle.button("arrow.counterclockwise")
+    let levelPlate = ChromePlate(fill: PipesStyle.steel)
+    let modeButton = PipesStyle.button(.swap)
+    let undoButton = PipesStyle.button(.undo)
+    let hintButton = PipesStyle.button(.hint)
+    let restartButton = PipesStyle.button(.restart)
 
     // Debug/automation hook: `simctl launch ... -pipes.demo YES` plays by
     // itself — turns each puzzle to its solution, or lays the rush's pipes
@@ -125,23 +124,21 @@ final class PipesScene: MiniGameScene {
         SaveStore().save(save, for: .pipes)
         modeButton.position = CGPoint(x: 44, y: hudY)
         content.addChild(modeButton)
-        levelPill.removeAllChildren()
-        content.addChild(levelPill)
-        levelLabel.zPosition = 11
-        content.addChild(levelLabel)
+        levelPlate.position = CGPoint(x: 80, y: hudY)
+        levelPlate.zPosition = 11
+        content.addChild(levelPlate)
         switch next {
         case .puzzle: startPuzzle()
         case .rush: startRush()
         }
     }
 
-    /// The level or round pill grows with its text.
+    /// The level or round plate grows with its text.
     func showLevel(_ text: String) {
-        levelLabel.text = text
-        let width = ceil(levelLabel.frame.width) + 32
-        levelPill.removeAllChildren()
-        levelPill.addChild(PipesStyle.pill(CGRect(x: 80, y: hudY - 20, width: width, height: 40)))
-        levelLabel.position = CGPoint(x: 80 + width / 2, y: hudY)
+        levelPlate.text = text
+        if let meter {
+            meter.position.x = levelPlate.position.x + levelPlate.size.width + 8 + meter.width
+        }
     }
 
     func isNear(_ point: CGPoint, _ node: SKNode, reach: CGFloat = T.buttonReach) -> Bool {

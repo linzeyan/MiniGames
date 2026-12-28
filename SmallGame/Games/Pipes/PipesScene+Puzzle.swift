@@ -30,7 +30,7 @@ extension PipesScene {
         refreshPuzzle(animated: false)
         if let tip = Self.tip(for: level) {
             content.addChild(PipesStyle.banner(tip, at: CGPoint(x: size.width / 2, y: board.frameRect.midY),
-                                               duration: 3, size: 16))
+                                               duration: 3))
         }
     }
 
@@ -78,12 +78,12 @@ extension PipesScene {
                 : PipesStyle.sprite("pipes_faucet", side: 26)
             icon.position.x = 10
             group.addChild(icon)
-            let count = PipesStyle.label("\(own.filter { running.contains($0.index) }.count)/\(own.count)", size: 17,
-                                         font: PipesStyle.digits)
+            let count = PipesStyle.outlined("\(own.filter { running.contains($0.index) }.count)/\(own.count)",
+                                            size: 19, digits: true)
             count.horizontalAlignmentMode = .left
             count.position.x = 24
             group.addChild(count)
-            let widest = PipesStyle.label("\(own.count)/\(own.count)", size: 17, font: PipesStyle.digits)
+            let widest = PipesStyle.outlined("\(own.count)/\(own.count)", size: 19, digits: true)
             group.userData = ["width": 30 + max(count.frame.width, widest.frame.width)]
             pieces.append(group)
         }
@@ -156,11 +156,12 @@ extension PipesScene {
                 let wave = Double(cell.x + session.board.height - 1 - cell.y) * 0.03
                 node.run(.sequence([.wait(forDuration: wave), .scale(to: 1.08, duration: 0.1),
                                     .scale(to: 1, duration: 0.14)]))
+                node.splash(after: wave)
             }
         }
         content.addChild(PipesStyle.banner(String(localized: "pipes.cleared"),
                                            at: CGPoint(x: size.width / 2, y: board.frameRect.midY),
-                                           duration: T.clearDelay - 0.5))
+                                           duration: T.clearDelay - 0.5, done: true))
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             guard let self, mode == .puzzle else { return }
             level += 1

@@ -6,13 +6,9 @@ import SpriteKit
 /// tappable never drift apart; the pet itself stays one sprite so its walk
 /// isn't cut short by every redraw.
 extension PetScene {
-    static let careButtons: [(action: PetRules.Action, symbol: String, tint: UIColor)] = [
-        (.feed, "fork.knife", PetStyle.capsule),
-        (.play, "gamecontroller.fill", PetStyle.heart),
-        (.train, "dumbbell.fill", PetStyle.edge),
-        (.clean, "sparkles", PetStyle.leaf),
-        (.medicine, "syringe.fill", UIColor(red: 0.3, green: 0.55, blue: 0.85, alpha: 1)),
-        (.lights, "lightbulb.fill", PetStyle.gold)
+    static let careButtons: [(action: PetRules.Action, picture: String)] = [
+        (.feed, "pet_food"), (.play, "pet_icon_play"), (.train, "pet_icon_train"),
+        (.clean, "pet_icon_clean"), (.medicine, "pet_syringe"), (.lights, "pet_icon_lamp_on")
     ]
 
     var width: CGFloat { size.width }
@@ -71,6 +67,7 @@ extension PetScene {
         let house = PetStyle.picture("pet_house", fitting: CGSize(width: 130, height: 130))
         house.position = CGPoint(x: 76, y: floorY + 52)
         house.zPosition = -1
+        house.addContactShadow(width: 120, below: 56, alpha: 0.3)
         room.addChild(house)
         petNode.zPosition = 2
         room.addChild(petNode)
@@ -87,28 +84,35 @@ extension PetScene {
         room.childNode(withName: "poops")?.removeFromParent()
         room.childNode(withName: "bubble")?.removeFromParent()
         let pet = save.pet
-        let picture = pet.exists ? PetContent.picture(pet.form) : "pet_gacha"
-        if petNode.name != picture {
-            petNode.name = picture
-            let sprite = PetStyle.picture(picture, fitting: CGSize(width: T.petHeight, height: T.petHeight))
-            petNode.texture = sprite.texture
-            petNode.size = sprite.size
-            petNode.removeAllActions()
-            petNode.position = petHome
-            petNode.zRotation = 0
-            petNode.xScale = 1
-        }
         let asleep = pet.exists && pet.stage != .egg && daytime.isAsleep
+        let picture = petPicture(pet, asleep: asleep)
+        if petNode.name != picture {
+            let moved = petNode.name.map { $0.hasPrefix(PetContent.picture(pet.form)) } ?? false
+            petNode.name = picture
+            wear(picture)
+            petNode.addContactShadow(width: T.petHeight * 0.6, below: T.petHeight / 2 - 4, alpha: 0.3)
+            if !moved {
+                petNode.removeAllActions()
+                petNode.position = petHome
+                petNode.zRotation = 0
+                petNode.xScale = 1
+            }
+        }
         darkness.run(.fadeAlpha(to: asleep ? (pet.lightsOff ? 0.62 : 0.22) : 0, duration: 0.4))
         drawPoops(pet.poop)
         if let mood = moodMark(pet, asleep: asleep) {
-            let bubble = PetStyle.label(mood, size: 30)
+            let bubble = Chrome.plateNode(size: CGSize(width: 54, height: 54), fill: PetStyle.card, radius: 27)
             bubble.name = "bubble"
-            bubble.position = CGPoint(x: petNode.position.x + petNode.size.width * 0.38,
-                                      y: petNode.position.y + petNode.size.height * 0.5)
+            let icon = PetStyle.picture(mood, fitting: CGSize(width: 38, height: 38))
+            icon.zPosition = 1
+            bubble.addChild(icon)
+            bubble.position = CGPoint(x: petNode.position.x + petNode.size.width * 0.42,
+                                      y: petNode.position.y + petNode.size.height * 0.55)
             bubble.zPosition = 12
-            bubble.run(.repeatForever(.sequence([.moveBy(x: 0, y: 6, duration: 0.6),
-                                                 .moveBy(x: 0, y: -6, duration: 0.6)])))
+            if !UIAccessibility.isReduceMotionEnabled {
+                bubble.run(.repeatForever(.sequence([.moveBy(x: 0, y: 6, duration: 0.6),
+                                                     .moveBy(x: 0, y: -6, duration: 0.6)])))
+            }
             room.addChild(bubble)
         }
         animatePet(asleep: asleep)
@@ -116,12 +120,32 @@ extension PetScene {
 
     private func moodMark(_ pet: PetState, asleep: Bool) -> String? {
         guard pet.exists, pet.stage != .egg else { return nil }
-        if asleep { return "💤" }
-        if pet.sick { return "🤒" }
-        if pet.hunger.level == 0 || pet.mood.level == 0 { return "😢" }
-        if pet.hunger.level <= 1 { return "🍚" }
-        if pet.mood.level <= 1 { return "😟" }
+        if asleep { return "pet_mood_sleep" }
+        if pet.sick { return "pet_mood_sick" }
+        if pet.hunger.level == 0 || pet.mood.level == 0 { return "pet_mood_sad" }
+        if pet.hunger.level <= 1 { return "pet_food" }
+        if pet.mood.level <= 1 { return "pet_mood_grumpy" }
         return nil
+    }
+
+    /// The form's drawing for how it is: curled up asleep, droopy with a
+    /// towel on its head when sick, its stand otherwise; the machine or the
+    /// egg before it hatches.
+    func petPicture(_ pet: PetState, asleep: Bool) -> String {
+        guard pet.exists else { return "pet_gacha" }
+        let stand = PetContent.picture(pet.form)
+        guard pet.stage != .egg else { return stand }
+        if asleep { return stand + "_sleep" }
+        if pet.sick { return stand + "_sick" }
+        return stand
+    }
+
+    /// Puts a drawing on the pet without changing which one the room thinks
+    /// it shows (`petNode.name`), so a pose can come and go.
+    func wear(_ picture: String) {
+        let sprite = PetStyle.picture(picture, fitting: CGSize(width: T.petHeight, height: T.petHeight))
+        petNode.texture = sprite.texture
+        petNode.size = sprite.size
     }
 
     private func drawPoops(_ count: Int) {
@@ -129,9 +153,16 @@ extension PetScene {
         let poops = SKNode()
         poops.name = "poops"
         poops.zPosition = 3
-        for index in 0..<count {
-            let poop = PetStyle.picture("pet_poop", fitting: CGSize(width: 40, height: 40))
-            poop.position = CGPoint(x: width - 40 - CGFloat(index % 2) * 42, y: floorY + 4 + CGFloat(index / 2) * 34)
+        let spots: [(at: CGPoint, turn: CGFloat, scale: CGFloat)] = [
+            (CGPoint(x: 0.86, y: 6), 0.08, 1), (CGPoint(x: 0.72, y: -10), -0.12, 0.9),
+            (CGPoint(x: 0.93, y: 34), -0.05, 0.95), (CGPoint(x: 0.62, y: 18), 0.14, 1.08)
+        ]
+        for index in 0..<min(count, spots.count) {
+            let spot = spots[index]
+            let poop = PetStyle.picture("pet_poop", fitting: CGSize(width: 40 * spot.scale, height: 40 * spot.scale))
+            poop.position = CGPoint(x: width * spot.at.x, y: floorY + spot.at.y)
+            poop.zRotation = spot.turn
+            poop.addContactShadow(width: 34 * spot.scale, below: 16 * spot.scale, alpha: 0.3)
             poops.addChild(poop)
         }
         room.addChild(poops)
@@ -240,33 +271,24 @@ extension PetScene {
     /// mountains, along the top beside the pause button.
     private func drawPills() {
         var x = T.margin
-        let y = top - 46
-        func pill(_ symbol: String, _ text: String, _ tap: Tap, enabled: Bool = true) {
-            let label = PetStyle.label(text, size: 14, color: .white)
-            let pillWidth = label.frame.width + 44
-            let rect = CGRect(x: x, y: y, width: pillWidth, height: 34)
-            let shape = SKShapeNode(rect: rect, cornerRadius: 17)
-            shape.fillColor = UIColor(white: 0, alpha: 0.45)
-            shape.strokeColor = UIColor(white: 1, alpha: 0.5)
-            shape.alpha = enabled ? 1 : 0.5
-            ui.addChild(shape)
-            let icon = PetStyle.symbolSprite(symbol, size: 14, color: PetStyle.gold)
-            icon.position = CGPoint(x: rect.minX + 17, y: rect.midY)
-            shape.addChild(icon)
-            label.horizontalAlignmentMode = .left
-            label.position = CGPoint(x: rect.minX + 31, y: rect.midY)
-            shape.addChild(label)
+        let y = top - 29
+        func pill(_ icon: Chrome.Icon?, _ text: String, _ tap: Tap, enabled: Bool = true) {
+            let chip = PetStyle.chip(icon, text)
+            chip.position = CGPoint(x: x, y: y)
+            chip.alpha = enabled ? 1 : 0.5
+            ui.addChild(chip)
+            let rect = CGRect(x: x, y: y - chip.size.height / 2, width: chip.size.width, height: chip.size.height)
             if enabled { target(rect.insetBy(dx: -2, dy: -6), tap) }
-            x += pillWidth + 8
+            x += chip.size.width + 8
         }
         if save.pet.exists {
-            pill("trophy.fill", String(localized: "pet.arena"), .care(.fight),
+            pill(.flag, String(localized: "pet.arena"), .care(.fight),
                  enabled: PetRules.refusal(.fight, save.pet, daytime: daytime) != .tooYoung
                     && PetRules.refusal(.fight, save.pet, daytime: daytime) != .egg)
         }
-        pill("book.fill", String(localized: "pet.dex_count \(save.dex.count) \(PetContent.dex.count)"), .dex)
+        pill(.layers, String(localized: "pet.dex_count \(save.dex.count) \(PetContent.dex.count)"), .dex)
         if PetRules.canRelease(save.pet) {
-            pill("mountain.2.fill", String(localized: "pet.release"), .release)
+            pill(nil, String(localized: "pet.release"), .release)
         }
     }
 
@@ -281,8 +303,8 @@ extension PetScene {
                               width: buttonWidth, height: T.buttonHeight)
             let refusal = PetRules.refusal(item.action, save.pet, daytime: daytime)
             let lit = item.action == .lights && save.pet.lightsOff
-            ui.addChild(PetStyle.careButton(lit ? "lightbulb.slash.fill" : item.symbol, PetText.action(item.action),
-                                            in: rect, tint: item.tint, enabled: refusal == nil))
+            ui.addChild(PetStyle.careButton(lit ? "pet_icon_lamp_off" : item.picture, PetText.action(item.action),
+                                            in: rect, enabled: refusal == nil))
             target(rect, .care(item.action))
         }
     }

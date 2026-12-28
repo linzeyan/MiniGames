@@ -10,6 +10,17 @@ enum TowerRules {
     static let fullChargeDuration: Double = 0.8
     static let moveSpeed: Double = 210
 
+    /// Points. The hero grew from 26 x 34 to carry the screen; the platform
+    /// narrowed by the same amount so the landing span, half of (platform +
+    /// hero) width, stays 59 pt (docs/games/tower.md, "Scale").
+    static let playerSize = CGSize(width: 47, height: 61)
+    static let platformSize = CGSize(width: 71, height: 16)
+    /// The run ends when the feet drop this far below the screen's bottom,
+    /// and the camera keeps the feet this far under its line: both measured
+    /// from the feet so a taller hero doesn't move either.
+    static let fallMargin: Double = 34
+    static let cameraFeetDrop: Double = 17
+
     static func jumpVelocity(holdDuration: Double) -> Double {
         let t = min(1, max(0, holdDuration / fullChargeDuration))
         return minJumpVelocity + (maxJumpVelocity - minJumpVelocity) * t

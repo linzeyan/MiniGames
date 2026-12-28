@@ -86,12 +86,17 @@ final class IslandDice: SKNode {
         if let cached = textures[side] { return cached[value - 1] }
         let set = (1...6).map { face in
             SKTexture(image: UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
-                let bounds = CGRect(x: 1, y: 1, width: side - 2, height: side - 2)
+                let bounds = CGRect(x: 1.5, y: 1.5, width: side - 3, height: side - 6)
+                Chrome.ink.setFill()
+                UIBezierPath(roundedRect: bounds.offsetBy(dx: 0, dy: 3), cornerRadius: side * 0.2).fill()
                 UIColor.white.setFill()
                 let body = UIBezierPath(roundedRect: bounds, cornerRadius: side * 0.2)
                 body.fill()
-                IslandStyle.ink.withAlphaComponent(0.35).setStroke()
-                body.lineWidth = 1.5
+                UIColor(white: 0.86, alpha: 1).setFill()
+                UIBezierPath(roundedRect: CGRect(x: bounds.minX, y: bounds.maxY - side * 0.18, width: bounds.width,
+                                                 height: side * 0.18), cornerRadius: side * 0.12).fill()
+                Chrome.ink.setStroke()
+                body.lineWidth = 2
                 body.stroke()
                 let pip = side * 0.1
                 // One and four in red, as on the dice sold in Taiwan.

@@ -9,7 +9,7 @@ final class QuestFieldNode: SKNode {
         static let foe: CGFloat = 60
         static let boss: CGFloat = 150
         /// How far a lane reaches up or down from the corridor's middle.
-        static let laneSpread: CGFloat = 44
+        static let laneSpread: CGFloat = 66
         static let shot: TimeInterval = 0.18
         static let fadeBand: CGFloat = 30
         static let foeGait = Gait.Style.walk(step: 14, bounce: 4)
@@ -20,6 +20,7 @@ final class QuestFieldNode: SKNode {
         /// The rules never move a class leader, so each wave they run in
         /// from off the left edge: drawn only, the fight has already begun.
         static let runIn: TimeInterval = 0.6
+        static let act: TimeInterval = 0.3
     }
 
     private let rect: CGRect
@@ -34,6 +35,7 @@ final class QuestFieldNode: SKNode {
     /// Heroes still running in: how far behind their spot they are drawn
     /// and the seconds left to close it.
     private var entering: [Int: (lag: CGFloat, left: TimeInterval)] = [:]
+    private var acting: [Int: TimeInterval] = [:]
     private var lastBlow: TimeInterval = 0
     private var bossID: Int?
 
@@ -114,6 +116,7 @@ final class QuestFieldNode: SKNode {
         gaits[id] = nil
         heroes[id] = nil
         entering[id] = nil
+        acting[id] = nil
     }
 
     private func runIn(_ id: Int) {
@@ -136,8 +139,10 @@ final class QuestFieldNode: SKNode {
                 gait.move(to: CGPoint(x: sprite.position.x, y: 0), dt: dt)
                 gaits[id] = gait
                 if let hero = heroes[id], !isDown(sprite) {
-                    // Standing and fighting keep the stand drawing.
-                    sprite.texture = gait.isWalking ? QuestStyle.running(hero) : QuestStyle.texture(hero)
+                    let act = max(0, (acting[id] ?? 0) - dt)
+                    acting[id] = act > 0 ? act : nil
+                    sprite.texture = act > 0 ? QuestStyle.acting(hero)
+                        : gait.isWalking ? QuestStyle.running(hero) : QuestStyle.texture(hero)
                 }
                 // Settled, the pose is left alone so a blow's swell, a hop and
                 // a fallen hero's tilt play out.
@@ -160,11 +165,13 @@ final class QuestFieldNode: SKNode {
             sprite.anchorPoint = CGPoint(x: 0.5, y: 0.1)
             sprite.zPosition = 10 - CGFloat(unit.lane)
             sprite.color = .white
+            sprite.addContactShadow(width: T.hero * 0.55, below: 2, alpha: 0.35)
         case let .foe(foe):
             let side = foe.isBoss ? T.boss : T.foe
             sprite = SKSpriteNode(texture: QuestStyle.texture(foe), size: CGSize(width: side, height: side))
             sprite.anchorPoint = CGPoint(x: 0.5, y: 0.1)
             sprite.zPosition = 10 - CGFloat(unit.lane) + (foe.isBoss ? 0.5 : 0)
+            sprite.addContactShadow(width: side * 0.6, below: 2, alpha: 0.35)
             if foe.isBoss {
                 bossID = unit.id
                 sprite.run(.repeatForever(.sequence([.scaleX(to: 1.04, y: 0.97, duration: 0.5),
@@ -203,19 +210,25 @@ final class QuestFieldNode: SKNode {
     private func hit(attacker: Int, target: Int, ranged: Bool, now: TimeInterval) {
         guard let source = sprites[attacker], let victim = sprites[target] else { return }
         let isHero = attacker < 100
+        if isHero { acting[attacker] = T.act }
         if ranged {
-            let shot = SKSpriteNode(texture: QuestStyle.dot, size: CGSize(width: 10, height: 10))
-            shot.color = isHero ? QuestStyle.chalk : QuestStyle.danger
-            shot.colorBlendFactor = 1
+            let shot: SKSpriteNode
+            if isHero {
+                shot = SKSpriteNode(texture: QuestStyle.chalkShot, size: CGSize(width: 26, height: 26))
+            } else {
+                shot = SKSpriteNode(texture: QuestStyle.dot, size: CGSize(width: 10, height: 10))
+                shot.color = QuestStyle.danger
+                shot.colorBlendFactor = 1
+            }
             shot.position = CGPoint(x: source.position.x, y: source.position.y + 40)
             shot.zPosition = 20
             addChild(shot)
             shot.run(.sequence([.move(to: CGPoint(x: victim.position.x, y: victim.position.y + 30), duration: T.shot),
                                 .removeFromParent()]))
         } else {
-            // A blow swells the striker; `ease` owns the position, so it can't lunge.
             source.run(.sequence([.scale(to: 1.12, duration: 0.05), .scale(to: 1, duration: 0.08)]), withKey: "blow")
         }
+        if isHero { impact(at: CGPoint(x: victim.position.x, y: victim.position.y + 30), delay: ranged ? T.shot : 0) }
         if isHero, now - lastBlow > 0.2 {
             lastBlow = now
             AudioManager.shared.play("sfx_chalk", volume: 0.3)
@@ -225,20 +238,33 @@ final class QuestFieldNode: SKNode {
                               .colorize(withColorBlendFactor: 0, duration: 0.12)]), withKey: "flash")
     }
 
+    private func impact(at point: CGPoint, delay: TimeInterval) {
+        let spark = SKSpriteNode(texture: QuestStyle.spark, size: CGSize(width: 30, height: 30))
+        spark.position = point
+        spark.zPosition = 21
+        spark.alpha = 0
+        spark.setScale(0.5)
+        addChild(spark)
+        let pop = SKAction.group([.fadeIn(withDuration: 0.03), .scale(to: 1, duration: 0.08)])
+        spark.run(.sequence([.wait(forDuration: delay), pop, .fadeOut(withDuration: 0.14), .removeFromParent()]))
+    }
+
     private func sparkle(at point: CGPoint, color: UIColor) {
-        let dot = SKSpriteNode(texture: QuestStyle.dot, size: CGSize(width: 14, height: 14))
-        dot.color = color
-        dot.colorBlendFactor = 1
-        dot.position = CGPoint(x: point.x, y: point.y + 50)
-        dot.zPosition = 21
-        addChild(dot)
-        dot.run(.sequence([.group([.moveBy(x: 0, y: 20, duration: 0.4), .fadeOut(withDuration: 0.4)]),
-                           .removeFromParent()]))
+        for index in 0..<3 {
+            let star = Chrome.iconNode(.star, size: 14)
+            star.color = color
+            star.colorBlendFactor = 0.5
+            star.position = CGPoint(x: point.x + CGFloat(index - 1) * 16, y: point.y + 50 + CGFloat(index % 2) * 10)
+            star.zPosition = 21
+            addChild(star)
+            star.run(.sequence([.group([.moveBy(x: 0, y: 20, duration: 0.45), .fadeOut(withDuration: 0.45)]),
+                                .removeFromParent()]))
+        }
     }
 
     private func payout(_ coins: Double, at point: CGPoint) {
-        let label = QuestStyle.label(14, color: QuestStyle.gold, font: QuestStyle.numberFont)
-        label.text = "+" + IdleNumber.format(coins)
+        let label = Chrome.label("+" + IdleNumber.format(coins), font: Chrome.numberFont(size: 17),
+                                 color: QuestStyle.gold)
         label.position = CGPoint(x: point.x, y: point.y + 40)
         label.zPosition = 21
         addChild(label)
@@ -251,6 +277,7 @@ final class QuestFieldNode: SKNode {
         if let sprite = sprites[(QuestRules.Hero.allCases.firstIndex(of: hero) ?? 0) + 1] {
             sprite.run(.sequence([.moveBy(x: 0, y: 24, duration: 0.12), .moveBy(x: 0, y: -24, duration: 0.18)]))
         }
+        cutIn(hero)
         let colors: [QuestRules.Hero: UIColor] = [.arts: QuestStyle.chalk, .discipline: QuestStyle.gold,
                                                   .hygiene: QuestStyle.mint]
         guard let color = colors[hero] else { return }
@@ -262,6 +289,37 @@ final class QuestFieldNode: SKNode {
         flash.zPosition = 19
         addChild(flash)
         flash.run(.sequence([.fadeOut(withDuration: 0.35), .removeFromParent()]))
+    }
+
+    private func cutIn(_ hero: QuestRules.Hero) {
+        childNode(withName: "cutIn")?.removeFromParent()
+        let strip = SKNode()
+        strip.name = "cutIn"
+        strip.zPosition = 40
+        let plate = ChromePlate(icon: nil, fill: QuestStyle.board, height: 44, minWidth: 150, fontSize: 18)
+        plate.text = QuestStyle.ultimate(hero)
+        plate.position = CGPoint(x: 40, y: -22)
+        strip.addChild(plate)
+        let disc = Chrome.plateNode(size: CGSize(width: 64, height: 64), fill: QuestStyle.lit, radius: 32)
+        disc.position = CGPoint(x: 34, y: 0)
+        strip.addChild(disc)
+        let face = SKSpriteNode(texture: QuestStyle.face(hero), size: CGSize(width: 58, height: 58))
+        face.position = disc.position
+        face.zPosition = 1
+        strip.addChild(face)
+        let home = CGPoint(x: rect.minX, y: rect.maxY + 40)
+        addChild(strip)
+        if UIAccessibility.isReduceMotionEnabled {
+            strip.position = home
+            strip.run(.sequence([.wait(forDuration: 0.9), .fadeOut(withDuration: 0.2), .removeFromParent()]))
+        } else {
+            strip.position = CGPoint(x: home.x - 260, y: home.y)
+            let slide = SKAction.move(to: home, duration: 0.18)
+            slide.timingMode = .easeOut
+            strip.run(.sequence([slide, .wait(forDuration: 0.75),
+                                 .group([.moveBy(x: -16, y: 0, duration: 0.2), .fadeOut(withDuration: 0.2)]),
+                                 .removeFromParent()]))
+        }
     }
 
     /// A boss that got away runs off to the right instead of vanishing.

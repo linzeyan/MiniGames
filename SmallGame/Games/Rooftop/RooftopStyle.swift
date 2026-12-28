@@ -65,9 +65,16 @@ enum RooftopStyle {
         context.fillPath()
     }
 
-    static let puff = render(CGSize(width: 16, height: 16)) { context in
-        context.setFillColor(UIColor(white: 1, alpha: 0.85).cgColor)
-        context.fillEllipse(in: CGRect(x: 0, y: 0, width: 16, height: 16))
+    /// A dust cloud in the sprites' outline: three bumps, a shaded belly.
+    static let puff = render(CGSize(width: 48, height: 36)) { context in
+        let bumps = [CGRect(x: 3, y: 12, width: 20, height: 20), CGRect(x: 14, y: 3, width: 22, height: 22),
+                     CGRect(x: 26, y: 12, width: 19, height: 19)]
+        context.setFillColor(Chrome.ink.cgColor)
+        bumps.forEach { context.fillEllipse(in: $0.insetBy(dx: -2, dy: -2)) }
+        context.setFillColor(UIColor(white: 0.98, alpha: 1).cgColor)
+        bumps.forEach { context.fillEllipse(in: $0) }
+        context.setFillColor(UIColor(red: 0.82, green: 0.82, blue: 0.9, alpha: 1).cgColor)
+        context.fill(CGRect(x: 6, y: 24, width: 36, height: 6))
     }
 
     static func numberFont(size: CGFloat) -> UIFont {

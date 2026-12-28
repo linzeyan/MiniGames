@@ -4,16 +4,21 @@ import SpriteKit
 /// ground to walk there. Clear every enemy to advance a level; score is
 /// total enemies defeated.
 final class SnowballScene: MiniGameScene {
-    private enum T {
-        static let playerSize = CGSize(width: 30, height: 40)
-        static let enemySize = CGSize(width: 30, height: 40)
-        static let ballRadius: CGFloat = 7
-        static let hitRadius: CGFloat = 26
+    enum T {
+        static let playerSize = CGSize(width: SnowballRules.Field.playerSize.width,
+                                       height: SnowballRules.Field.playerSize.height)
+        static let enemySize = CGSize(width: SnowballRules.Field.enemySize.width,
+                                      height: SnowballRules.Field.enemySize.height)
+        static let ballSide: CGFloat = 18
+        static let playerHitRadius = CGFloat(SnowballRules.Field.playerHitRadius)
+        static let enemyHitRadius = CGFloat(SnowballRules.Field.enemyHitRadius)
+        static let throwLift = CGFloat(SnowballRules.Field.throwLift)
         static let throwCooldown: TimeInterval = 0.35
-        static let enemyFlightTime = 1.15
-        static let walkSpeed: CGFloat = 300
+        static let enemyFlightTime = SnowballRules.Field.enemyFlightTime
+        static let walkSpeed = CGFloat(SnowballRules.Field.walkSpeed)
         static let aimDotCount = 9
         static let levelBannerDuration: TimeInterval = 1.2
+        static let poseTime: TimeInterval = 0.25
     }
 
     private final class Enemy: SKSpriteNode {
@@ -21,39 +26,48 @@ final class SnowballScene: MiniGameScene {
         /// 0 for the ones that hold their ground; patrollers bounce between
         /// the screen edges, so the player has to lead the shot.
         var velocityX: CGFloat = 0
+        var look = SnowballStyle.looks[0]
     }
 
-    private final class Ball: SKShapeNode {
+    /// A ball in the air, with the spot on the snow under it: it starts at
+    /// the thrower's feet and slides to where the throw lands.
+    private final class Ball: SKSpriteNode {
         var velocity = CGVector.zero
         var hostile = false
+        var groundFrom = CGPoint.zero
+        var groundTo = CGPoint.zero
+        var flight: TimeInterval = 1
+        var age: TimeInterval = 0
+        let shadow = Chrome.shadow(width: 16, alpha: 0.28)
     }
 
-    private let player = SKSpriteNode(texture: SnowballStyle.player, size: T.playerSize)
-    private let hpLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let scoreLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private var aimDots: [SKShapeNode] = []
+    let player = SKSpriteNode(texture: SnowballStyle.player, size: T.playerSize)
+    lazy var hearts = SnowballStyle.hearts()
+    let levelPlate = ChromePlate(icon: .flag, fill: SnowballStyle.plate, minWidth: 72)
+    let scorePlate = ChromePlate(icon: .star, fill: SnowballStyle.plate, minWidth: 72)
+    var aimDots: [SKSpriteNode] = []
 
     private var enemies: [Enemy] = []
     private var balls: [Ball] = []
-    private var hp = SnowballRules.playerMaxHP
+    var hp = SnowballRules.playerMaxHP
     // Debug/automation hook: `simctl launch ... -snowball.level 300` starts
     // the fight at level 300, to see the late-game squad.
     private let startLevel = max(1, UserDefaults.standard.integer(forKey: "snowball.level"))
-    private lazy var level = startLevel
-    private var defeated = 0
-    private var lastThrow: TimeInterval = -1
-    private var lastUpdate: TimeInterval = 0
-    private var gameEnded = false
+    lazy var level = startLevel
+    var defeated = 0
+    var lastThrow: TimeInterval = -1
+    var lastUpdate: TimeInterval = 0
+    var gameEnded = false
     private var rng = SeededRandom(seed: UInt64.random(in: 1...UInt64.max))
 
     // Two-handed control: one finger steers, the other aims. Sharing a single
     // finger between both meant guessing intent from drag distance, which ate
     // taps meant as "walk" and turned throws into a screen-long drag.
-    private var moveTouch: UITouch?
-    private var steering: RelativeSteering?
-    private var moveDirection: CGFloat = 0
-    private var aimTouch: UITouch?
-    private var aimPoint: CGPoint?
+    var moveTouch: UITouch?
+    var steering: RelativeSteering?
+    var moveDirection: CGFloat = 0
+    var aimTouch: UITouch?
+    var aimPoint: CGPoint?
 
     override func didMove(to view: SKView) {
         backgroundColor = UIColor(red: 0.85, green: 0.9, blue: 0.96, alpha: 1)
@@ -86,25 +100,27 @@ final class SnowballScene: MiniGameScene {
 
     private func setUp() {
         addBackdrop("bg_snowball.jpg")
-        hpLabel.fontSize = 20
-        hpLabel.fontColor = .systemRed
-        hpLabel.horizontalAlignmentMode = .left
-        hpLabel.position = CGPoint(x: 16, y: size.height - 60)
-        hpLabel.zPosition = 10
-        addChild(hpLabel)
-
-        scoreLabel.fontSize = 20
-        scoreLabel.fontColor = .darkGray
-        scoreLabel.horizontalAlignmentMode = .right
-        scoreLabel.position = CGPoint(x: size.width - 16, y: size.height - 60)
-        scoreLabel.zPosition = 10
-        addChild(scoreLabel)
-
-        for tile in SnowballStyle.groundTiles(width: size.width, y: 82) {
-            addChild(tile)
+        let (heartPlate, _) = hearts
+        heartPlate.position = CGPoint(x: 14 + heartPlate.size.width / 2, y: pauseRowY)
+        heartPlate.zPosition = 100
+        addChild(heartPlate)
+        levelPlate.position = CGPoint(x: 14, y: pauseRowY - 50)
+        scorePlate.position = CGPoint(x: 14 + 86, y: pauseRowY - 50)
+        for plate in [levelPlate, scorePlate] {
+            plate.zPosition = 100
+            addChild(plate)
         }
 
-        player.position = CGPoint(x: size.width / 2, y: 110)
+        for piece in SnowballStyle.scenery(size: size) {
+            addChild(piece)
+        }
+
+        player.texture = SnowballStyle.player
+        player.removeAllActions()
+        player.alpha = 1
+        player.position = CGPoint(x: size.width / 2, y: CGFloat(SnowballRules.Field.playerY))
+        player.zPosition = 4
+        player.addContactShadow(width: T.playerSize.width * 0.8, below: T.playerSize.height * 0.47)
         addChild(player)
 
         aimDots = SnowballStyle.aimDots(count: T.aimDotCount)
@@ -122,9 +138,12 @@ final class SnowballScene: MiniGameScene {
 
     private func spawnLevel() {
         let config = SnowballRules.LevelConfig(level: level)
-        let rows: [CGFloat] = [0.82, 0.72]
+        let rows = SnowballRules.Field.enemyRows.map { CGFloat($0) }
         for index in 0..<config.enemyCount {
-            let enemy = Enemy(texture: SnowballStyle.enemy, color: .white, size: T.enemySize)
+            let look = SnowballStyle.looks[(index + level) % SnowballStyle.looks.count]
+            let enemy = Enemy(texture: look.stand, color: .white, size: T.enemySize)
+            enemy.look = look
+            enemy.addContactShadow(width: T.enemySize.width * 0.8, below: T.enemySize.height * 0.47)
             // Alternate facing so the squad doesn't look copy-pasted.
             enemy.xScale = index % 2 == 0 ? 1 : -1
             // Fill a row before starting the next one: deriving columns from
@@ -142,15 +161,17 @@ final class SnowballScene: MiniGameScene {
                 enemy.velocityX = CGFloat(config.moveSpeed) * (index % 2 == 0 ? 1 : -1)
                 enemy.xScale = enemy.velocityX < 0 ? -1 : 1
             }
+            enemy.zPosition = 3 + CGFloat(row) * 0.1
+            enemy.alpha = 0
+            enemy.run(.fadeIn(withDuration: 0.25))
             addChild(enemy)
             enemies.append(enemy)
         }
     }
 
     private func showBanner(_ text: String, duration: TimeInterval = T.levelBannerDuration) {
-        addChild(SnowballStyle.banner(text,
-                                      at: CGPoint(x: size.width / 2, y: size.height * 0.5),
-                                      duration: duration))
+        addChild(Chrome.banner(text, fill: SnowballStyle.plate,
+                               at: CGPoint(x: size.width / 2, y: size.height * 0.45), duration: duration))
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -161,7 +182,9 @@ final class SnowballScene: MiniGameScene {
         }
         if !hintShown {
             hintShown = true
-            showBanner(String(localized: "hint.snowball"), duration: 3.0)
+            addChild(PlateHint.make(String(localized: "hint.snowball"), fill: SnowballStyle.plate,
+                                    width: size.width - 40, at: CGPoint(x: size.width / 2, y: size.height * 0.4),
+                                    duration: 3.0))
         }
         let dt = lastUpdate == 0 ? 0 : min(currentTime - lastUpdate, 1.0 / 30.0)
         lastUpdate = currentTime
@@ -178,6 +201,7 @@ final class SnowballScene: MiniGameScene {
     private func movePlayer(dt: TimeInterval) {
         guard moveDirection != 0 else { return }
         let half = T.playerSize.width / 2
+        player.xScale = moveDirection < 0 ? -1 : 1
         player.position.x = min(max(player.position.x + moveDirection * T.walkSpeed * dt, half),
                                 size.width - half)
     }
@@ -187,22 +211,30 @@ final class SnowballScene: MiniGameScene {
             ball.velocity.dy -= CGFloat(SnowballRules.gravity) * dt
             ball.position.x += ball.velocity.dx * dt
             ball.position.y += ball.velocity.dy * dt
+            ball.age += dt
+            let along = CGFloat(min(1, ball.age / ball.flight))
+            ball.shadow.position = CGPoint(x: ball.position.x,
+                                           y: ball.groundFrom.y + (ball.groundTo.y - ball.groundFrom.y) * along)
+            let height = max(0, ball.position.y - ball.shadow.position.y)
+            ball.shadow.setScale(max(0.45, 1 - height / 400))
 
             if ball.hostile {
-                if ball.position.distance(to: player.position) < T.hitRadius {
-                    ball.removeFromParent()
+                if ball.position.distance(to: player.position) < T.playerHitRadius {
+                    drop(ball, splash: true)
                     playerHit()
                     continue
                 }
             } else {
-                if let enemy = enemies.first(where: { $0.position.distance(to: ball.position) < T.hitRadius }) {
-                    ball.removeFromParent()
+                if let enemy = enemies.first(where: { $0.position.distance(to: ball.position) < T.enemyHitRadius }) {
+                    drop(ball, splash: true)
                     defeat(enemy)
                     continue
                 }
             }
-            if ball.position.y < -20 || ball.position.x < -30 || ball.position.x > size.width + 30 {
-                ball.removeFromParent()
+            if ball.age >= ball.flight, ball.position.y <= ball.shadow.position.y + 4 {
+                drop(ball, splash: true)
+            } else if ball.position.y < -20 || ball.position.x < -30 || ball.position.x > size.width + 30 {
+                drop(ball, splash: false)
             }
         }
         balls.removeAll { $0.parent == nil }
@@ -226,32 +258,58 @@ final class SnowballScene: MiniGameScene {
             enemy.nextThrow = now + config.throwInterval * (0.7 + rng.unit() * 0.6)
             let errorX = (rng.unit() * 2 - 1) * config.errorRadius
             let errorY = (rng.unit() * 2 - 1) * config.errorRadius * 0.5
-            let aim = SnowballRules.aimVelocity(fromX: enemy.position.x, fromY: enemy.position.y,
-                                                toX: player.position.x + errorX,
-                                                toY: player.position.y + errorY,
+            let from = CGPoint(x: enemy.position.x, y: enemy.position.y + T.throwLift)
+            let landing = CGPoint(x: player.position.x + errorX, y: player.position.y + errorY)
+            let aim = SnowballRules.aimVelocity(fromX: from.x, fromY: from.y, toX: landing.x, toY: landing.y,
                                                 flightTime: T.enemyFlightTime)
-            spawnBall(at: enemy.position,
-                      velocity: CGVector(dx: aim.dx, dy: aim.dy),
-                      hostile: true)
+            pose(enemy, enemy.look.toss, back: enemy.look.stand)
+            spawnBall(at: from, velocity: CGVector(dx: aim.dx, dy: aim.dy), hostile: true,
+                      ground: (enemy.position.y - T.enemySize.height * 0.47, landing.y - T.playerSize.height * 0.47),
+                      flight: T.enemyFlightTime)
         }
     }
 
-    private func spawnBall(at position: CGPoint, velocity: CGVector, hostile: Bool) {
-        let ball = Ball(circleOfRadius: T.ballRadius)
-        ball.fillColor = hostile ? .systemIndigo : .white
-        ball.strokeColor = .gray
+    func spawnBall(at position: CGPoint, velocity: CGVector, hostile: Bool,
+                   ground: (feet: CGFloat, landing: CGFloat), flight: TimeInterval) {
+        let ball = Ball(texture: SnowballStyle.ball, size: CGSize(width: T.ballSide, height: T.ballSide))
         ball.position = position
         ball.velocity = velocity
         ball.hostile = hostile
+        ball.zPosition = 6
+        ball.groundFrom = CGPoint(x: position.x, y: ground.feet)
+        ball.groundTo = CGPoint(x: position.x, y: ground.landing)
+        ball.flight = flight
+        ball.shadow.position = ball.groundFrom
+        ball.shadow.zPosition = 2
+        addChild(ball.shadow)
         addChild(ball)
         balls.append(ball)
+    }
+
+    private func drop(_ ball: Ball, splash: Bool) {
+        if splash, ball.position.y > view?.safeAreaInsets.bottom ?? 34 {
+            let snow = UIColor(red: 0.82, green: 0.9, blue: 1, alpha: 1)
+            addChild(BitBurst.make(at: ball.position, colors: [.white, snow], count: 8, size: 7, reach: 26))
+        }
+        ball.shadow.removeFromParent()
+        ball.removeFromParent()
+    }
+
+    /// Shows a pose for a moment, then the stand again.
+    func pose(_ node: SKSpriteNode, _ texture: SKTexture, back: SKTexture) {
+        node.removeAction(forKey: "pose")
+        node.texture = texture
+        node.run(.sequence([.wait(forDuration: T.poseTime), .setTexture(back)]), withKey: "pose")
     }
 
     private func playerHit() {
         hp -= 1
         Haptics.impact(.heavy)
         AudioManager.shared.play("sfx_hurt")
-        player.run(.sequence([.fadeAlpha(to: 0.3, duration: 0.08), .fadeAlpha(to: 1, duration: 0.08)]))
+        pose(player, SnowballStyle.playerHit, back: SnowballStyle.player)
+        if !UIAccessibility.isReduceMotionEnabled {
+            player.run(.sequence([.moveBy(x: 0, y: -6, duration: 0.06), .moveBy(x: 0, y: 6, duration: 0.12)]))
+        }
         if hp <= 0 {
             endGame()
         }
@@ -262,30 +320,18 @@ final class SnowballScene: MiniGameScene {
         Haptics.impact(.medium)
         AudioManager.shared.play("sfx_catch")
         enemies.removeAll { $0 === enemy }
-        enemy.texture = SnowballStyle.enemyHit
-        enemy.run(.sequence([.fadeOut(withDuration: 0.25), .removeFromParent()]))
+        enemy.removeAction(forKey: "pose")
+        enemy.texture = enemy.look.hit
+        let fall = UIAccessibility.isReduceMotionEnabled
+            ? SKAction.wait(forDuration: 0.3)
+            : SKAction.group([.rotate(byAngle: enemy.xScale > 0 ? 0.35 : -0.35, duration: 0.3),
+                              .moveBy(x: 0, y: 10, duration: 0.3)])
+        enemy.run(.sequence([fall, .fadeOut(withDuration: 0.25), .removeFromParent()]))
         if enemies.isEmpty {
             level += 1
             hp = SnowballRules.hpAfterClearing(hp)
             showBanner(String(localized: "snowball.level \(level)"))
             spawnLevel()
-        }
-    }
-
-    private func updateAimGuide() {
-        guard let aimPoint else {
-            for dot in aimDots { dot.alpha = 0 }
-            return
-        }
-        let velocity = SnowballRules.playerLaunchVelocity(fromX: player.position.x,
-                                                          fromY: player.position.y,
-                                                          toX: aimPoint.x, toY: aimPoint.y)
-        for (index, dot) in aimDots.enumerated() {
-            let t = Double(index + 1) * 0.09
-            let point = SnowballRules.position(startX: player.position.x, startY: player.position.y,
-                                               vx: velocity.dx, vy: velocity.dy, t: t)
-            dot.position = CGPoint(x: point.x, y: point.y)
-            dot.alpha = 0.6 - Double(index) * 0.05
         }
     }
 
@@ -297,11 +343,6 @@ final class SnowballScene: MiniGameScene {
         onGameOver?(defeated)
     }
 
-    private func updateHUD() {
-        hpLabel.text = String(repeating: "♥", count: max(0, hp))
-        scoreLabel.text = "LV \(level)  ✕\(defeated)"
-    }
-
     // MARK: - Touch: left half steers from where it lands, right half aims,
     // and a tap that never steers throws — so one hand can still shoot.
 
@@ -309,32 +350,6 @@ final class SnowballScene: MiniGameScene {
         for touch in touches {
             claim(touch, at: touch.location(in: self))
         }
-    }
-
-    /// Each finger takes the role of the half it landed on, or the other role
-    /// if that one is busy — so a second finger is never dead, and enemies on
-    /// the movement side can still be targeted.
-    private func claim(_ touch: UITouch, at location: CGPoint) {
-        let prefersMove = location.x < size.width / 2
-        if prefersMove, moveTouch == nil { return beginMove(touch, at: location) }
-        if !prefersMove, aimTouch == nil { return beginAim(touch, at: location) }
-        if moveTouch == nil {
-            beginMove(touch, at: location)
-        } else if aimTouch == nil {
-            beginAim(touch, at: location)
-        }
-    }
-
-    private func beginMove(_ touch: UITouch, at location: CGPoint) {
-        moveTouch = touch
-        steering = RelativeSteering(anchorX: location.x,
-                                    isDigital: SettingsStore().usesDigitalControl)
-        moveDirection = 0
-    }
-
-    private func beginAim(_ touch: UITouch, at location: CGPoint) {
-        aimTouch = touch
-        aimPoint = location
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -357,36 +372,6 @@ final class SnowballScene: MiniGameScene {
         for touch in touches { release(touch, throwing: false) }
     }
 
-    private func release(_ touch: UITouch, throwing: Bool) {
-        if touch === moveTouch {
-            // A finger that never left the dead zone was not walking anywhere,
-            // so read it as a one-handed throw: standing still and tapping a
-            // target should shoot rather than do nothing.
-            let wasTap = steering?.hasSteered == false
-            let location = touch.location(in: self)
-            moveTouch = nil
-            steering = nil
-            moveDirection = 0
-            if throwing, wasTap { throwBall(at: location) }
-        } else if touch === aimTouch {
-            if throwing, let aimPoint { throwBall(at: aimPoint) }
-            aimTouch = nil
-            aimPoint = nil
-        }
-    }
-
-    private func throwBall(at target: CGPoint) {
-        guard !gameEnded, lastUpdate - lastThrow > T.throwCooldown else { return }
-        lastThrow = lastUpdate
-        let velocity = SnowballRules.playerLaunchVelocity(fromX: player.position.x,
-                                                          fromY: player.position.y,
-                                                          toX: target.x, toY: target.y)
-        spawnBall(at: player.position,
-                  velocity: CGVector(dx: velocity.dx, dy: velocity.dy),
-                  hostile: false)
-        Haptics.impact(.light)
-        AudioManager.shared.play("sfx_throw")
-    }
 }
 
 private extension CGPoint {

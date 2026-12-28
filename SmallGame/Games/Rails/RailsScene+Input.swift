@@ -104,14 +104,14 @@ extension RailsScene {
         let left = session.tray
         if selected == nil, left.count == 1 { selected = left.keys.first }
         guard let selected else {
-            addChild(RailsHUD.banner(String(localized: "rails.pick"), at: CGPoint(x: size.width / 2, y: barY),
-                                     duration: 1))
+            say(String(localized: "rails.pick"), at: CGPoint(x: size.width / 2, y: barY),
+                                     duration: 1)
             return
         }
         let options = session.options(selected, at: cell)
         guard !options.isEmpty else {
-            addChild(RailsHUD.banner(String(localized: "rails.nofit"), at: CGPoint(x: size.width / 2, y: barY),
-                                     duration: 1))
+            say(String(localized: "rails.nofit"), at: CGPoint(x: size.width / 2, y: barY),
+                                     duration: 1)
             return clearPreview()
         }
         candidates = options

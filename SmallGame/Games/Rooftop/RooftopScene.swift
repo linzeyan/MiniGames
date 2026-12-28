@@ -169,7 +169,7 @@ final class RooftopScene: MiniGameScene {
         AudioManager.shared.play("sfx_land", volume: 0.5)
         let runner = session.runner
         for side in [-1.0, 1.0] {
-            let puff = SKSpriteNode(texture: RooftopStyle.puff, size: CGSize(width: 0.3, height: 0.3))
+            let puff = SKSpriteNode(texture: RooftopStyle.puff, size: CGSize(width: 0.4, height: 0.3))
             puff.position = CGPoint(x: runner.x + side * 0.3, y: runner.y + 0.1)
             puff.zPosition = 11
             world.addChild(puff)
@@ -268,6 +268,22 @@ final class RooftopScene: MiniGameScene {
         far.position.y = size.height * T.roofLine - 20 - CGFloat(cameraY * 1.5)
         near.position.y = size.height * T.roofLine - 70 - CGFloat(cameraY * 4)
         kite.sway(clock: clock)
+        speedLines(speed: runner.vx, dt: dt)
+    }
+
+    /// Past 9 m/s, white streaks whip past from the right edge, more the
+    /// faster she runs, standing in for the speed the zoomed-out camera hides.
+    private func speedLines(speed: Double, dt: Double) {
+        guard !calm, endedAt == nil, speed > 9, dt > 0 else { return }
+        let perSecond = (speed - 9) * 9
+        guard Double.random(in: 0..<1) < perSecond * dt else { return }
+        let length = CGFloat.random(in: 50...110)
+        let streak = SKSpriteNode(color: UIColor(white: 1, alpha: 0.55), size: CGSize(width: length, height: 2.5))
+        streak.anchorPoint = CGPoint(x: 0, y: 0.5)
+        streak.position = CGPoint(x: size.width + 10, y: size.height * CGFloat.random(in: 0.3...0.72))
+        streak.zPosition = 40
+        addChild(streak)
+        streak.run(.sequence([.moveBy(x: -(size.width + length + 30), y: 0, duration: 0.22), .removeFromParent()]))
     }
 
     private func syncBuildings(scale: Double) {

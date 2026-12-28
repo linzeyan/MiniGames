@@ -171,6 +171,21 @@ struct PaddyRulesTests {
         #expect(again == 0, "no clock while the wave files in")
     }
 
+    /// The disabled call button fills as the wave files in: it starts empty,
+    /// only grows, and is full when the clock for the next wave starts.
+    @Test func waveProgressFillsWhileTheWaveFilesIn() {
+        var game = Rules.Game(map: plain)
+        game.callWave()
+        #expect(game.waveProgress < 0.5)
+        var last = game.waveProgress
+        while game.secondsToNextWave == nil, !game.isOver {
+            game.step()
+            #expect(game.waveProgress >= last)
+            last = game.waveProgress
+        }
+        #expect(game.waveProgress == 1)
+    }
+
     @Test func mapsKeepPlotsBesideThePathAndOffIt() {
         for map in Rules.maps {
             let path = map.pathCells

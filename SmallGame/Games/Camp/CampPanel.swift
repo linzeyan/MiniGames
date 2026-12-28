@@ -22,15 +22,29 @@ final class CampBuildPanel: SKNode {
         let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.45), size: size)
         addChild(dim)
         card.fillColor = UIColor(red: 0.98, green: 0.94, blue: 0.84, alpha: 1)
-        card.strokeColor = UIColor(red: 0.55, green: 0.38, blue: 0.2, alpha: 1)
-        card.lineWidth = 3
+        card.strokeColor = Chrome.ink
+        card.lineWidth = Chrome.outline
+        let drop = SKShapeNode(rect: card.frame.offsetBy(dx: 0, dy: -Chrome.drop * 1.5), cornerRadius: 20)
+        drop.fillColor = Chrome.ink
+        drop.strokeColor = .clear
+        addChild(drop)
         addChild(card)
         title.position = CGPoint(x: 0, y: height / 2 - Self.header / 2)
         card.addChild(title)
-        close.fillColor = UIColor(red: 0.55, green: 0.38, blue: 0.2, alpha: 1)
-        close.strokeColor = .clear
+        close.fillColor = GameID.camp.plateColor
+        close.strokeColor = Chrome.ink
+        close.lineWidth = Chrome.outline
         close.position = CGPoint(x: width / 2 - 30, y: height / 2 - Self.header / 2)
-        close.addChild(CampStyle.label("✕", size: 18))
+        let cross = CGMutablePath()
+        for (from, to) in [(CGPoint(x: -6, y: -6), CGPoint(x: 6, y: 6)), (CGPoint(x: -6, y: 6), CGPoint(x: 6, y: -6))] {
+            cross.move(to: from)
+            cross.addLine(to: to)
+        }
+        let mark = SKShapeNode(path: cross)
+        mark.strokeColor = .white
+        mark.lineWidth = 3
+        mark.lineCap = .round
+        close.addChild(mark)
         card.addChild(close)
         for (index, building) in CampRules.Building.allCases.enumerated() {
             let row = SKShapeNode(rect: CGRect(x: -width / 2 + 10, y: -Self.rowHeight / 2 + 3,

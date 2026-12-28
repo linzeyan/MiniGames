@@ -2,8 +2,6 @@ import SpriteKit
 
 extension SwarmScene {
     private enum Candy {
-        static let magnet: CGFloat = 70
-        static let pickUp: CGFloat = 16
         static let pull: CGFloat = 420
         static let cap = 120
     }
@@ -19,10 +17,10 @@ extension SwarmScene {
     func collectCandy(dt: TimeInterval) {
         for candy in candies {
             let away = hypot(player.position.x - candy.position.x, player.position.y - candy.position.y)
-            if away < Candy.pickUp {
+            if away < field.candyPickUp {
                 candy.removeFromParent()
                 gainXP(candy.xp)
-            } else if away < Candy.magnet {
+            } else if away < field.candyMagnet {
                 let step = min(away, Candy.pull * dt)
                 candy.position.x += (player.position.x - candy.position.x) / away * step
                 candy.position.y += (player.position.y - candy.position.y) / away * step

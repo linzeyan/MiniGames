@@ -16,6 +16,8 @@ enum GalleryStyle {
     static let cream = UIColor(red: 0.97, green: 0.93, blue: 0.84, alpha: 1)
     static let rope = UIColor(red: 0.62, green: 0.16, blue: 0.16, alpha: 1)
     static let linen = UIColor(red: 0.2, green: 0.19, blue: 0.16, alpha: 1)
+    static let velvet = UIColor(red: 0.08, green: 0.15, blue: 0.12, alpha: 1)
+    static let paleLinen = UIColor(red: 0.83, green: 0.78, blue: 0.67, alpha: 1)
 
     static let display = "Didot-Bold"
     static let body = "AvenirNext-DemiBold"
@@ -40,53 +42,89 @@ enum GalleryStyle {
         }
     }
 
+    /// The share of a frame sprite's side its moulding covers; the rest is
+    /// the opening the picture fills.
+    static let frameBorder: CGFloat = 0.143
+    /// Where the 9-slice cuts: past the corner carving, which reaches further
+    /// along the sides than the moulding is wide.
+    private static let frameSlice: CGFloat = 0.22
+    private static var frames: [String: SKTexture] = [:]
+
     /// A picture frame around a `size` picture centered on the origin:
     /// gilt moulding for a hung painting, plain walnut for one still waiting.
+    /// The sprite is 9-sliced, so its corners keep their carving at any size.
     static func frame(around size: CGSize, width: CGFloat, gilt: Bool) -> SKNode {
+        let name = gilt ? "gallery_frame_gilt" : "gallery_frame_walnut"
+        let side = (width / frameBorder).rounded()
+        let key = "\(name)-\(side)"
+        let texture = frames[key] ?? {
+            let image = UIImage(named: name) ?? UIImage()
+            let drawn = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+                image.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+            }
+            let made = SKTexture(image: drawn)
+            frames[key] = made
+            return made
+        }()
         let node = SKNode()
-        let outer = CGRect(x: -size.width / 2 - width, y: -size.height / 2 - width,
-                           width: size.width + 2 * width, height: size.height + 2 * width)
-        let path = CGMutablePath()
-        path.addRect(outer)
-        path.addRect(CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
-        let moulding = SKShapeNode(path: path)
-        moulding.fillColor = gilt ? GalleryStyle.gilt : walnut
-        moulding.strokeColor = gilt ? giltDark : UIColor(white: 0, alpha: 0.5)
-        moulding.lineWidth = 1
+        for (grow, alpha) in [(CGFloat(10), CGFloat(0.14)), (4, 0.26)] {
+            let shadow = SKSpriteNode(color: UIColor(white: 0, alpha: alpha),
+                                      size: CGSize(width: size.width + 2 * width + grow,
+                                                   height: size.height + 2 * width + grow))
+            shadow.position = CGPoint(x: 0, y: -width * 0.5 - 3)
+            shadow.zPosition = -1
+            node.addChild(shadow)
+        }
+        let moulding = SKSpriteNode(texture: texture)
+        moulding.centerRect = CGRect(x: frameSlice, y: frameSlice, width: 1 - 2 * frameSlice,
+                                     height: 1 - 2 * frameSlice)
+        moulding.size = CGSize(width: size.width + 2 * width, height: size.height + 2 * width)
         node.addChild(moulding)
-        let bevel = SKShapeNode(rect: outer.insetBy(dx: width * 0.35, dy: width * 0.35))
-        bevel.fillColor = .clear
-        bevel.strokeColor = gilt ? giltLight.withAlphaComponent(0.8) : walnutLight
-        bevel.lineWidth = max(1, width * 0.15)
-        node.addChild(bevel)
-        let shadow = SKShapeNode(rect: outer.offsetBy(dx: 0, dy: -4).insetBy(dx: -2, dy: -2), cornerRadius: 3)
-        shadow.fillColor = UIColor(white: 0, alpha: 0.35)
-        shadow.strokeColor = .clear
-        shadow.zPosition = -1
-        node.addChild(shadow)
         return node
     }
 
     /// The brass lamp above a hung painting and the warm pool it throws.
     static func pictureLight(width: CGFloat) -> SKNode {
         let node = SKNode()
-        let glow = SKSpriteNode(texture: lightPool, size: CGSize(width: width * 1.4, height: width * 0.7))
-        glow.position = CGPoint(x: 0, y: -width * 0.18)
+        let glow = SKSpriteNode(texture: lightPool, size: CGSize(width: width * 1.5, height: width * 0.8))
+        glow.position = CGPoint(x: 0, y: -width * 0.22)
         glow.zPosition = -2
         node.addChild(glow)
-        let lamp = SKShapeNode(rect: CGRect(x: -width * 0.18, y: -3, width: width * 0.36, height: 6), cornerRadius: 3)
-        lamp.fillColor = gilt
-        lamp.strokeColor = giltDark
-        lamp.lineWidth = 1
+        let lamp = SKSpriteNode(imageNamed: "gallery_lamp")
+        let lampWidth = min(max(width * 0.42, 44), 120)
+        lamp.size = CGSize(width: lampWidth, height: lampWidth)
+        lamp.position = CGPoint(x: 0, y: lampWidth * 0.12)
         node.addChild(lamp)
         return node
     }
+
+    /// A four-point gold glint for the finished frame.
+    static let spark: SKTexture = {
+        let side: CGFloat = 44
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+            let cg = context.cgContext
+            let center = CGPoint(x: side / 2, y: side / 2)
+            let path = UIBezierPath()
+            for index in 0..<8 {
+                let angle = CGFloat(index) * .pi / 4
+                let radius = index % 2 == 0 ? side / 2 : side * 0.1
+                let point = CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+            path.close()
+            cg.setShadow(offset: .zero, blur: 6, color: giltLight.cgColor)
+            cg.setFillColor(UIColor(red: 1, green: 0.95, blue: 0.75, alpha: 1).cgColor)
+            cg.addPath(path.cgPath)
+            cg.fillPath()
+        }
+        return SKTexture(image: image)
+    }()
 
     /// The lamp's light on the wall: warm in the middle, gone at the edge.
     private static let lightPool: SKTexture = {
         let side: CGFloat = 128
         let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
-            let colors = [giltLight.withAlphaComponent(0.26).cgColor, giltLight.withAlphaComponent(0).cgColor]
+            let colors = [giltLight.withAlphaComponent(0.5).cgColor, giltLight.withAlphaComponent(0).cgColor]
             guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
                                             locations: [0, 1]) else { return }
             let center = CGPoint(x: side / 2, y: side / 2)
@@ -95,14 +133,6 @@ enum GalleryStyle {
         }
         return SKTexture(image: image)
     }()
-
-    /// Digits that keep their width, for counts that change while you watch.
-    static func tabular(_ text: String, size: CGFloat, color: UIColor) -> NSAttributedString {
-        NSAttributedString(string: text, attributes: [
-            .font: UIFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold),
-            .foregroundColor: color
-        ])
-    }
 
     /// A brass wall label: the title, and the painter under it.
     static func plaque(title: String, subtitle: String, width: CGFloat) -> SKNode {
@@ -120,36 +150,24 @@ enum GalleryStyle {
         card.addChild(by)
         return card
     }
-
-    static func symbol(_ name: String, size: CGFloat, color: UIColor) -> SKSpriteNode {
-        let config = UIImage.SymbolConfiguration(pointSize: size, weight: .semibold)
-        guard let image = UIImage(systemName: name, withConfiguration: config)?
-            .withTintColor(color, renderingMode: .alwaysOriginal) else { return SKSpriteNode() }
-        // Redrawn at screen scale; a symbol's own image can come out soft as a texture.
-        let sharp = UIGraphicsImageRenderer(size: image.size).image { _ in image.draw(at: .zero) }
-        return SKSpriteNode(texture: SKTexture(image: sharp), size: image.size)
-    }
 }
 
-/// A 44 pt pill: an SF Symbol and a word, dark when off, gilt when on.
+/// A 44 pt pill in the kit's look: a glyph and a word, dark walnut when
+/// off, gilt when on.
 final class GalleryButton: SKNode {
-    private let background: SKShapeNode
-    private let icon: String
+    private let glyph: Chrome.Glyph?
     private let title: String
     let size: CGSize
     var isOn = false {
         didSet { if isOn != oldValue { redraw() } }
     }
 
-    init(symbol: String, title: String, width: CGFloat? = nil) {
-        icon = symbol
+    init(glyph: Chrome.Glyph?, title: String, width: CGFloat? = nil) {
+        self.glyph = glyph
         self.title = title
         let probe = GalleryStyle.label(title, size: 15)
-        size = CGSize(width: width ?? (probe.frame.width + (symbol.isEmpty ? 32 : 58)), height: 44)
-        background = SKShapeNode(rect: CGRect(x: -size.width / 2, y: -22, width: size.width, height: 44),
-                                 cornerRadius: 22)
+        size = CGSize(width: width ?? (probe.frame.width + (glyph == nil ? 32 : 56)), height: 44)
         super.init()
-        addChild(background)
         redraw()
     }
 
@@ -159,22 +177,19 @@ final class GalleryButton: SKNode {
     }
 
     private func redraw() {
-        background.removeAllChildren()
-        background.fillColor = isOn ? GalleryStyle.gilt : UIColor(white: 0, alpha: 0.45)
-        background.strokeColor = isOn ? GalleryStyle.giltLight : GalleryStyle.gilt.withAlphaComponent(0.55)
-        background.lineWidth = 1
+        removeAllChildren()
+        addChild(Chrome.plateNode(size: size, fill: isOn ? GalleryStyle.gilt : GalleryStyle.walnut))
         let color = isOn ? GalleryStyle.ink : GalleryStyle.cream
         let text = GalleryStyle.label(title, size: 15, color: color)
-        if icon.isEmpty {
-            background.addChild(text)
-            return
-        }
-        let glyph = GalleryStyle.symbol(icon, size: 15, color: color)
-        let total = glyph.size.width + 6 + text.frame.width
-        glyph.position = CGPoint(x: -total / 2 + glyph.size.width / 2, y: 0)
+        text.zPosition = 1
+        addChild(text)
+        guard let glyph else { return }
+        let mark = Chrome.glyphNode(glyph, size: 16)
+        mark.zPosition = 1
+        let total = mark.size.width + 2 + text.frame.width
+        mark.position = CGPoint(x: -total / 2 + mark.size.width / 2, y: 0)
         text.position = CGPoint(x: total / 2 - text.frame.width / 2, y: 0)
-        background.addChild(glyph)
-        background.addChild(text)
+        addChild(mark)
     }
 
     /// Hit test with the pill's own bounds, a little generous.

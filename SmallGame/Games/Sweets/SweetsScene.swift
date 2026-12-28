@@ -31,6 +31,7 @@ final class SweetsScene: MiniGameScene {
     private lazy var tray = makeTray()
     private lazy var hud = SweetsHUD(size: size)
     private let selection = SKShapeNode()
+    private var owner: SweetsOwner?
 
     /// A move is playing out: input waits.
     private var isPlaying = false
@@ -67,10 +68,19 @@ final class SweetsScene: MiniGameScene {
         selection.path = CGPath(roundedRect: CGRect(x: -side / 2, y: -side / 2, width: side, height: side),
                                 cornerWidth: 10, cornerHeight: 10, transform: nil)
         selection.strokeColor = .white
-        selection.lineWidth = 3
+        selection.lineWidth = 4
+        let rim = SKShapeNode(path: selection.path ?? CGMutablePath())
+        rim.strokeColor = Chrome.ink
+        rim.lineWidth = 8
+        rim.zPosition = -0.1
+        selection.addChild(rim)
         selection.zPosition = 3
         addChild(selection)
         addChild(hud)
+        if let owner = SweetsOwner(floor: tray.frameRect.maxY + 1, ceiling: hud.bottom - 6, left: T.sideMargin + 8) {
+            addChild(owner)
+            self.owner = owner
+        }
         deal()
     }
 
@@ -127,6 +137,7 @@ final class SweetsScene: MiniGameScene {
         }
         if moved == .bomb || other == .bomb || (moved.isSpecial && other.isSpecial) {
             Haptics.impact(.heavy)
+            owner?.cheer()
         }
         for step in steps {
             if case .create = step {
@@ -167,6 +178,9 @@ final class SweetsScene: MiniGameScene {
         if wave.blasts.isEmpty, wave.cascade >= 3 {
             cheer(wave.cascade)
         }
+        if wave.cascade == 5 {
+            owner?.cheer()
+        }
         let before = Rules.goalsReached(score: shownScore)
         shownScore += wave.points
         let gained = Rules.goalsReached(score: shownScore) - before
@@ -175,7 +189,7 @@ final class SweetsScene: MiniGameScene {
             AudioManager.shared.play("sfx_frenzy")
             addChild(SweetsStyle.banner(String(localized: "sweets.bonus \(gained * revealedBonus)"),
                                         at: CGPoint(x: size.width / 2, y: tray.frameRect.maxY + 70),
-                                        duration: 1.2, color: SweetsStyle.goalColor))
+                                        duration: 1.2, fill: GameID.sweets.plateAccent))
         }
         updateHUD()
     }
@@ -189,7 +203,7 @@ final class SweetsScene: MiniGameScene {
         }
         addChild(SweetsStyle.banner(String(localized: key),
                                     at: CGPoint(x: size.width / 2, y: tray.frameRect.maxY + 26), duration: 0.6,
-                                    color: UIColor(red: 1, green: 0.88, blue: 0.45, alpha: 1), fontSize: 24))
+                                    fill: UIColor(red: 0.93, green: 0.55, blue: 0.12, alpha: 1)))
     }
 
     /// Moves a goal buys in the move playing out: `game.play` has already

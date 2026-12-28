@@ -33,8 +33,10 @@ final class CampScene: MiniGameScene {
     private lazy var hud = CampHUD(size: size, insets: insets)
     private var panel: CampBuildPanel?
     private let scout = SKSpriteNode(texture: CampStyle.scout, size: CGSize(width: T.scoutSide, height: T.scoutSide))
-    private let fire = SKSpriteNode(texture: CampStyle.fire, size: CGSize(width: 46, height: 46))
-    private let gatherBar = SKShapeNode(rect: CGRect(x: -16, y: 0, width: 32, height: 5), cornerRadius: 2.5)
+    private let fire = CampFireNode()
+    private let scoutShadow = Chrome.shadow(width: 30, alpha: 0.3)
+    private let gatherBar = SKNode()
+    private let gatherFill = SKSpriteNode(color: CampStyle.glow, size: CGSize(width: 32, height: 5))
     private let blackout = SKSpriteNode(color: .black, size: .zero)
     private var spirits: [SKNode] = []
     private var spiritGaits: [Gait] = []
@@ -97,16 +99,16 @@ final class CampScene: MiniGameScene {
         backgroundColor = UIColor(red: 0.16, green: 0.3, blue: 0.16, alpha: 1)
         addChild(world)
         addChild(night)
-        fire.anchorPoint = CGPoint(x: 0.5, y: 0.25)
-        fire.position = CampWorldNode.point(CampRules.center)
-        fire.zPosition = CampStyle.overNight + CampWorldNode.depth(Double(CampRules.center.y))
-        fire.run(.repeatForever(.sequence([.scaleX(to: 1.05, y: 0.95, duration: 0.25),
-                                           .scaleX(to: 0.97, y: 1.04, duration: 0.3)])))
         addChild(fire)
         scout.anchorPoint = CGPoint(x: 0.5, y: 0.18)
+        addChild(scoutShadow)
         addChild(scout)
-        gatherBar.fillColor = CampStyle.glow
-        gatherBar.strokeColor = .clear
+        let track = Chrome.plateNode(size: CGSize(width: 36, height: 9), fill: Chrome.ink, radius: 4.5)
+        gatherBar.addChild(track)
+        gatherFill.anchorPoint = CGPoint(x: 0, y: 0.5)
+        gatherFill.position = CGPoint(x: -16, y: 0)
+        gatherFill.zPosition = 1
+        gatherBar.addChild(gatherFill)
         gatherBar.zPosition = CampStyle.overNight + 60
         addChild(gatherBar)
         camera = cam
@@ -196,7 +198,10 @@ final class CampScene: MiniGameScene {
         scoutGait.move(to: point, dt: dt)
         scout.texture = CampStyle.scout(heading, step: scoutGait.isWalking ? scoutGait.stepIndex : nil)
         scout.wear(scoutGait.pose, at: point, facing: heading == .left ? -1 : 1)
-        scout.zPosition = CampStyle.overNight + CampWorldNode.depth(game.y) + 0.5
+        scout.zPosition = (shade > 0 ? CampStyle.overNight : 0) + CampWorldNode.depth(game.y) + 0.5
+        scoutShadow.position = CGPoint(x: point.x, y: point.y - 2)
+        scoutShadow.zPosition = scout.zPosition - 0.02
+        fire.show(level: game.levels[.campfire, default: 1], night: shade / T.nightShade)
         // Out in the dark the scout is seen, but dimmed.
         scout.colorBlendFactor = shade > 0 && !game.lit.contains(game.cell) ? 0.45 * shade / T.nightShade : 0
         scout.color = UIColor(red: 0.1, green: 0.12, blue: 0.35, alpha: 1)
@@ -226,6 +231,7 @@ final class CampScene: MiniGameScene {
     private func renderSpirits(dt: Double) {
         while spirits.count < game.spirits.count {
             let holder = SKNode()
+            holder.addChild(Chrome.shadow(width: 26, alpha: 0.35))
             let body = SKSpriteNode(texture: CampStyle.spirit, size: CGSize(width: T.spiritSide, height: T.spiritSide))
             body.alpha = 0.88
             body.anchorPoint = CGPoint(x: 0.5, y: 0.2)
@@ -256,8 +262,8 @@ final class CampScene: MiniGameScene {
     private func renderGathering(at point: CGPoint) {
         let working = game.target != nil && game.path.isEmpty && game.progress > 0
         gatherBar.isHidden = !working
-        gatherBar.position = CGPoint(x: point.x, y: point.y + T.scoutSide * 0.9)
-        gatherBar.xScale = max(0.05, CGFloat(min(1, game.progress)))
+        gatherBar.position = CGPoint(x: point.x, y: point.y + T.scoutSide * 0.95)
+        gatherFill.xScale = max(0.05, CGFloat(min(1, game.progress)))
         if working, let target = game.target, let sprite = world.sprite(at: game.nodes[target].cell) {
             sprite.zRotation = sin(CGFloat(game.progress) * .pi * 6) * 0.06
         }

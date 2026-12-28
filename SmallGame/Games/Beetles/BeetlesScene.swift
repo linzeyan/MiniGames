@@ -112,15 +112,13 @@ final class BeetlesScene: MiniGameScene {
         for node in [field, nest, panel, hud] as [SKNode] {
             addChild(node)
         }
-        challenge.fillColor = BeetlesStyle.danger
-        challenge.strokeColor = .white
-        challenge.lineWidth = 2
+        challenge.fillColor = UIColor(red: 0.82, green: 0.24, blue: 0.2, alpha: 1)
+        challenge.strokeColor = Chrome.ink
+        challenge.lineWidth = Chrome.outline
         challenge.position = CGPoint(x: size.width / 2, y: top - T.hudHeight - 6)
         challenge.zPosition = 31
         challenge.removeAllChildren()
-        let label = BeetlesStyle.label(16)
-        label.text = String(localized: "beetles.challenge")
-        challenge.addChild(label)
+        challenge.addChild(Chrome.label(String(localized: "beetles.challenge"), font: Chrome.textFont(size: 17)))
         addChild(challenge)
         self.panel = panel
         self.nest = nest

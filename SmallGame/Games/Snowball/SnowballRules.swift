@@ -10,7 +10,25 @@ enum SnowballRules {
     /// Flight time the player's throw aims for. Longer shots hang longer, so
     /// the arc stays readable instead of flattening into a rifle shot.
     static func playerFlightTime(distance: Double) -> Double {
-        min(1.1, max(0.45, distance / 500))
+        min(1.1, max(0.45, distance / 430))
+    }
+
+    /// Where the squads stand and how big a body is, in points. The hero is
+    /// drawn 1.6x the round-1 size and the far squad 1.15x, each hit circle
+    /// grown with its sprite; `errorScale`, `patrolScale` and the shorter
+    /// flight divisor keep round 1's odds (SnowballSimulationTests).
+    enum Field {
+        static let playerY = 124.0
+        static let playerSize = (width: 48.0, height: 64.0)
+        static let enemySize = (width: 34.0, height: 46.0)
+        static let enemyRows = [0.70, 0.60]
+        static let playerHitRadius = 42.0
+        static let enemyHitRadius = 30.0
+        static let throwLift = 18.0
+        static let walkSpeed = 300.0
+        static let enemyFlightTime = 1.15
+        static let errorScale = 1.6
+        static let patrolScale = 1.3
     }
 
     /// Point-and-throw: the ball lands where the finger is. Replaces the
@@ -74,10 +92,10 @@ enum SnowballRules {
             // A patroller joins at each fifth of the curve, until the whole
             // squad is dodging at the top.
             movingCount = min(enemyCount, Int(value(0, 5)))
-            moveSpeed = value(30, 130)
+            moveSpeed = value(30, 130) * Field.patrolScale
             // Floors stay above zero: harder must never become unplayable.
             throwInterval = value(4, 0.5)
-            errorRadius = value(150, 4)
+            errorRadius = value(150, 4) * Field.errorScale
         }
     }
 }

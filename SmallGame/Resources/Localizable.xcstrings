@@ -1878,6 +1878,22 @@
         }
       }
     },
+    "defense.held %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waves held: %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "守住 %lld 波"
+          }
+        }
+      }
+    },
     "defense.wave %lld" : {
       "localizations" : {
         "en" : {
@@ -1958,6 +1974,358 @@
         }
       }
     },
+    "fish.anchovy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anchovy"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鯷魚"
+          }
+        }
+      }
+    },
+    "fish.angelfish" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angelfish"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "神仙魚"
+          }
+        }
+      }
+    },
+    "fish.bass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sea bass"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鱸魚"
+          }
+        }
+      }
+    },
+    "fish.carp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carp"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鯉魚"
+          }
+        }
+      }
+    },
+    "fish.clownfish" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clownfish"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小丑魚"
+          }
+        }
+      }
+    },
+    "fish.cod" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cod"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鱈魚"
+          }
+        }
+      }
+    },
+    "fish.flounder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flounder"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比目魚"
+          }
+        }
+      }
+    },
+    "fish.golden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golden fish"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黃金魚"
+          }
+        }
+      }
+    },
+    "fish.herring" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herring"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鯡魚"
+          }
+        }
+      }
+    },
+    "fish.jellyfish" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jellyfish"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水母"
+          }
+        }
+      }
+    },
+    "fish.mackerel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mackerel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鯖魚"
+          }
+        }
+      }
+    },
+    "fish.mullet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mullet"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "烏魚"
+          }
+        }
+      }
+    },
+    "fish.octopus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Octopus"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "章魚"
+          }
+        }
+      }
+    },
+    "fish.puffer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pufferfish"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "河豚"
+          }
+        }
+      }
+    },
+    "fish.ray" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stingray"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "魟魚"
+          }
+        }
+      }
+    },
+    "fish.salmon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salmon"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鮭魚"
+          }
+        }
+      }
+    },
+    "fish.sardine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sardine"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沙丁魚"
+          }
+        }
+      }
+    },
+    "fish.shark" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shark"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鯊魚"
+          }
+        }
+      }
+    },
+    "fish.snapper" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red snapper"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紅鯛"
+          }
+        }
+      }
+    },
+    "fish.swordfish" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swordfish"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旗魚"
+          }
+        }
+      }
+    },
+    "fish.tuna" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuna"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鮪魚"
+          }
+        }
+      }
+    },
+    "fish.turtle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sea turtle"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "海龜"
+          }
+        }
+      }
+    },
     "fishing.bite" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1988,6 +2356,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "釣到了！+%lld"
+          }
+        }
+      }
+    },
+    "fishing.combo %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combo ×%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連釣 ×%lld"
           }
         }
       }
@@ -2073,6 +2457,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "時間 +%lld 秒"
+          }
+        }
+      }
+    },
+    "flood.cascade %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in a row!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 連消！"
           }
         }
       }
@@ -2511,6 +2911,22 @@
         }
       }
     },
+    "game.best_squashed %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best: %lld squashed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多打倒 %lld 隻"
+          }
+        }
+      }
+    },
     "game.boxes.name" : {
       "localizations" : {
         "en" : {
@@ -2620,6 +3036,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "颱風逃生"
+          }
+        }
+      }
+    },
+    "game.floors %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Climbed to floor %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "爬到 %lld 樓"
           }
         }
       }
@@ -3058,6 +3490,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "雪球大戰"
+          }
+        }
+      }
+    },
+    "game.squashed %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugs squashed: %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打倒 %lld 隻蟲"
           }
         }
       }
@@ -7149,6 +7597,22 @@
         }
       }
     },
+    "lab.restart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重來"
+          }
+        }
+      }
+    },
     "lab.stuck" : {
       "localizations" : {
         "en" : {
@@ -7161,6 +7625,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有能倒的了，試試復原"
+          }
+        }
+      }
+    },
+    "lab.undo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復原"
           }
         }
       }
@@ -11755,13 +12235,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drunken Monk"
+            "value" : "Iron Staff Monk"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "醉僧"
+            "value" : "鐵杖僧"
           }
         }
       }
@@ -15849,34 +16329,18 @@
         }
       }
     },
-    "quest.auto_off" : {
+    "quest.auto" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auto\nOff"
+            "value" : "Auto"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自動\n關"
-          }
-        }
-      }
-    },
-    "quest.auto_on" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto\nOn"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動\n開"
+            "value" : "自動"
           }
         }
       }

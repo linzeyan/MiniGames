@@ -50,7 +50,7 @@ struct MarblesLayoutTests {
             #expect(tight.diameter >= 24, "\(board.lattice) \(board.count): \(tight.diameter)")
         }
         let stack = Rules.squareTriangleStackBoards[0]
-        for (size, least) in [(Self.phone, CGFloat(30)), (Self.small, 18)] {
+        for (size, least) in [(Self.phone, CGFloat(35.5)), (Self.small, 33)] {
             let room = MarblesScene.boardRect(in: size, stackTags: true).size
             let shown = MarblesPyramidNode(size: room, board: stack).board
             let ball = shown.project(shown.center).scale * 0.84
@@ -62,17 +62,28 @@ struct MarblesLayoutTests {
         Rules.Line.lines(lattice).flatMap { Rules.boards($0, lattice: lattice) }.filter { $0.mode == .pyramid }
     }
 
+    /// Never smaller than the plain fit (players asked for bigger boards,
+    /// 2026-12-23: 「題目放大的範圍可以再大一點」), capped at 36 pt; the view
+    /// centers on the wooden base, and whenever the marbles grow past the
+    /// plain fit the whole base stays on screen.
     @Test func pyramidMarblesAreCappedOnBigPhonesAndKeepTheirSizeOnSmallOnes() {
         for lattice in Rules.Lattice.allCases {
             for board in stacks(lattice) {
                 let cells = board.cells.map { MarblesLayout.position($0, in: lattice) }
                 for size in [Self.phone, Self.small] {
-                    let room = MarblesScene.boardRect(in: size).size
-                    let shown = MarblesPyramidNode(size: room, board: board).board
-                    let fitted = Board3D(size: room, cells: cells, cellRadius: 0.5)
-                    let ball = shown.project(shown.center).scale * 0.84
-                    let fittedBall = fitted.project(fitted.center).scale * 0.84
-                    #expect(abs(ball - min(36, fittedBall)) < 0.01, "\(lattice) \(board.count) \(size): \(ball)")
+                    for tags in [false, true] {
+                        let room = MarblesScene.boardRect(in: size, stackTags: tags).size
+                        let node = MarblesPyramidNode(size: room, board: board)
+                        let shown = node.board
+                        let fitted = Board3D(size: room, cells: cells, cellRadius: 0.5)
+                        let ball = shown.project(shown.center).scale * 0.84
+                        let fittedBall = min(36, fitted.project(fitted.center).scale * 0.84)
+                        let label = "\(lattice) \(board.count) \(size) tags \(tags): \(ball)"
+                        #expect(ball >= fittedBall - 0.01 && ball <= 36.01, "\(label)")
+                        let outside = node.footprint.map { shown.project($0).point }
+                            .filter { abs($0.x) > room.width / 2 || abs($0.y) > room.height / 2 }
+                        #expect(outside.isEmpty || ball < fittedBall + 0.01, "\(label): base off at \(outside)")
+                    }
                 }
             }
         }

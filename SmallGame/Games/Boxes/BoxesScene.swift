@@ -158,6 +158,7 @@ final class BoxesScene: MiniGameScene {
                                buttonY: buttonY, style: BoxesStyle.versus)
         addChild(result)
         self.result = result
+        page.cheer(board.owners.indices.filter { board.owners[$0] == winner })
         if isDemo {
             run(.sequence([.wait(forDuration: T.demoReplay), .run { [weak self] in self?.start() }]), withKey: "demo")
         }
@@ -219,8 +220,7 @@ final class BoxesScene: MiniGameScene {
     }
 
     private func updateHUD() {
-        hud.show(board, crossName: opponent.level == nil ? nil : BoxesStyle.name(of: opponent),
-                 isPlaying: phase == .playing)
+        hud.show(board, opponent: opponent.level == nil ? nil : opponent, isPlaying: phase == .playing)
     }
 
     // MARK: - Input

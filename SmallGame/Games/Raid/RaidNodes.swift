@@ -101,6 +101,9 @@ final class RaidBackdrop: SKNode {
             tile.anchorPoint = .zero
             tile.position = CGPoint(x: -8, y: CGFloat(index) * tileHeight)
             tile.zPosition = -10
+            // A touch darker than painted, so the toys stand off the ground.
+            tile.color = Chrome.ink
+            tile.colorBlendFactor = 0.12
             addChild(tile)
             tiles.append(tile)
         }
@@ -121,45 +124,60 @@ final class RaidBackdrop: SKNode {
     }
 }
 
-/// Score with the spare planes and gun level under it, top-left clear of the
-/// pause button; the blimp's health across the top while it's up.
+/// Score on a sticker plate top left, clear of the pause button; under it
+/// a plate with the spare planes and the gun: its capsule in the gun's color
+/// and a pip per level. The blimp's health runs across the top while it's up.
 final class RaidHUD: SKNode {
-    private let scoreLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let gunLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+    private static let pipCount = RaidRules.maxPower
+    private let score = ChromePlate(icon: .star, fill: GameID.raid.plateColor, height: 40, minWidth: 120)
+    private let gunIcon = SKSpriteNode(texture: RaidStyle.power(.spread), size: CGSize(width: 24, height: 24))
     private var planes: [SKSpriteNode] = []
+    private var pips: [SKShapeNode] = []
     private let bossBar: SKSpriteNode
-    private let bossTrack: SKShapeNode
+    private let bossTrack: SKSpriteNode
 
     init(size: CGSize) {
         let top = size.height - 62
         let barWidth = size.width - 40
-        bossBar = SKSpriteNode(color: UIColor(red: 1, green: 0.35, blue: 0.4, alpha: 1),
-                               size: CGSize(width: barWidth, height: 8))
-        bossTrack = RaidStyle.pill(CGRect(x: 16, y: top - 84, width: barWidth + 8, height: 16))
+        bossBar = SKSpriteNode(color: UIColor(red: 0.95, green: 0.3, blue: 0.35, alpha: 1),
+                               size: CGSize(width: barWidth - 8, height: 8))
+        bossTrack = Chrome.plateNode(size: CGSize(width: barWidth, height: 16), fill: Chrome.ink)
         super.init()
-        addChild(RaidStyle.pill(CGRect(x: 10, y: top - 46, width: 176, height: 64), cornerRadius: 18))
-        scoreLabel.fontSize = 20
-        scoreLabel.position = CGPoint(x: 24, y: top)
-        gunLabel.fontSize = 15
-        gunLabel.position = CGPoint(x: 30 + 22 * CGFloat(RaidRules.lives), y: top - 28)
-        for label in [scoreLabel, gunLabel] {
-            label.fontColor = .white
-            label.horizontalAlignmentMode = .left
-            label.verticalAlignmentMode = .center
-            label.zPosition = 11
-            addChild(label)
-        }
+        zPosition = 10
+        score.position = CGPoint(x: 12, y: top)
+        addChild(score)
+        let pipStep: CGFloat = 11
+        let width: CGFloat = 14 + 3 * 24 + 10 + 24 + 6 + CGFloat(Self.pipCount) * pipStep + 10
+        let rowY = top - 44
+        let row = Chrome.plateNode(size: CGSize(width: width, height: 34), fill: GameID.raid.plateColor)
+        row.position = CGPoint(x: 12 + width / 2, y: rowY)
+        addChild(row)
         for index in 0..<RaidRules.lives {
-            let plane = SKSpriteNode(texture: RaidStyle.plane, size: CGSize(width: 20, height: 20))
-            plane.position = CGPoint(x: 34 + 22 * CGFloat(index), y: top - 28)
-            plane.zPosition = 11
+            let plane = SKSpriteNode(texture: RaidStyle.plane, size: CGSize(width: 24, height: 24))
+            plane.position = CGPoint(x: 38 + 24 * CGFloat(index), y: rowY)
+            plane.zPosition = 2
             addChild(plane)
             planes.append(plane)
         }
+        var x: CGFloat = 12 + 14 + 3 * 24 + 10 + 12
+        gunIcon.position = CGPoint(x: x, y: rowY)
+        gunIcon.zPosition = 2
+        addChild(gunIcon)
+        x += 12 + 6 + 4
+        for index in 0..<Self.pipCount {
+            let pip = SKShapeNode(circleOfRadius: 4)
+            pip.lineWidth = 1.5
+            pip.strokeColor = Chrome.ink
+            pip.position = CGPoint(x: x + pipStep * CGFloat(index), y: rowY)
+            pip.zPosition = 2
+            addChild(pip)
+            pips.append(pip)
+        }
+        bossTrack.position = CGPoint(x: size.width / 2, y: top - 84)
         addChild(bossTrack)
         bossBar.anchorPoint = CGPoint(x: 0, y: 0.5)
-        bossBar.position = CGPoint(x: 20, y: top - 76)
-        bossBar.zPosition = 11
+        bossBar.position = CGPoint(x: size.width / 2 - (barWidth - 8) / 2, y: top - 84)
+        bossBar.zPosition = 2
         addChild(bossBar)
     }
 
@@ -169,13 +187,16 @@ final class RaidHUD: SKNode {
     }
 
     /// `boss` is the blimp's remaining health fraction, nil while none is up.
-    func show(score: Int, lives: Int, gun: RaidRules.Gun, power: Int, boss: Double?) {
-        scoreLabel.text = "\(score)"
+    func show(score points: Int, lives: Int, gun: RaidRules.Gun, power: Int, boss: Double?) {
+        score.text = "\(points)"
         for (index, plane) in planes.enumerated() {
-            plane.alpha = index < lives ? 1 : 0.2
+            plane.alpha = index < lives ? 1 : 0.25
         }
-        gunLabel.text = RaidStyle.level(power)
-        gunLabel.fontColor = RaidStyle.color(of: gun)
+        gunIcon.texture = RaidStyle.power(gun)
+        let lit = RaidStyle.color(of: gun)
+        for (index, pip) in pips.enumerated() {
+            pip.fillColor = index < power ? lit : UIColor(white: 1, alpha: 0.25)
+        }
         bossTrack.isHidden = boss == nil
         bossBar.isHidden = boss == nil
         bossBar.xScale = CGFloat(max(0, boss ?? 0))
@@ -185,25 +206,22 @@ final class RaidHUD: SKNode {
 /// Bottom-left firecracker: tap to bomb. The badge counts the bombs left.
 final class RaidBombButton: SKNode {
     static let radius: CGFloat = 32
-    private let count = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let count = SKNode()
+    private var shown: Int?
 
     override init() {
         super.init()
-        let ring = SKShapeNode(circleOfRadius: Self.radius)
-        ring.fillColor = UIColor(white: 0, alpha: 0.35)
-        ring.strokeColor = UIColor(white: 1, alpha: 0.6)
-        ring.lineWidth = 2
-        addChild(ring)
-        addChild(SKSpriteNode(texture: RaidStyle.firecracker, size: CGSize(width: 40, height: 40)))
-        let badge = SKShapeNode(circleOfRadius: 11)
-        badge.fillColor = UIColor(red: 0.9, green: 0.2, blue: 0.2, alpha: 1)
-        badge.strokeColor = .white
-        badge.lineWidth = 1.5
-        badge.position = CGPoint(x: Self.radius * 0.72, y: -Self.radius * 0.72)
+        addChild(Chrome.plateNode(size: CGSize(width: Self.radius * 2, height: Self.radius * 2),
+                                  fill: GameID.raid.plateColor, radius: Self.radius))
+        let cracker = SKSpriteNode(texture: RaidStyle.firecracker, size: CGSize(width: 42, height: 42))
+        cracker.zPosition = 2
+        addChild(cracker)
+        let badge = Chrome.plateNode(size: CGSize(width: 24, height: 24),
+                                     fill: UIColor(red: 0.86, green: 0.2, blue: 0.22, alpha: 1), radius: 12)
+        badge.position = CGPoint(x: Self.radius * 0.74, y: -Self.radius * 0.7)
+        badge.zPosition = 3
         addChild(badge)
-        count.fontSize = 13
-        count.fontColor = .white
-        count.verticalAlignmentMode = .center
+        count.zPosition = 1
         badge.addChild(count)
         zPosition = 12
     }
@@ -214,7 +232,11 @@ final class RaidBombButton: SKNode {
     }
 
     func show(bombs: Int) {
-        count.text = "\(bombs)"
-        alpha = bombs > 0 ? 1 : 0.45
+        if shown != bombs {
+            shown = bombs
+            count.removeAllChildren()
+            count.addChild(Chrome.label("\(bombs)", font: Chrome.numberFont(size: 14)))
+        }
+        alpha = bombs > 0 ? 1 : 0.5
     }
 }

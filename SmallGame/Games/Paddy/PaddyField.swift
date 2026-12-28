@@ -5,8 +5,6 @@ import SpriteKit
 /// ticks. Never decides anything; it only mirrors `PaddyRules.Game`.
 final class PaddyFieldNode: SKNode {
     private enum T {
-        static let pathEdge: CGFloat = 0.84
-        static let pathDirt: CGFloat = 0.64
         static let tower: CGFloat = 1.05
         static let critter: CGFloat = 0.62
         static let boar: CGFloat = 1.0
@@ -23,6 +21,7 @@ final class PaddyFieldNode: SKNode {
     private var geese: [String: SKSpriteNode] = [:]
     private var critters: [Int: SKSpriteNode] = [:]
     private var bars: [Int: SKSpriteNode] = [:]
+    private var shadows: [Int: SKSpriteNode] = [:]
     private var from: [Int: CGPoint] = [:]
     private var to: [Int: CGPoint] = [:]
     private var gaits: [Int: Gait] = [:]
@@ -40,12 +39,14 @@ final class PaddyFieldNode: SKNode {
             base.position = point(plot.center)
             base.zPosition = 2
             base.name = "plot\(index)"
+            base.addContactShadow(width: cell * 0.95, below: cell * 0.3, alpha: 0.3)
             addChild(base)
         }
         let barn = SKSpriteNode(texture: PaddyStyle.barn, size: CGSize(width: cell * 1.5, height: cell * 1.5))
         barn.position = CGPoint(x: point(map.barn.center).x, y: point(map.barn.center).y + cell * 0.2)
         barn.zPosition = 4
         barn.name = "barn"
+        barn.addContactShadow(width: cell * 1.4, below: cell * 0.6, alpha: 0.3)
         addChild(barn)
         sparkLayer.zPosition = 9
         addChild(sparkLayer)
@@ -68,24 +69,19 @@ final class PaddyFieldNode: SKNode {
         return best.0
     }
 
+    /// The roads drawn once into one image (`PaddyRoad`).
     private func layPaths() {
-        for path in map.paths {
-            let line = CGMutablePath()
-            for (index, cell) in path.enumerated() {
-                let at = point(cell.center)
-                if index == 0 { line.move(to: at) } else { line.addLine(to: at) }
-            }
-            for (width, color, depth) in [(T.pathEdge, PaddyStyle.pathEdge, 0.0), (T.pathDirt, PaddyStyle.path, 1.0)] {
-                let shape = SKShapeNode(path: line)
-                shape.strokeColor = color
-                shape.lineWidth = cell * width
-                shape.lineCap = .round
-                shape.lineJoin = .round
-                shape.zPosition = CGFloat(depth)
-                shape.isAntialiased = true
-                addChild(shape)
-            }
-        }
+        let lines = map.paths.map { $0.map { point($0.center) } }
+        let all = lines.flatMap { $0 }
+        guard let minX = all.map(\.x).min(), let maxX = all.map(\.x).max(),
+              let minY = all.map(\.y).min(), let maxY = all.map(\.y).max() else { return }
+        let box = CGRect(x: minX - cell, y: minY - cell, width: maxX - minX + cell * 2, height: maxY - minY + cell * 2)
+        let local = lines.map { $0.map { CGPoint(x: $0.x - box.minX, y: box.maxY - $0.y) } }
+        let image = PaddyRoad.image(lines: local, size: box.size, cell: cell, seed: map.id)
+        let sprite = SKSpriteNode(texture: SKTexture(image: image), size: box.size)
+        sprite.position = CGPoint(x: box.midX, y: box.midY)
+        sprite.zPosition = 0
+        addChild(sprite)
     }
 
     // MARK: - Mirroring the rules
@@ -103,6 +99,11 @@ final class PaddyFieldNode: SKNode {
                 sprite.position = target
                 addChild(sprite)
                 critters[foe.id] = sprite
+                let shadow = Chrome.shadow(width: sprite.size.width * (foe.critter.flies ? 0.5 : 0.8),
+                                           alpha: foe.critter.flies ? 0.18 : 0.3)
+                shadow.zPosition = 4.5
+                addChild(shadow)
+                shadows[foe.id] = shadow
                 from[foe.id] = target
                 gaits[foe.id] = Gait(T.gait, calm: calm)
             }
@@ -111,6 +112,7 @@ final class PaddyFieldNode: SKNode {
         }
         for id in critters.keys where !present.contains(id) {
             critters.removeValue(forKey: id)?.removeFromParent()
+            shadows.removeValue(forKey: id)?.removeFromParent()
             bars.removeValue(forKey: id)
             from[id] = nil
             to[id] = nil
@@ -169,6 +171,7 @@ final class PaddyFieldNode: SKNode {
         let side = cell * T.goose
         let sprite = SKSpriteNode(texture: PaddyStyle.goose, size: CGSize(width: side, height: side))
         sprite.zPosition = 7
+        sprite.addContactShadow(width: side * 0.7, below: side * 0.4, alpha: 0.3)
         addChild(sprite)
         geese[key] = sprite
         return sprite
@@ -184,9 +187,9 @@ final class PaddyFieldNode: SKNode {
     private func showHealth(_ foe: PaddyRules.Foe) {
         guard foe.hp < foe.maxHP, let sprite = critters[foe.id] else { return }
         let bar = bars[foe.id] ?? {
-            let back = SKSpriteNode(color: UIColor(white: 0, alpha: 0.55), size: CGSize(width: cell * 0.5, height: 4))
-            back.position = CGPoint(x: 0, y: sprite.size.height * 0.55)
-            let fill = SKSpriteNode(color: PaddyStyle.barnRed, size: CGSize(width: cell * 0.5, height: 4))
+            let back = SKSpriteNode(color: Chrome.ink, size: CGSize(width: cell * 0.5 + 4, height: 8))
+            back.position = CGPoint(x: 0, y: sprite.size.height * 0.58)
+            let fill = SKSpriteNode(color: PaddyStyle.alarm, size: CGSize(width: cell * 0.5, height: 4))
             fill.anchorPoint = CGPoint(x: 0, y: 0.5)
             fill.position = CGPoint(x: -cell * 0.25, y: 0)
             fill.name = "fill"
@@ -212,6 +215,11 @@ final class PaddyFieldNode: SKNode {
             let facing: CGFloat = end.x < start.x - 0.01 ? -1 : (end.x > start.x + 0.01 ? 1 : resting)
             sprite.wear(gait.pose, at: base, facing: facing)
             sprite.alpha = min(1, max(0, (top + cell * 0.5 - base.y) / (cell * 0.5)))
+            if let shadow = shadows[id] {
+                let drop = sprite.size.height * (sprite.zPosition > 7 ? 0.75 : 0.4)
+                shadow.position = CGPoint(x: base.x, y: base.y - drop)
+                shadow.isHidden = sprite.alpha < 0.5
+            }
         }
     }
 
@@ -249,10 +257,10 @@ final class PaddyFieldNode: SKNode {
     }
 
     private func pebble(from start: CGPoint, to end: CGPoint) {
-        let dot = SKShapeNode(circleOfRadius: 3.5)
-        dot.fillColor = UIColor(red: 0.55, green: 0.5, blue: 0.45, alpha: 1)
-        dot.strokeColor = UIColor(white: 1, alpha: 0.8)
-        dot.lineWidth = 1
+        let dot = SKShapeNode(circleOfRadius: 4.5)
+        dot.fillColor = UIColor(red: 0.66, green: 0.62, blue: 0.56, alpha: 1)
+        dot.strokeColor = Chrome.ink
+        dot.lineWidth = 1.5
         dot.position = CGPoint(x: start.x, y: start.y + cell * 0.3)
         dot.zPosition = 20
         addChild(dot)
@@ -267,7 +275,7 @@ final class PaddyFieldNode: SKNode {
 
     private func blast(at position: CGPoint) {
         let ring = SKShapeNode(circleOfRadius: cell * CGFloat(PaddyRules.stats(.firecracker, level: 1).splash))
-        ring.fillColor = UIColor(red: 1, green: 0.45, blue: 0.15, alpha: 0.45)
+        ring.fillColor = UIColor(red: 1, green: 0.55, blue: 0.2, alpha: 0.4)
         ring.strokeColor = PaddyStyle.straw
         ring.lineWidth = 3
         ring.position = position
@@ -276,6 +284,22 @@ final class PaddyFieldNode: SKNode {
         addChild(ring)
         ring.run(.sequence([.group([.scale(to: 1, duration: 0.16), .fadeOut(withDuration: 0.32)]),
                             .removeFromParent()]))
+        guard !calm else { return }
+        for index in 0..<8 {
+            let scrap = SKSpriteNode(color: index.isMultiple(of: 3) ? PaddyStyle.straw : PaddyStyle.barnRed,
+                                     size: CGSize(width: 7, height: 4))
+            scrap.position = position
+            scrap.zPosition = 22
+            scrap.zRotation = .random(in: 0...(.pi))
+            addChild(scrap)
+            let angle = CGFloat(index) * .pi / 4 + .random(in: -0.3...0.3)
+            let reach = cell * .random(in: 0.5...0.9)
+            let fly = SKAction.move(by: CGVector(dx: cos(angle) * reach, dy: sin(angle) * reach), duration: 0.35)
+            fly.timingMode = .easeOut
+            scrap.run(.sequence([.group([fly, .rotate(byAngle: .random(in: -4...4), duration: 0.45),
+                                         .sequence([.wait(forDuration: 0.2), .fadeOut(withDuration: 0.25)])]),
+                                 .removeFromParent()]))
+        }
     }
 
     func shakeBarn() {

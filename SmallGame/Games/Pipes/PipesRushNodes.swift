@@ -5,13 +5,14 @@ import UIKit
 final class PipesMeter: SKNode {
     private var wheels: [SKLabelNode] = []
     private(set) var value = 0
+    let width: CGFloat
 
     init(digits: Int) {
-        super.init()
         let box = CGSize(width: 19, height: 28)
         let gap: CGFloat = 3
-        let width = CGFloat(digits) * box.width + CGFloat(digits - 1) * gap + 16
-        let housing = PipesStyle.pill(CGRect(x: -width, y: -22, width: width, height: 44))
+        width = CGFloat(digits) * box.width + CGFloat(digits - 1) * gap + 16
+        super.init()
+        let housing = PipesStyle.pill(CGRect(x: -width, y: -22, width: width, height: 44), fill: PipesStyle.brass)
         housing.zPosition = 0
         addChild(housing)
         for index in 0..<digits {
@@ -20,7 +21,8 @@ final class PipesMeter: SKNode {
                                     cornerRadius: 4)
             wheel.fillColor = index == digits - 1 ? UIColor(red: 0.82, green: 0.22, blue: 0.18, alpha: 1)
                 : PipesStyle.paper
-            wheel.strokeColor = .clear
+            wheel.strokeColor = Chrome.ink
+            wheel.lineWidth = 1.5
             wheel.zPosition = 1
             addChild(wheel)
             let ink = index == digits - 1 ? PipesStyle.paper : PipesStyle.outline
@@ -53,7 +55,9 @@ final class PipesMeter: SKNode {
     }
 }
 
-/// The rush's next pieces: the first one big in a brass frame, then four waiting.
+/// The rush's next pieces: the first one big in a brass frame, then four
+/// waiting. Each is a whole roof tile with its pipe, shrunk as one, so the
+/// small ones read as the same piece as on the board.
 final class PipesQueueNode: SKNode {
     private var slots: [SKNode] = []
     private var shown: [PipesRules.Pipe] = []
@@ -65,14 +69,15 @@ final class PipesQueueNode: SKNode {
         let back = PipesStyle.pill(CGRect(x: -width / 2, y: -44, width: width, height: 88))
         back.zPosition = 0
         addChild(back)
-        let title = PipesStyle.label(String(localized: "pipes.next"), size: 13, color: PipesStyle.brass)
+        let title = PipesStyle.outlined(String(localized: "pipes.next"), size: 13, color: PipesStyle.brass)
         title.position = CGPoint(x: -width / 2 + 24 + big / 2, y: big / 2 + 2)
         title.verticalAlignmentMode = .bottom
+        title.zPosition = 3
         addChild(title)
         let frame = SKShapeNode(rectOf: CGSize(width: big + 8, height: big + 8), cornerRadius: 10)
         frame.strokeColor = PipesStyle.brass
-        frame.lineWidth = 2.5
-        frame.fillColor = PipesStyle.tile
+        frame.lineWidth = 3
+        frame.fillColor = Chrome.ink
         frame.position = CGPoint(x: -width / 2 + 24 + big / 2, y: -6)
         frame.zPosition = 1
         addChild(frame)
@@ -84,8 +89,8 @@ final class PipesQueueNode: SKNode {
             } else {
                 let start = frame.position.x + big / 2 + 22 + small / 2
                 slot.position = CGPoint(x: start + CGFloat(index - 1) * (small + 12), y: -6)
-                let well = SKShapeNode(rectOf: CGSize(width: small, height: small), cornerRadius: 7)
-                well.fillColor = UIColor(white: 1, alpha: 0.08)
+                let well = SKShapeNode(rectOf: CGSize(width: small + 4, height: small + 4), cornerRadius: 7)
+                well.fillColor = Chrome.ink.withAlphaComponent(0.5)
                 well.strokeColor = .clear
                 well.position = slot.position
                 well.zPosition = 1
@@ -109,8 +114,17 @@ final class PipesQueueNode: SKNode {
             slot.removeAllChildren()
             guard index < queue.count else { continue }
             let side = index == 0 ? big : small
-            let piece = PipeNode(pipe: queue[index], side: side)
-            piece.alpha = index == 0 ? 1 : 0.8
+            let piece = SKNode()
+            let tile = SKShapeNode(rectOf: CGSize(width: side, height: side), cornerRadius: 4)
+            tile.fillColor = PipesStyle.tileLight
+            tile.strokeColor = PipesStyle.grout
+            tile.lineWidth = 1.5
+            piece.addChild(tile)
+            let pipe = PipeNode(pipe: queue[index], side: side)
+            pipe.setScale(0.86)
+            pipe.zPosition = 1
+            piece.addChild(pipe)
+            piece.alpha = index == 0 ? 1 : 0.85
             slot.addChild(piece)
             if advanced, !PipesStyle.reduceMotion, index < slots.count - 1 {
                 let from = slots[index + 1].position
@@ -126,12 +140,12 @@ final class PipesQueueNode: SKNode {
 /// The rush's line under the HUD: the countdown, then how far the water has
 /// run against the target; a button on its right opens the gate or hurries it.
 final class PipesRushStatus: SKNode {
-    private let text = PipesStyle.label("", size: 15)
+    private let text = ChromeLabel()
     private let track: SKShapeNode
     private let fill = SKShapeNode()
     private let tick = SKShapeNode()
     private let barWidth: CGFloat
-    private(set) var valve: SKShapeNode?
+    private(set) var valve: SKNode?
     private var valveTitle = ""
     let width: CGFloat
 
@@ -144,10 +158,11 @@ final class PipesRushStatus: SKNode {
         back.zPosition = 0
         addChild(back)
         text.horizontalAlignmentMode = .left
+        text.verticalAlignmentMode = .center
         text.position = CGPoint(x: -width / 2 + 20, y: 8)
         text.zPosition = 1
         addChild(text)
-        track.fillColor = UIColor(white: 1, alpha: 0.15)
+        track.fillColor = Chrome.ink.withAlphaComponent(0.6)
         track.strokeColor = .clear
         track.position = CGPoint(x: -width / 2 + 20, y: -12)
         track.zPosition = 1
@@ -172,15 +187,15 @@ final class PipesRushStatus: SKNode {
         let target = run.round.target
         switch run.phase {
         case .building:
-            text.text = String(localized: "pipes.countdown \(Int(ceil(run.clock))) \(target)")
-            text.fontColor = run.clock <= 3 ? PipesStyle.brass : PipesStyle.paper
+            say(String(localized: "pipes.countdown \(Int(ceil(run.clock))) \(target)"),
+                run.clock <= 3 ? PipesStyle.brass : PipesStyle.paper)
             setValve(String(localized: "pipes.open"))
         case .flowing:
-            text.text = String(localized: "pipes.flowed \(run.filled) \(target)")
-            text.fontColor = run.filled >= target ? PipesStyle.brass : PipesStyle.paper
+            say(String(localized: "pipes.flowed \(run.filled) \(target)"),
+                run.filled >= target ? PipesStyle.brass : PipesStyle.paper)
             setValve(run.isFast ? nil : String(localized: "pipes.hurry"))
         case .leaked:
-            text.text = String(localized: "pipes.flowed \(run.filled) \(target)")
+            say(String(localized: "pipes.flowed \(run.filled) \(target)"), PipesStyle.paper)
             setValve(nil)
         }
         let share = min(1, CGFloat(run.filled) / CGFloat(max(1, target)))
@@ -188,6 +203,15 @@ final class PipesRushStatus: SKNode {
                            cornerWidth: 3, cornerHeight: 3, transform: nil)
         fill.fillColor = run.filled >= target ? PipesStyle.brass : PipesStyle.water(1)
         fill.isHidden = run.filled == 0
+    }
+
+    private var said = ""
+
+    private func say(_ line: String, _ color: UIColor) {
+        let key = line + color.description
+        guard key != said else { return }
+        said = key
+        text.attributedText = Chrome.text(line, font: Chrome.numberFont(size: 16), color: color)
     }
 
     private func setValve(_ title: String?) {

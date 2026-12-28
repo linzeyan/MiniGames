@@ -10,7 +10,9 @@ final class RailsBoardNode: SKNode {
     private enum T {
         static let speed: Double = 3.2
         static let carLift: Double = 0.16
-        static let fall: TimeInterval = 1.3
+        static let fall: TimeInterval = 1.6
+        static let lawnTop: Float = -0.5
+        static let fitMargin: CGFloat = 6
     }
 
     let board: Board3D
@@ -45,6 +47,8 @@ final class RailsBoardNode: SKNode {
         var view = board.view
         view.yaw = Self.openingYaw(level, around: view)
         board.setView(view)
+        view.distance = board.distance(fitting: Self.extent(level.size), margin: T.fitMargin)
+        board.setView(view)
         addChild(board)
         board.world.addChildNode(RailsStyle.lawn(level.size))
         board.world.addChildNode(car)
@@ -74,6 +78,16 @@ final class RailsBoardNode: SKNode {
             }.count
         }
         return yaws[seen.indices.max { seen[$0] < seen[$1] } ?? 0]
+    }
+
+    /// The corners of the lawn island and of the room above it: all of it
+    /// stays inside the viewport, so nothing is cut off at its edge.
+    private static func extent(_ size: Rules.Cell) -> [SIMD3<Float>] {
+        let low = SIMD3<Float>(-1.1, -1.15, -1.1), high = SIMD3<Float>(Float(size.x) + 0.1, Float(size.y) - 0.5,
+                                                                     Float(size.z) + 0.1)
+        return (0..<8).map { corner in
+            SIMD3(corner & 1 == 0 ? low.x : high.x, corner & 2 == 0 ? low.y : high.y, corner & 4 == 0 ? low.z : high.z)
+        }
     }
 
     private static func hits(_ cell: Rules.Cell, from origin: SIMD3<Double>, toward direction: SIMD3<Double>) -> Bool {
@@ -205,7 +219,9 @@ final class RailsBoardNode: SKNode {
             guard let self else { return }
             if derailed, !calm {
                 let last = ride[ride.count - 1].position - ride[ride.count - 2].position
-                falling = (SIMD3<Float>(simd_normalize(last) * T.speed), T.fall)
+                var velocity = SIMD3<Float>(simd_normalize(last) * T.speed)
+                velocity.y += 2.2
+                falling = (velocity, T.fall)
             } else {
                 isRiding = false
                 done()
@@ -216,14 +232,41 @@ final class RailsBoardNode: SKNode {
 
     private var fallDone: (() -> Void)?
 
+    private func onLawn(_ point: SIMD3<Float>) -> Bool {
+        point.x > -1.1 && point.x < Float(size.x) + 0.1 && point.z > -1.1 && point.z < Float(size.z) + 0.1
+    }
+
+    /// A little cloud of dust where the derailed car hits the grass.
+    private func puff(at point: SIMD3<Float>) {
+        guard !board.isCalm else { return }
+        for index in 0..<6 {
+            let ball = SCNNode(geometry: SCNSphere(radius: 0.12))
+            ball.geometry?.firstMaterial = RailsStyle.material(RailsStyle.cream, key: "dust", shine: 4)
+            let angle = Float(index) / 6 * 2 * .pi
+            ball.simdPosition = point + SIMD3(cos(angle) * 0.1, 0, sin(angle) * 0.1)
+            let drift = SCNVector3(cos(angle) * 0.45, 0.35, sin(angle) * 0.45)
+            ball.runAction(.sequence([.group([.move(by: drift, duration: 0.6), .scale(to: 2.2, duration: 0.6),
+                                              .fadeOut(duration: 0.6)]), .removeFromParentNode()]))
+            board.world.addChildNode(ball)
+        }
+    }
+
     /// Moves the car along its ride, or lets it fall off the end.
     func update(elapsed: TimeInterval) {
         if var fall = falling {
             fall.velocity.y -= Float(9 * elapsed)
             car.simdPosition += fall.velocity * Float(elapsed)
-            car.simdOrientation = simd_quatf(angle: Float(elapsed) * 5, axis: SIMD3(1, 0, 0.4)) * car.simdOrientation
+            let landed = car.simdPosition.y <= T.lawnTop + 0.12 && fall.velocity.y < 0 && onLawn(car.simdPosition)
+            if landed {
+                car.simdPosition.y = T.lawnTop + 0.12
+                if fall.velocity.y < -1.2 { puff(at: car.simdPosition) }
+                fall.velocity = SIMD3(fall.velocity.x * 0.5, -fall.velocity.y * 0.35, fall.velocity.z * 0.5)
+            } else {
+                car.simdOrientation = simd_quatf(angle: Float(elapsed) * 7, axis: simd_normalize(SIMD3(1, 0, 0.4)))
+                    * car.simdOrientation
+            }
             fall.left -= elapsed
-            car.opacity = CGFloat(max(0, fall.left / T.fall))
+            car.opacity = CGFloat(min(1, max(0, fall.left / 0.4)))
             falling = fall
             if fall.left <= 0 {
                 falling = nil

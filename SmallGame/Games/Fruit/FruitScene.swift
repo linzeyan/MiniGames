@@ -57,7 +57,7 @@ final class FruitScene: MiniGameScene {
     private lazy var crate = FruitBox(box: box)
     private lazy var hud = FruitHUD(top: size.height - T.hudTop)
     /// The drop line straight down from the held fruit, while a finger aims.
-    private let guide = SKSpriteNode(color: UIColor(white: 1, alpha: 0.35), size: CGSize(width: 2, height: 0))
+    private let guide = SKSpriteNode(color: Chrome.ink.withAlphaComponent(0.3), size: CGSize(width: 3, height: 0))
 
     private var fruits: [FruitNode] = []
     private var held: FruitNode?
@@ -96,6 +96,7 @@ final class FruitScene: MiniGameScene {
     }
 
     override func restart() {
+        removeAction(forKey: "end")
         removeAllChildren()
         fruits = []
         held = nil
@@ -291,6 +292,9 @@ final class FruitScene: MiniGameScene {
         addChild(fruit)
         fruits.append(fruit)
         fruit.pop(from: first.radius / fruit.radius)
+        if next >= 7 {
+            addChild(FruitStyle.cheer(at: fruit.position, radius: fruit.radius, points: FruitRules.score(fusing: tier)))
+        }
         Haptics.impact(next >= 7 ? .medium : .light)
         AudioManager.shared.play("sfx_merge")
     }
@@ -316,9 +320,17 @@ final class FruitScene: MiniGameScene {
         refreshGuide()
         crate.showWarning(true, lit: true)
         physicsWorld.speed = 0
+        for fruit in fruits {
+            fruit.showOverflow(FruitRules.isOverLine(top: fruit.position.y + fruit.radius, line: box.maxY,
+                                                     sinceDrop: nil))
+        }
         Haptics.notify(.error)
         AudioManager.shared.play("sfx_gameover")
-        onGameOver?(score)
+        // A beat to see what spilled before the results card covers it.
+        run(.sequence([.wait(forDuration: 0.7), .run { [weak self] in
+            guard let self else { return }
+            onGameOver?(score)
+        }]), withKey: "end")
     }
 
     // MARK: - Input

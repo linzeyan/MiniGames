@@ -3,20 +3,38 @@ import SpriteKit
 /// Textures, colors, names and small node factories for After-School Quest.
 enum QuestStyle {
     static let font = "PingFangTC-Semibold"
-    static let numberFont = "Menlo-Bold"
+    /// The chalkboard the HUD plates are made of, its wooden frame, and a
+    /// lit button.
+    static let board = UIColor(red: 0.16, green: 0.27, blue: 0.3, alpha: 1)
+    static let wood = UIColor(red: 0.55, green: 0.34, blue: 0.18, alpha: 1)
+    static let lit = UIColor(red: 0.96, green: 0.62, blue: 0.2, alpha: 1)
+    static let slate = UIColor(red: 0.25, green: 0.3, blue: 0.4, alpha: 1)
     static let gold = UIColor(red: 1, green: 0.84, blue: 0.35, alpha: 1)
     static let mint = UIColor(red: 0.5, green: 0.92, blue: 0.62, alpha: 1)
-    static let night = UIColor(red: 0.12, green: 0.1, blue: 0.24, alpha: 0.9)
     static let chalk = UIColor(red: 0.96, green: 0.96, blue: 0.9, alpha: 1)
     static let danger = UIColor(red: 1, green: 0.45, blue: 0.42, alpha: 1)
-    static let ready = UIColor(red: 0.36, green: 0.6, blue: 0.3, alpha: 0.95)
 
     static let coin = SKTexture(imageNamed: "quest_coin")
     static let star = SKTexture(imageNamed: "quest_star")
+    static let chalkShot = SKTexture(imageNamed: "quest_fx_chalk")
+    static let spark = SKTexture(imageNamed: "quest_fx_spark")
 
     private static var textures: [String: SKTexture] = [:]
 
     static func texture(_ hero: QuestRules.Hero) -> SKTexture { cached("quest_hero_" + hero.rawValue) }
+
+    /// The hero mid-attack, shown for a beat after each blow.
+    static func acting(_ hero: QuestRules.Hero) -> SKTexture { cached("quest_hero_" + hero.rawValue + "_act") }
+
+    /// Head and shoulders cut from the stand drawing, for the hero bar and
+    /// the ultimate's cut-in.
+    static func face(_ hero: QuestRules.Hero) -> SKTexture {
+        let name = "quest_hero_" + hero.rawValue + "_face"
+        if let texture = textures[name] { return texture }
+        let texture = SKTexture(rect: CGRect(x: 0.14, y: 0.36, width: 0.64, height: 0.64), in: texture(hero))
+        textures[name] = texture
+        return texture
+    }
 
     /// The hero mid-stride, shown while it runs.
     static func running(_ hero: QuestRules.Hero) -> SKTexture { cached("quest_hero_" + hero.rawValue + "_run") }
@@ -87,15 +105,7 @@ enum QuestStyle {
         return label
     }
 
-    static func pill(_ rect: CGRect, fill: UIColor = UIColor(white: 0, alpha: 0.45),
-                     radius: CGFloat? = nil) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: radius ?? rect.height / 2)
-        pill.fillColor = fill
-        pill.strokeColor = .clear
-        return pill
-    }
-
-    /// A soft round dot for chalk, sparks and heals: one texture, tinted.
+    /// A soft round dot for what the spirits throw, tinted.
     static let dot: SKTexture = {
         let image = UIGraphicsImageRenderer(size: CGSize(width: 24, height: 24)).image { context in
             UIColor.white.setFill()
@@ -104,20 +114,22 @@ enum QuestStyle {
         return SKTexture(image: image)
     }()
 
-    /// A short announcement that fades by itself.
+    /// A short announcement on a plate from the shared kit.
     static func banner(_ text: String, at position: CGPoint, color: UIColor = .white,
                        duration: TimeInterval = 1.6) -> SKNode {
-        let label = label(18, color: color)
-        label.text = text
-        let width = label.frame.width + 36
-        let banner = pill(CGRect(x: -width / 2, y: -20, width: width, height: 40), fill: night)
-        banner.addChild(label)
-        banner.position = position
+        let fill = switch color {
+        case gold: UIColor(red: 0.85, green: 0.55, blue: 0.12, alpha: 1)
+        case danger: UIColor(red: 0.78, green: 0.24, blue: 0.24, alpha: 1)
+        default: board
+        }
+        let banner = Chrome.banner(text, fill: fill, at: position, duration: duration)
         banner.zPosition = 40
-        banner.setScale(0.6)
-        banner.run(.sequence([.scale(to: 1, duration: 0.12), .wait(forDuration: duration),
-                              .fadeOut(withDuration: 0.3), .removeFromParent()]))
         return banner
+    }
+
+    /// Numbers in the shared kit's rounded tabular face, outlined.
+    static func number(_ text: String, size: CGFloat, color: UIColor = .white) -> NSAttributedString {
+        Chrome.text(text, font: Chrome.numberFont(size: size), color: color)
     }
 
     /// A gear icon on its rarity's tile, with how many of it under it.
@@ -132,8 +144,9 @@ enum QuestStyle {
         let icon = SKSpriteNode(texture: texture(gear: id), size: CGSize(width: side * 0.78, height: side * 0.78))
         tile.addChild(icon)
         if let count, count > 1 {
-            let badge = label(side * 0.26, font: numberFont)
-            badge.text = "×\(count)"
+            let badge = ChromeLabel()
+            badge.verticalAlignmentMode = .center
+            badge.attributedText = number("×\(count)", size: side * 0.26)
             badge.horizontalAlignmentMode = .right
             badge.position = CGPoint(x: side / 2 - 3, y: -side / 2 + side * 0.16)
             tile.addChild(badge)
@@ -145,35 +158,39 @@ enum QuestStyle {
 /// Top of the screen: stage, area and pocket money on the left; the boss's
 /// clock and health across the middle while a boss is out.
 final class QuestHUD: SKNode {
-    private let stage = QuestStyle.label(19)
-    private let area = QuestStyle.label(13, color: UIColor(white: 1, alpha: 0.8))
-    private let coins = QuestStyle.label(17, color: QuestStyle.gold, font: QuestStyle.numberFont)
+    private let stage = ChromePlate(icon: .flag, fill: QuestStyle.board, height: 36, fontSize: 18)
+    private let coins = ChromePlate(icon: .coin, fill: QuestStyle.board, height: 36, fontSize: 18)
+    private let area = ChromeLabel()
     private let bossBar = SKNode()
-    private let bossFill = SKSpriteNode(color: QuestStyle.danger, size: CGSize(width: 200, height: 10))
-    private let bossName = QuestStyle.label(14)
+    private let bossFill = SKSpriteNode(color: QuestStyle.danger, size: CGSize(width: 196, height: 8))
+    private let bossName = ChromeLabel()
+    private var shownArea = ""
 
     init(top: CGFloat, width: CGFloat) {
         super.init()
         zPosition = 30
-        addChild(QuestStyle.pill(CGRect(x: 12, y: top - 78, width: 176, height: 78), radius: 16))
-        stage.horizontalAlignmentMode = .left
-        stage.position = CGPoint(x: 26, y: top - 20)
+        stage.position = CGPoint(x: 14, y: top - 22)
+        coins.position = CGPoint(x: 14, y: top - 66)
+        coins.textColor = QuestStyle.gold
+        area.verticalAlignmentMode = .center
         area.horizontalAlignmentMode = .left
-        area.position = CGPoint(x: 26, y: top - 41)
-        let coinIcon = SKSpriteNode(texture: QuestStyle.coin, size: CGSize(width: 22, height: 22))
-        coinIcon.position = CGPoint(x: 36, y: top - 62)
-        coins.horizontalAlignmentMode = .left
-        coins.position = CGPoint(x: 52, y: top - 62)
-        for node in [stage, area, coinIcon, coins] as [SKNode] {
+        for node in [stage, coins, area] as [SKNode] {
             addChild(node)
         }
-        bossBar.position = CGPoint(x: width / 2, y: top - 104)
-        bossBar.addChild(QuestStyle.pill(CGRect(x: -115, y: -24, width: 230, height: 42), radius: 12))
-        let track = SKSpriteNode(color: UIColor(white: 1, alpha: 0.2), size: bossFill.size)
+        bossBar.position = CGPoint(x: width / 2, y: top - 112)
+        let plate = Chrome.plateNode(size: CGSize(width: 240, height: 54),
+                                     fill: UIColor(red: 0.42, green: 0.12, blue: 0.16, alpha: 1), radius: 16)
+        bossBar.addChild(plate)
+        let track = Chrome.plateNode(size: CGSize(width: 204, height: 14), fill: UIColor(white: 0, alpha: 0.55),
+                                     radius: 7)
         track.position = CGPoint(x: 0, y: -12)
+        track.zPosition = 1
         bossFill.anchorPoint = CGPoint(x: 0, y: 0.5)
-        bossFill.position = CGPoint(x: -100, y: -12)
-        bossName.position = CGPoint(x: 0, y: 5)
+        bossFill.position = CGPoint(x: -98, y: -12)
+        bossFill.zPosition = 2
+        bossName.verticalAlignmentMode = .center
+        bossName.position = CGPoint(x: 0, y: 9)
+        bossName.zPosition = 2
         for node in [track, bossFill, bossName] {
             bossBar.addChild(node)
         }
@@ -188,14 +205,22 @@ final class QuestHUD: SKNode {
 
     func show(_ game: QuestRules.Game) {
         stage.text = String(localized: "quest.stage \(game.save.stage)")
-        area.text = QuestStyle.area(stage: game.save.stage)
+        let place = QuestStyle.area(stage: game.save.stage)
+        if place != shownArea {
+            shownArea = place
+            area.attributedText = Chrome.text(place, font: Chrome.textFont(size: 15))
+        }
+        area.position = CGPoint(x: stage.position.x + stage.size.width + 14, y: stage.position.y)
         coins.text = IdleNumber.format(game.save.coins)
         guard let left = game.bossTimeLeft, let boss = game.foes.first(where: \.isBoss), let foe = boss.foe else {
             bossBar.isHidden = true
             return
         }
         bossBar.isHidden = false
-        bossName.text = String(localized: "quest.boss_time \(QuestStyle.name(foe)) \(Int(left.rounded(.up)))")
+        let name = String(localized: "quest.boss_time \(QuestStyle.name(foe)) \(Int(left.rounded(.up)))")
+        if bossName.attributedText?.string != name {
+            bossName.attributedText = Chrome.text(name, font: Chrome.textFont(size: 15))
+        }
         bossFill.xScale = max(0, boss.hp / boss.maxHP)
     }
 }
@@ -213,8 +238,10 @@ final class QuestHeroBar: SKNode {
     }
 
     private var cards: [Card] = []
-    private let auto = SKShapeNode(rectOf: CGSize(width: 58, height: 58), cornerRadius: 14)
-    private let autoLabel = QuestStyle.label(13)
+    private let auto = SKSpriteNode()
+    private let autoLabel = ChromeLabel()
+    private let autoIcon = Chrome.iconNode(.bolt, size: 18)
+    private var autoShown: Bool?
     private let width: CGFloat
     private var shownParty: [QuestRules.Hero] = []
 
@@ -222,10 +249,15 @@ final class QuestHeroBar: SKNode {
         self.width = width
         super.init()
         zPosition = 25
-        auto.lineWidth = 2
-        auto.position = CGPoint(x: width - 42, y: Self.height / 2)
-        autoLabel.numberOfLines = 2
+        auto.position = CGPoint(x: width - 42, y: Self.height / 2 + 6)
+        autoLabel.verticalAlignmentMode = .center
+        autoLabel.position = CGPoint(x: 0, y: -10)
+        autoLabel.zPosition = 1
+        autoLabel.attributedText = Chrome.text(String(localized: "quest.auto"), font: Chrome.textFont(size: 14))
+        autoIcon.position = CGPoint(x: 0, y: 10)
+        autoIcon.zPosition = 1
         auto.addChild(autoLabel)
+        auto.addChild(autoIcon)
         addChild(auto)
     }
 
@@ -243,25 +275,26 @@ final class QuestHeroBar: SKNode {
         for (index, hero) in party.enumerated() {
             let node = SKNode()
             node.position = CGPoint(x: 12 + slot * (CGFloat(index) + 0.5), y: Self.height / 2 + 6)
-            let disc = SKShapeNode(circleOfRadius: 30)
-            disc.fillColor = QuestStyle.night
-            disc.strokeColor = UIColor(white: 1, alpha: 0.25)
-            disc.lineWidth = 2
+            let disc = Chrome.plateNode(size: CGSize(width: 60, height: 60), fill: QuestStyle.board, radius: 30)
             node.addChild(disc)
-            let face = SKSpriteNode(texture: QuestStyle.texture(hero), size: CGSize(width: 52, height: 52))
+            let face = SKSpriteNode(texture: QuestStyle.face(hero), size: CGSize(width: 54, height: 54))
             face.position = CGPoint(x: 0, y: 2)
+            face.zPosition = 1
             node.addChild(face)
             let ring = SKShapeNode()
+            ring.zPosition = 2
             ring.lineWidth = 5
             ring.lineCap = .round
             ring.strokeColor = QuestStyle.gold
             node.addChild(ring)
-            let track = SKSpriteNode(color: UIColor(white: 0, alpha: 0.5), size: CGSize(width: 56, height: 6))
-            track.position = CGPoint(x: 0, y: -40)
+            let track = Chrome.plateNode(size: CGSize(width: 60, height: 12), fill: UIColor(white: 0, alpha: 0.6),
+                                         radius: 6)
+            track.position = CGPoint(x: 0, y: -42)
             node.addChild(track)
             let hp = SKSpriteNode(color: QuestStyle.mint, size: CGSize(width: 56, height: 6))
             hp.anchorPoint = CGPoint(x: 0, y: 0.5)
-            hp.position = CGPoint(x: -28, y: -40)
+            hp.position = CGPoint(x: -28, y: -42)
+            hp.zPosition = 1
             node.addChild(hp)
             addChild(node)
             cards.append(Card(hero: hero, node: node, ring: ring, hp: hp, face: face))
@@ -291,9 +324,14 @@ final class QuestHeroBar: SKNode {
             }
         }
         let on = game.save.autoUltimate
-        auto.fillColor = on ? QuestStyle.ready : UIColor(white: 0, alpha: 0.45)
-        auto.strokeColor = on ? QuestStyle.gold : UIColor(white: 1, alpha: 0.3)
-        autoLabel.text = String(localized: on ? "quest.auto_on" : "quest.auto_off")
+        guard on != autoShown else { return }
+        autoShown = on
+        let side = CGSize(width: 58, height: 58)
+        auto.texture = Chrome.plate(size: side, fill: on ? QuestStyle.lit : QuestStyle.slate, radius: 14)
+        auto.size = CGSize(width: side.width + 2 * (Chrome.outline + Chrome.drop),
+                           height: side.height + 2 * (Chrome.outline + Chrome.drop))
+        autoIcon.alpha = on ? 1 : 0.35
+        autoLabel.alpha = on ? 1 : 0.7
     }
 
     enum Tap {

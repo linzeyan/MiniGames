@@ -43,11 +43,11 @@ final class RailsScene: MiniGameScene {
     var passed: Set<Rules.Cell> = []
     var ride: Rules.Run?
 
-    let levelLabel = SKLabelNode(fontNamed: RailsHUD.font)
-    let stationLabel = SKLabelNode(fontNamed: RailsHUD.font)
-    let undoButton = RailsHUD.button("arrow.uturn.backward")
-    let restartButton = RailsHUD.button("arrow.counterclockwise")
-    let hintButton = RailsHUD.button("lightbulb", radius: 22)
+    let levelLabel = ChromePlate(icon: .flag, fill: GameID.rails.plateColor, height: 40, fontSize: 18)
+    let stationLabel = ChromePlate(icon: .star, fill: GameID.rails.plateColor, height: 40, fontSize: 18)
+    let undoButton = Chrome.roundButton(.undo, fill: GameID.rails.plateColor)
+    let restartButton = Chrome.roundButton(.restart, fill: GameID.rails.plateColor)
+    let hintButton = Chrome.roundButton(.hint, fill: GameID.rails.plateColor, diameter: 44)
     let goButton = SKNode()
     let tray = SKNode()
     var ticketRects: [Rules.Kind: CGRect] = [:]
@@ -78,24 +78,14 @@ final class RailsScene: MiniGameScene {
         view.isMultipleTouchEnabled = true
         backgroundColor = RailsStyle.sky
         addBackdrop("bg_rails.jpg")
-        addChild(RailsHUD.pill(CGRect(x: 16, y: size.height - T.hudY - 18, width: 100, height: 36)))
-        levelLabel.fontSize = 16
-        levelLabel.fontColor = .white
-        levelLabel.verticalAlignmentMode = .center
-        levelLabel.position = CGPoint(x: 66, y: size.height - T.hudY)
+        levelLabel.position = CGPoint(x: 16, y: size.height - T.hudY)
         levelLabel.zPosition = 11
         addChild(levelLabel)
-        addChild(RailsHUD.pill(CGRect(x: 124, y: size.height - T.hudY - 18, width: 124, height: 36)))
-        stationLabel.fontSize = 16
-        stationLabel.fontColor = .white
-        stationLabel.verticalAlignmentMode = .center
-        stationLabel.position = CGPoint(x: 186, y: size.height - T.hudY)
         stationLabel.zPosition = 11
         addChild(stationLabel)
         undoButton.position = CGPoint(x: size.width / 2 - T.buttonGap, y: T.buttonY)
         restartButton.position = CGPoint(x: size.width / 2 + T.buttonGap, y: T.buttonY)
         goButton.position = CGPoint(x: size.width / 2, y: T.buttonY)
-        hintButton.position = CGPoint(x: 282, y: size.height - T.hudY)
         [undoButton, restartButton, goButton, hintButton].forEach(addChild)
         tray.zPosition = 4
         addChild(tray)
@@ -135,7 +125,8 @@ final class RailsScene: MiniGameScene {
         addChild(node)
         boardNode = node
         node.park(session.level)
-        levelLabel.text = String(localized: "rails.level \(session.level.number)")
+        levelLabel.text = "\(session.level.number)"
+        layOutHUD()
         passed = []
         demoTried = false
         refresh(animated: false)
@@ -160,7 +151,23 @@ final class RailsScene: MiniGameScene {
 
     func drawStations() {
         let total = session.level.stations.count
-        stationLabel.text = String(localized: "rails.stations \(passed.count) \(total)")
+        stationLabel.text = "\(passed.count)/\(total)"
+        layOutHUD()
+    }
+
+    /// The level plate, the station plate and the hint bulb in a row.
+    func layOutHUD() {
+        stationLabel.position = CGPoint(x: levelLabel.position.x + levelLabel.size.width + 10, y: levelLabel.position.y)
+        hintButton.position = CGPoint(x: stationLabel.position.x + stationLabel.size.width + 10 + 22,
+                                      y: levelLabel.position.y)
+    }
+
+    /// One message at a time: a new banner replaces any still showing.
+    func say(_ text: String, at position: CGPoint, duration: TimeInterval, fill: UIColor = GameID.rails.plateColor) {
+        children.filter { $0.name == "banner" }.forEach { $0.removeFromParent() }
+        let banner = Chrome.banner(text, fill: fill, at: position, duration: duration)
+        banner.name = "banner"
+        addChild(banner)
     }
 
     /// One ticket per kind still in the tray, in a row.
@@ -170,17 +177,13 @@ final class RailsScene: MiniGameScene {
         let left = session.tray
         let kinds = Rules.Kind.allCases.filter { left[$0] != nil }
         guard !kinds.isEmpty else {
-            let label = SKLabelNode(fontNamed: RailsHUD.font)
-            label.text = String(localized: "rails.trayEmpty")
-            label.fontSize = 15
-            label.fontColor = .white
-            label.verticalAlignmentMode = .center
-            label.position = CGPoint(x: trayRect.midX, y: trayRect.midY)
-            let width = label.frame.width + 36
-            tray.addChild(RailsHUD.pill(CGRect(x: trayRect.midX - width / 2, y: trayRect.midY - 20, width: width,
-                                               height: 40)))
-            label.zPosition = 11
-            tray.addChild(label)
+            let label = Chrome.label(String(localized: "rails.trayEmpty"), font: Chrome.textFont(size: 16))
+            let plate = Chrome.plateNode(size: CGSize(width: label.frame.width + 36, height: 40),
+                                         fill: GameID.rails.plateColor)
+            plate.position = CGPoint(x: trayRect.midX, y: trayRect.midY)
+            label.zPosition = 1
+            plate.addChild(label)
+            tray.addChild(plate)
             return
         }
         let gap: CGFloat = 8
@@ -273,10 +276,10 @@ final class RailsScene: MiniGameScene {
         case .derailed, .looped:
             AudioManager.shared.play("sfx_rails_derail")
             Haptics.notify(.error)
-            addChild(RailsHUD.banner(String(localized: "rails.derailed"), at: middle, duration: 1.8))
+            say(String(localized: "rails.derailed"), at: middle, duration: 1.8, fill: RailsStyle.awning)
         case .missed(let cells):
             AudioManager.shared.play("sfx_rails_derail")
-            addChild(RailsHUD.banner(String(localized: "rails.missed \(cells.count)"), at: middle, duration: 1.8))
+            say(String(localized: "rails.missed \(cells.count)"), at: middle, duration: 1.8, fill: RailsStyle.awning)
         }
     }
 
@@ -290,9 +293,8 @@ final class RailsScene: MiniGameScene {
             spinLeft = 2 * .pi
             addChild(RailsHUD.confetti(in: size))
         }
-        addChild(RailsHUD.banner(String(localized: "rails.cleared"),
-                                 at: CGPoint(x: size.width / 2, y: size.height - T.boardTop - 40),
-                                 duration: T.clearDelay - 0.5))
+        say(String(localized: "rails.cleared"), at: CGPoint(x: size.width / 2, y: size.height - T.boardTop - 40),
+            duration: T.clearDelay - 0.5, fill: RailsStyle.mint)
         let next = Task.detached(priority: .userInitiated) { [level] in Rules.level(level + 1) }
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             Task { self?.open(await next.value) }

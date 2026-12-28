@@ -18,29 +18,42 @@ final class BugNode: SKSpriteNode {
 }
 
 /// A marble flying up a lane.
-final class MarbleNode: SKShapeNode {
+final class MarbleNode: SKSpriteNode {
     var lane = 0
 }
 
 /// A card in the bottom tray: the defender and its price, with a shade that
 /// drains as the card recharges.
-final class CardNode: SKShapeNode {
+final class CardNode: SKSpriteNode {
     var kind = DefenseRules.Defender.piggyBank
-    var shade = SKShapeNode()
+    let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.45), size: .zero)
+    let ring = SKSpriteNode()
+    private var shownSelected = false
 
     func show(selected: Bool, affordable: Bool, recharge: Double) {
-        strokeColor = selected ? .systemYellow : DefenseStyle.wood
-        lineWidth = selected ? 4 : 2
-        alpha = affordable ? 1 : 0.5
+        if selected != shownSelected {
+            shownSelected = selected
+            ring.alpha = selected ? 1 : 0
+            removeAction(forKey: "lift")
+            let lift = SKAction.moveTo(y: selected ? baseY + 6 : baseY, duration: 0.12)
+            lift.timingMode = .easeOut
+            run(lift, withKey: "lift")
+        }
+        alpha = affordable ? 1 : 0.55
         shade.yScale = recharge
     }
+
+    var baseY: CGFloat = 0
 }
 
 /// Textures and node factories for the lunchbox defense.
 enum DefenseStyle {
-    static let wood = UIColor(red: 0.45, green: 0.3, blue: 0.15, alpha: 1)
+    static let wood = UIColor(red: 0.62, green: 0.4, blue: 0.22, alpha: 1)
+    static let plate = GameID.defense.plateColor
     static let slipper = SKTexture(imageNamed: "def_slipper")
-    static let coin = SKTexture(imageNamed: "item_coin")
+    static let hedge = SKTexture(imageNamed: "def_hedge")
+    static let lunchbox = SKTexture(imageNamed: "def_lunchbox")
+    private static let marble = SKTexture(imageNamed: "item_marble")
     private static let piggy = SKTexture(imageNamed: "def_piggy")
     private static let slingshot = SKTexture(imageNamed: "def_slingshot")
     private static let schoolbag = SKTexture(imageNamed: "def_schoolbag")
@@ -63,6 +76,7 @@ enum DefenseStyle {
         node.kind = kind
         node.hp = kind.hp
         node.zPosition = 2
+        node.addContactShadow(width: cell * 0.62, below: cell * 0.34, alpha: 0.28)
         if kind == .firecracker {
             // The lit fuse: jitter until it goes off.
             node.run(.repeatForever(.sequence([.rotate(toAngle: 0.15, duration: 0.05),
@@ -81,117 +95,135 @@ enum DefenseStyle {
         let node = BugNode(texture: texture, size: CGSize(width: cell * scale, height: cell * scale))
         node.kind = kind
         node.zPosition = 3
+        node.addContactShadow(width: cell * scale * 0.72, below: cell * scale * 0.08, alpha: 0.3)
+            .size.height = cell * scale * 0.55
         return node
     }
 
     static func makeMarble(lane: Int) -> MarbleNode {
-        let marble = MarbleNode(circleOfRadius: 5)
+        let marble = MarbleNode(texture: marble, size: CGSize(width: 15, height: 15))
         marble.lane = lane
-        marble.fillColor = UIColor(red: 0.55, green: 0.8, blue: 0.95, alpha: 1)
-        marble.strokeColor = .white
-        marble.lineWidth = 1.5
         marble.zPosition = 4
         return marble
     }
 
     static func makeCard(for kind: DefenseRules.Defender, size: CGSize) -> CardNode {
-        let card = CardNode(rectOf: size, cornerRadius: 12)
+        let pad = Chrome.outline + Chrome.drop
+        let cream = UIColor(red: 0.99, green: 0.95, blue: 0.84, alpha: 1)
+        let card = CardNode(texture: Chrome.plate(size: size, fill: cream, radius: 14),
+                            size: CGSize(width: size.width + pad * 2, height: size.height + pad * 2))
         card.kind = kind
-        card.fillColor = UIColor(red: 0.98, green: 0.94, blue: 0.82, alpha: 1)
         card.zPosition = 10
+        card.ring.texture = Chrome.plate(size: CGSize(width: size.width + 8, height: size.height + 8),
+                                         fill: UIColor(red: 1, green: 0.82, blue: 0.25, alpha: 1), radius: 18)
+        card.ring.size = CGSize(width: size.width + 8 + pad * 2, height: size.height + 8 + pad * 2)
+        card.ring.zPosition = -1
+        card.ring.alpha = 0
+        card.addChild(card.ring)
         let icon = SKSpriteNode(texture: texture(for: kind),
-                                size: CGSize(width: size.height * 0.6, height: size.height * 0.6))
-        icon.position = CGPoint(x: 0, y: 8)
+                                size: CGSize(width: size.height * 0.62, height: size.height * 0.62))
+        icon.position = CGPoint(x: 0, y: 9)
+        icon.zPosition = 1
         card.addChild(icon)
-        let price = SKLabelNode(fontNamed: "Menlo-Bold")
-        price.text = "\(kind.cost)"
-        price.fontSize = 14
-        price.fontColor = wood
-        price.position = CGPoint(x: 0, y: -size.height / 2 + 7)
+        let coin = Chrome.iconNode(.coin, size: 13)
+        let price = SKLabelNode()
+        price.attributedText = NSAttributedString(string: "\(kind.cost)", attributes: [
+            .font: Chrome.numberFont(size: 15), .foregroundColor: Chrome.ink
+        ])
+        price.verticalAlignmentMode = .center
+        price.horizontalAlignmentMode = .left
+        let rowWidth = coin.size.width + 4 + price.frame.width
+        coin.position = CGPoint(x: -rowWidth / 2 + coin.size.width / 2, y: -size.height / 2 + 14)
+        price.position = CGPoint(x: coin.position.x + coin.size.width / 2 + 4, y: coin.position.y)
+        coin.zPosition = 1
+        price.zPosition = 1
+        card.addChild(coin)
         card.addChild(price)
-        // Drawn from the card's bottom edge so yScale drains it downward.
-        card.shade.path = CGPath(roundedRect: CGRect(x: -size.width / 2, y: 0, width: size.width, height: size.height),
-                                 cornerWidth: 12, cornerHeight: 12, transform: nil)
-        card.shade.fillColor = UIColor(white: 0, alpha: 0.45)
-        card.shade.strokeColor = .clear
+        // Anchored at the card's bottom edge so yScale drains it downward.
+        card.shade.size = CGSize(width: size.width, height: size.height)
+        card.shade.anchorPoint = CGPoint(x: 0.5, y: 0)
         card.shade.position = CGPoint(x: 0, y: -size.height / 2)
+        card.shade.zPosition = 2
         card.addChild(card.shade)
         card.show(selected: false, affordable: true, recharge: 0)
         return card
     }
 
-    /// Checkerboard over the lawn so the cells read without grid lines.
-    static func boardTiles(cell: CGFloat, rows: Int, bottom: CGFloat) -> [SKSpriteNode] {
-        var tiles: [SKSpriteNode] = []
-        for lane in 0..<DefenseRules.lanes {
-            for row in 0..<rows {
-                let tile = SKSpriteNode(color: UIColor(white: 1, alpha: (lane + row) % 2 == 0 ? 0.16 : 0.04),
-                                        size: CGSize(width: cell, height: cell))
-                tile.position = CGPoint(x: cell * (CGFloat(lane) + 0.5), y: bottom + cell * (CGFloat(row) + 0.5))
-                tile.zPosition = -5
-                tiles.append(tile)
+    /// Mowed stripes down the five lanes and a soft line between the rows, so
+    /// the cells read as part of the lawn rather than a grid laid over it.
+    static func board(cell: CGFloat, rows: Int, bottom: CGFloat) -> SKSpriteNode {
+        let size = CGSize(width: cell * CGFloat(DefenseRules.lanes), height: cell * CGFloat(rows))
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            let cg = context.cgContext
+            for lane in 0..<DefenseRules.lanes {
+                let rect = CGRect(x: cell * CGFloat(lane), y: 0, width: cell, height: size.height)
+                let light = lane.isMultiple(of: 2)
+                cg.setFillColor(light ? UIColor(red: 1, green: 1, blue: 0.85, alpha: 0.16).cgColor
+                                      : UIColor(red: 0, green: 0.2, blue: 0, alpha: 0.1).cgColor)
+                cg.fill(rect)
             }
+            for row in 0..<rows {
+                for lane in 0..<DefenseRules.lanes where (lane + row).isMultiple(of: 2) {
+                    cg.setFillColor(UIColor(white: 1, alpha: 0.06).cgColor)
+                    cg.fill(CGRect(x: cell * CGFloat(lane), y: cell * CGFloat(row), width: cell, height: cell))
+                }
+            }
+            cg.setStrokeColor(UIColor(red: 0.1, green: 0.3, blue: 0.05, alpha: 0.22).cgColor)
+            cg.setLineWidth(2)
+            for lane in 1..<DefenseRules.lanes {
+                cg.move(to: CGPoint(x: cell * CGFloat(lane), y: 0))
+                cg.addLine(to: CGPoint(x: cell * CGFloat(lane), y: size.height))
+            }
+            cg.strokePath()
+            cg.setStrokeColor(UIColor(red: 0.98, green: 0.96, blue: 0.86, alpha: 0.85).cgColor)
+            cg.setLineWidth(4)
+            cg.move(to: CGPoint(x: 0, y: 2))
+            cg.addLine(to: CGPoint(x: size.width, y: 2))
+            cg.strokePath()
         }
-        return tiles
+        let node = SKSpriteNode(texture: SKTexture(image: image), size: size)
+        node.anchorPoint = .zero
+        node.position = CGPoint(x: 0, y: bottom)
+        node.zPosition = -5
+        return node
     }
 
-    /// Wooden desk the cards sit on.
-    static func tray(width: CGFloat, height: CGFloat) -> SKShapeNode {
-        let tray = SKShapeNode(rect: CGRect(x: 0, y: 0, width: width, height: height))
-        tray.fillColor = wood.withAlphaComponent(0.85)
-        tray.strokeColor = .clear
-        tray.zPosition = 5
-        return tray
-    }
-
-    /// Dark pill behind HUD text, which would otherwise sink into the lawn.
-    static func pill(_ rect: CGRect) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: rect.height / 2)
-        pill.fillColor = UIColor(white: 0, alpha: 0.35)
-        pill.strokeColor = .clear
-        pill.zPosition = 10
-        return pill
+    /// The wooden tray the cards and the lunchbox sit on.
+    static func tray(width: CGFloat, height: CGFloat) -> SKSpriteNode {
+        let node = Chrome.plateNode(size: CGSize(width: width + 20, height: height + 20), fill: wood, radius: 0)
+        node.position = CGPoint(x: width / 2, y: (height + 20) / 2 - 20)
+        node.zPosition = 5
+        return node
     }
 
     /// "+25" rising off whatever just earned it.
     static func floatingText(_ text: String, at position: CGPoint) -> SKLabelNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = text
-        label.fontSize = 18
-        label.fontColor = .systemYellow
+        let gold = UIColor(red: 1, green: 0.85, blue: 0.3, alpha: 1)
+        let label = Chrome.label(text, font: Chrome.numberFont(size: 20), color: gold)
         label.position = position
         label.zPosition = 30
-        label.run(.sequence([.group([.moveBy(x: 0, y: 36, duration: 0.8), .fadeOut(withDuration: 0.8)]),
+        let rise = SKAction.moveBy(x: 0, y: UIAccessibility.isReduceMotionEnabled ? 0 : 36, duration: 0.8)
+        rise.timingMode = .easeOut
+        label.run(.sequence([.group([rise, .sequence([.wait(forDuration: 0.5), .fadeOut(withDuration: 0.3)])]),
                              .removeFromParent()]))
         return label
     }
 
-    /// Center-screen announcement (wave start, opening hint) on a pill.
-    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval) -> SKNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = text
-        label.fontSize = 17
-        label.fontColor = .white
-        label.verticalAlignmentMode = .center
-        let width = label.frame.width + 32
-        let banner = pill(CGRect(x: -width / 2, y: -20, width: width, height: 40))
-        banner.addChild(label)
-        banner.position = position
-        banner.zPosition = 20
-        banner.run(.sequence([.wait(forDuration: duration), .fadeOut(withDuration: 0.3), .removeFromParent()]))
-        return banner
-    }
-
-    static func blast(at position: CGPoint, radius: CGFloat) -> SKShapeNode {
+    static func blast(at position: CGPoint, radius: CGFloat) -> SKNode {
+        let node = SKNode()
+        node.position = position
+        node.zPosition = 25
         let ring = SKShapeNode(circleOfRadius: radius)
-        ring.fillColor = UIColor(red: 1, green: 0.6, blue: 0.1, alpha: 0.5)
-        ring.strokeColor = UIColor(red: 1, green: 0.9, blue: 0.3, alpha: 1)
-        ring.lineWidth = 4
-        ring.position = position
-        ring.zPosition = 25
+        ring.fillColor = UIColor(red: 1, green: 0.62, blue: 0.15, alpha: 0.55)
+        ring.strokeColor = Chrome.ink
+        ring.lineWidth = Chrome.outline
         ring.setScale(0.2)
-        ring.run(.sequence([.group([.scale(to: 1, duration: 0.18), .fadeOut(withDuration: 0.35)]),
-                            .removeFromParent()]))
-        return ring
+        ring.run(.group([.scale(to: 1, duration: 0.18), .fadeOut(withDuration: 0.35)]))
+        node.addChild(ring)
+        node.addChild(BitBurst.make(at: .zero, colors: [UIColor(red: 0.9, green: 0.15, blue: 0.15, alpha: 1),
+                                                        UIColor(red: 1, green: 0.8, blue: 0.2, alpha: 1)],
+                                    count: 14, size: 10, reach: radius, duration: 0.5))
+        node.run(.sequence([.wait(forDuration: 0.6), .removeFromParent()]))
+        return node
     }
 }

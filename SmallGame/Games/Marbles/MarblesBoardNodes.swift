@@ -59,23 +59,29 @@ final class MarblesFlatBoard: SKNode {
             addTriangle(corners.map { CGPoint(x: ($0.x - center.x) * scale, y: ($0.y - center.y) * scale) })
         } else {
             let frame = CGSize(width: width * diameter + 22, height: height * diameter + 22)
-            let tray = SKShapeNode(rectOf: frame,
-                                   cornerRadius: 11 + diameter * (board.lattice == .square ? 0.27 : 0.5))
-            tray.fillColor = MarblesStyle.wood
-            tray.strokeColor = MarblesStyle.woodLight
-            tray.lineWidth = 3
+            let corner = 11 + diameter * (board.lattice == .square ? 0.27 : 0.5)
+            let shadow = Chrome.shadow(width: frame.width * 1.08, height: frame.height * 0.5, alpha: 0.4)
+            shadow.position = CGPoint(x: 0, y: -frame.height * 0.36)
+            shadow.zPosition = -2
+            addChild(shadow)
+            let edge = SKShapeNode(rectOf: frame, cornerRadius: corner)
+            edge.fillColor = Chrome.ink
+            edge.strokeColor = Chrome.ink
+            edge.lineWidth = Chrome.outline
+            edge.position = CGPoint(x: 0, y: -5)
+            addChild(edge)
+            let tray = SKShapeNode(rectOf: frame, cornerRadius: corner)
+            tray.fillColor = .white
+            tray.fillTexture = SKTexture(image: MarblesStyle.woodGrain)
+            tray.strokeColor = Chrome.ink
+            tray.lineWidth = Chrome.outline
             addChild(tray)
         }
+        let dimple = MarblesStyle.dimple(square: board.lattice == .square, side: (diameter * 0.86 * 3).rounded())
         for cell in board.cells.indices {
-            let dimple = board.lattice == .square
-                ? SKShapeNode(rectOf: CGSize(width: diameter * 0.86, height: diameter * 0.86),
-                              cornerRadius: diameter * 0.2)
-                : SKShapeNode(circleOfRadius: diameter * 0.42)
-            dimple.fillColor = MarblesStyle.dimple
-            dimple.strokeColor = UIColor(white: 1, alpha: 0.12)
-            dimple.lineWidth = 1.5
-            dimple.position = spot(cell)
-            addChild(dimple)
+            let node = SKSpriteNode(texture: dimple, size: CGSize(width: diameter * 0.86, height: diameter * 0.86))
+            node.position = spot(cell)
+            addChild(node)
         }
         pieces.zPosition = 2
         addChild(pieces)
@@ -92,12 +98,17 @@ final class MarblesFlatBoard: SKNode {
         let path = CGMutablePath()
         path.addLines(between: corners)
         path.closeSubpath()
-        for (color, width) in [(MarblesStyle.woodLight, diameter + 25), (MarblesStyle.wood, diameter + 19)] {
+        let rim = diameter + 25 + 2 * Chrome.outline
+        let layers: [(UIColor, CGFloat, CGFloat)] = [(Chrome.ink, rim, -5), (Chrome.ink, rim, 0),
+                                                     (MarblesStyle.woodLight, diameter + 25, 0),
+                                                     (MarblesStyle.wood, diameter + 19, 0)]
+        for (color, width, drop) in layers {
             let plate = SKShapeNode(path: path)
-            plate.fillColor = MarblesStyle.wood
+            plate.fillColor = color == Chrome.ink ? Chrome.ink : MarblesStyle.wood
             plate.strokeColor = color
             plate.lineWidth = width
             plate.lineJoin = .round
+            plate.position = CGPoint(x: 0, y: drop)
             addChild(plate)
         }
     }

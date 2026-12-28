@@ -45,6 +45,7 @@ final class FloodScene: MiniGameScene {
         return CGRect(x: left, y: size.height * T.boardCenter - height / 2, width: width, height: height)
     }()
     private lazy var tray = makeTray()
+    private var shownCascade = 0
     private lazy var hud = FloodHUD(size: size)
     private lazy var water = FloodWater(size: size, boardRect: boardRect, cell: cellSide)
     private lazy var ladder = FloodLadder(rect: CGRect(x: boardRect.minX - T.ladderGap - T.ladderWidth,
@@ -188,7 +189,13 @@ final class FloodScene: MiniGameScene {
         AudioManager.shared.play("sfx_splash")
         AudioManager.shared.play("sfx_gameover")
         addChild(FloodStyle.banner(String(localized: "flood.flooded"), at: boardMiddle,
-                                   duration: T.endDelay - 0.3, color: FloodStyle.danger, fontSize: 30))
+                                   duration: T.endDelay - 0.3, fill: FloodStyle.alarm, fontSize: 30))
+        let tint = SKSpriteNode(color: FloodStyle.deep, size: size)
+        tint.anchorPoint = .zero
+        tint.zPosition = 35
+        tint.alpha = 0
+        addChild(tint)
+        tint.run(.sequence([.wait(forDuration: 0.4), .fadeAlpha(to: 0.35, duration: 0.3)]))
         run(.sequence([.wait(forDuration: T.endDelay), .run { [weak self] in
             self?.onGameOver?(floor)
         }]), withKey: "end")
@@ -209,7 +216,19 @@ final class FloodScene: MiniGameScene {
         } else {
             AudioManager.shared.play("sfx_boom", volume: 0.7)
             Haptics.impact(.medium)
+            if !UIAccessibility.isReduceMotionEnabled {
+                let shake = SKAction.sequence([.moveBy(x: 4, y: 0, duration: 0.03),
+                                               .moveBy(x: -8, y: 0, duration: 0.06),
+                                               .moveBy(x: 4, y: 0, duration: 0.03)])
+                tray.run(shake)
+            }
         }
+        if wave.cascade >= 3, wave.cascade > shownCascade {
+            addChild(FloodStyle.banner(String(localized: "flood.cascade \(wave.cascade)"),
+                                       at: CGPoint(x: boardRect.midX, y: boardRect.maxY + 34), duration: 0.5,
+                                       fontSize: 20))
+        }
+        shownCascade = wave.cascade
     }
 
     /// The wave's marks fly off — stairs up to the HUD, buckets down into
@@ -263,7 +282,7 @@ final class FloodScene: MiniGameScene {
         AudioManager.shared.play("sfx_climb")
         addChild(FloodStyle.banner(String(localized: "flood.climbed \(climb.floor)"),
                                    at: CGPoint(x: boardRect.midX, y: boardRect.maxY + 34), duration: 1.0,
-                                   color: UIColor(red: 1, green: 0.88, blue: 0.45, alpha: 1)))
+                                   fill: UIColor(red: 0.9, green: 0.56, blue: 0.1, alpha: 1)))
         hud.cheerFloor()
         updateHUD()
     }

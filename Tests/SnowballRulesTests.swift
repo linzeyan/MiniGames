@@ -114,7 +114,7 @@ struct SnowballRulesTests {
         let absurd = SnowballRules.LevelConfig(level: 5000)
         #expect(absurd.throwInterval >= 0.5)
         #expect(absurd.errorRadius >= 4)
-        #expect(absurd.moveSpeed <= 130)
+        #expect(absurd.moveSpeed <= 130 * SnowballRules.Field.patrolScale)
         #expect(absurd.enemyCount <= 5)
     }
 }

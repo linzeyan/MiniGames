@@ -21,7 +21,7 @@ before the walk frames, which add 15 edits (~3 h). Raws for the walk frames
 are cached in build/raws/, so re-rolling one seed redraws only that frame.
 The GPU is shared; run it behind the lock:
 
-    /usr/bin/lockf /tmp/smallgame-mlxgen.lock python3 tools/make_characters.py [name ...]
+    /usr/bin/lockf -k /tmp/smallgame-mlxgen.lock python3 tools/make_characters.py [name ...]
 """
 import hashlib
 import os
@@ -51,6 +51,12 @@ STANDS = {
                    "school hat with a short brim all around, white short sleeve school shirt with "
                    "a collar, navy blue shorts, white socks, black sneakers, standing relaxed with "
                    f"arms at his sides, {STYLE}")),
+    # Snowball Fight's hero: the same schoolkid dressed for the snow, the
+    # school's yellow cap become a yellow beanie, in the warm colors the blue
+    # rival team lacks.
+    "snow_player": (1, ("a cheerful Taiwanese elementary school boy dressed for the snow, a yellow knit beanie with "
+                        "a pom pom, a puffy bright red winter jacket, red mittens, navy blue snow pants, black snow "
+                        f"boots, standing relaxed with arms at his sides, {STYLE}")),
     "enemy": (29, ("a mischievous rival kid wearing a blue knit beanie with a white pom pom, puffy "
                    "blue winter jacket, blue scarf, dark pants, black boots, standing relaxed with "
                    f"arms at his sides, {STYLE}")),
@@ -66,11 +72,62 @@ POSES = {
     "player_duck": ("player", (2, ("Make this same boy crouch down low, charging up to jump: knees "
                                    "deeply bent, body lowered, arms pulled back, determined face. "
                                    f"{KEEP}")), 0.8),
+    # Down We Go's spikes and ceiling, Up We Go's fall off the bottom.
+    "player_hurt": ("player", (1, ("Make this same boy get hurt: flinching backward off balance, eyes squeezed "
+                                   "shut, mouth open in a loud ouch, both arms flung up beside his head, one knee "
+                                   f"raised. {KEEP}")), 0.85),
     "enemy_stand": ("enemy", None, 0.85),
     "enemy_hit": ("enemy", (1, ("Make this same kid get hit by a snowball: leaning back off "
                                 "balance, eyes squeezed shut as X marks, white snow splattered on "
                                 f"his face and jacket. {KEEP}")), 0.8),
+    "snow_player_stand": ("snow_player", None, 0.85),
+    "snow_player_throw": ("snow_player", (1, ("Make this same boy throw a snowball overhand: his right arm raised "
+                                              "high behind his head holding a white snowball, his left arm "
+                                              "reaching forward, leaning into the throw, determined smile. "
+                                              f"{KEEP}")), 0.85),
+    "snow_player_hit": ("snow_player", (1, ("Make this same boy get hit by a snowball: leaning back off balance, "
+                                            "eyes squeezed shut, white snow splattered on his face and jacket. "
+                                            f"{KEEP}")), 0.8),
+    "snow_enemy_throw": ("enemy", (1, ("Make this same kid throw a snowball overhand: his right arm raised high "
+                                       "behind his head holding a white snowball, his left arm reaching forward, "
+                                       f"leaning into the throw, cheeky grin. {KEEP}")), 0.85),
+    # Bug Swarm's kid walking: one stride, edited from the stand; the other
+    # stride is its mirror image (SWARM_MIRRORS).
+    "swarm_kid_walk": ("player", (1, ("Make this same boy walk toward the viewer: his left knee lifted with that "
+                                      "sneaker off the ground, his right leg straight, his arms swinging, body and "
+                                      f"face still facing the viewer. {KEEP}")), 0.85),
 }
+
+# Snowball Fight's rival squad: the rival's frames with his blue jacket,
+# beanie and scarf turned to another cool color, so the squad is three kids
+# and always the cold team against the hero's red and yellow.
+SNOW_RECOLORS = {"b": 0.78, "c": 0.47}  # target hue for the rival's blues
+SWARM_MIRRORS = {"swarm_kid_walk_b": "swarm_kid_walk"}
+
+
+def snow_recolor(source, hue):
+    """Rotate the blue pixels of a finished sprite to `hue`, keeping their
+    lightness and saturation, so outline, skin and snow stay as drawn."""
+    rgba = np.asarray(Image.open(source).convert("RGBA")).astype(np.float32) / 255
+    hsv = np.asarray(Image.open(source).convert("RGB").convert("HSV")).astype(np.float32) / 255
+    blue = (hsv[..., 0] > 0.52) & (hsv[..., 0] < 0.72) & (hsv[..., 1] > 0.25) & (hsv[..., 2] > 0.18)
+    hsv[..., 0] = np.where(blue, hue, hsv[..., 0])
+    rgb = np.asarray(Image.fromarray((hsv * 255).round().astype(np.uint8), "HSV").convert("RGB"))
+    out = np.dstack([rgb, (rgba[..., 3] * 255).round().astype(np.uint8)])
+    return Image.fromarray(out, "RGBA")
+
+
+def make_snow_squad():
+    for variant, hue in SNOW_RECOLORS.items():
+        for pose, source in (("stand", "enemy_stand"), ("hit", "enemy_hit"), ("throw", "snow_enemy_throw")):
+            snow_recolor(os.path.join(OUT, f"{source}.png"), hue).save(os.path.join(OUT, f"snow_enemy_{variant}_{pose}.png"))
+            print(f"  snow_enemy_{variant}_{pose}.png")
+
+
+def make_swarm_mirrors():
+    for name, source in SWARM_MIRRORS.items():
+        Image.open(os.path.join(OUT, f"{source}.png")).transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, f"{name}.png"))
+        print(f"  {name}.png")
 
 # Trash Truck Dash's hero, seen from behind, is drawn from text rather than
 # edited from the stand: from behind there's no face to keep, turning the stand
@@ -351,6 +408,12 @@ HEAD_LIKE = {"rooftop_run_pass": "rooftop_run_a"}
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["snow_squad"]:
+        make_snow_squad()
+        sys.exit()
+    if sys.argv[1:] == ["swarm_mirrors"]:
+        make_swarm_mirrors()
+        sys.exit()
     names = sys.argv[1:] or [*POSES, *BACKS, *WALKS, *MIRRORS]
     make_walks([name for name in names if name in WALKS or name in MIRRORS])
     names = [name for name in names if name not in WALKS and name not in MIRRORS]

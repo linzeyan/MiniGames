@@ -37,6 +37,7 @@ final class CrossFillBoard: SKNode {
         /// A tile's character, up or down from the card's center as a share
         /// of its height: below a word card's red top stripe by default.
         var tileOffset: CGFloat = -0.06
+        var dust: UIColor = .white
     }
 
     enum Event {
@@ -49,7 +50,7 @@ final class CrossFillBoard: SKNode {
     }
 
     private enum T {
-        static let maxCell: CGFloat = 52
+        static let maxCell: CGFloat = 96
         static let sideMargin: CGFloat = 16
         static let cellGap: CGFloat = 3
         /// Up to eight tiles a row, as wide as fit; the touch target is the whole pitch.
@@ -84,8 +85,13 @@ final class CrossFillBoard: SKNode {
 
     private var puzzle: CrossFillRules.Puzzle { session.puzzle }
 
+    var gridFrame: CGRect {
+        CGRect(x: origin.x, y: origin.y - side * CGFloat(puzzle.rows),
+               width: side * CGFloat(puzzle.columns), height: side * CGFloat(puzzle.rows))
+    }
+
     /// Lays the level out in `frame`: the bank along its bottom, the grid
-    /// centered in the rest, cells as big as fit up to 52 pt and no smaller
+    /// centered in the rest, cells as big as fit up to 96 pt and no smaller
     /// than the style's floor.
     init(puzzle: CrossFillRules.Puzzle, style: Style, frame: CGRect) {
         session = CrossFillRules.Session(puzzle: puzzle)
@@ -136,6 +142,7 @@ final class CrossFillBoard: SKNode {
             let node = SKSpriteNode(texture: paper, size: CGSize(width: side - T.cellGap, height: side - T.cellGap))
             node.position = point(cell)
             node.colorBlendFactor = 1
+            node.addChild(Self.shadow(under: node.size))
             let label = SKLabelNode(fontNamed: style.fontName)
             label.fontSize = side * style.fontScale
             label.verticalAlignmentMode = .baseline
@@ -153,6 +160,7 @@ final class CrossFillBoard: SKNode {
             let tile = SKSpriteNode(texture: card, size: tileSize)
             tile.position = homes[index]
             tile.zPosition = 5
+            tile.addChild(Self.shadow(under: tileSize))
             let label = SKLabelNode(fontNamed: style.fontName)
             label.text = String(character)
             label.fontSize = tileSize.width * style.fontScale * 1.05
@@ -236,6 +244,7 @@ final class CrossFillBoard: SKNode {
                 for (step, cell) in slotCells.enumerated() {
                     cells[cell]?.run(.sequence([.wait(forDuration: 0.05 * Double(step)),
                                                 .scale(to: 1.15, duration: 0.08), .scale(to: 1, duration: 0.12)]))
+                    puff(at: point(cell), after: 0.05 * Double(step), count: 6)
                 }
             } else {
                 for cell in slotCells {
@@ -323,10 +332,47 @@ final class CrossFillBoard: SKNode {
         let reach = Double(max(puzzle.columns + puzzle.rows - 2, 1))
         for (cell, node) in cells {
             let delay = (T.celebration - 0.3) * Double(cell.column + cell.row) / reach
+            puff(at: point(cell), after: delay, count: 4)
             node.run(.sequence([.wait(forDuration: delay), .group([.scale(to: 1.2, duration: 0.14),
                                                                    .rotate(byAngle: 0.12, duration: 0.14)]),
                                 .group([.scale(to: 1, duration: 0.16), .rotate(toAngle: 0, duration: 0.16)])]))
         }
+    }
+
+    private func puff(at center: CGPoint, after delay: TimeInterval, count: Int) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        let puff = SKNode()
+        puff.position = center
+        puff.zPosition = 7
+        let dust = style.dust
+        let side = side
+        addChild(puff)
+        puff.run(.sequence([.wait(forDuration: delay), .run { [weak puff] in
+            for index in 0..<count {
+                let angle = CGFloat(index) / CGFloat(count) * 2 * .pi + CGFloat.random(in: -0.4...0.4)
+                let speck = SKSpriteNode(texture: Self.speck, size: CGSize(width: 6, height: 6))
+                speck.color = dust
+                speck.colorBlendFactor = 1
+                speck.setScale(CGFloat.random(in: 0.6...1.2))
+                let reach = side * CGFloat.random(in: 0.45...0.75)
+                let fly = SKAction.moveBy(x: cos(angle) * reach, y: sin(angle) * reach, duration: 0.35)
+                fly.timingMode = .easeOut
+                speck.run(.group([fly, .fadeOut(withDuration: 0.35)]))
+                puff?.addChild(speck)
+            }
+        }, .wait(forDuration: 0.36), .removeFromParent()]))
+    }
+
+    private static let speck = SKTexture(image: UIGraphicsImageRenderer(size: CGSize(width: 12, height: 12)).image {
+        $0.cgContext.setFillColor(UIColor.white.cgColor)
+        $0.cgContext.fillEllipse(in: CGRect(x: 0, y: 0, width: 12, height: 12))
+    })
+
+    private static func shadow(under size: CGSize) -> SKSpriteNode {
+        let shadow = Chrome.shadow(width: size.width * 1.2, height: size.height * 1.18, alpha: 0.32)
+        shadow.position = CGPoint(x: size.width * 0.04, y: -size.height * 0.07)
+        shadow.zPosition = -1
+        return shadow
     }
 
     // MARK: - Geometry

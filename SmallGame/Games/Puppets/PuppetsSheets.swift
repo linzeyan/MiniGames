@@ -100,7 +100,18 @@ extension PuppetsScene {
                       : String(localized: "puppets.temple.vow_too_few"),
                   rect: CGRect(x: T.margin + 12, y: end - 194, width: contentWidth - 24, height: 70), tap: .removing,
                   enabled: run.canRemoveCard)
-        standHero(run.hero, between: end - 194 - 10, and: bottom + 50)
+        standShrine(run.hero, between: end - 194 - 10, and: bottom + 50)
+    }
+
+    /// The earth god's shrine on the temple sheet, the hero beside it.
+    func standShrine(_ hero: String, between upper: CGFloat, and lower: CGFloat) {
+        let room = upper - lower
+        guard room > 90 else { return }
+        let tall = min(220, room - 24)
+        let shrine = PuppetsStyle.picture("puppets_shrine", fitting: CGSize(width: tall, height: tall))
+        add(shrine, at: CGPoint(x: width / 2 - 40, y: lower + room / 2))
+        let puppet = PuppetsStyle.picture(PuppetsStyle.puppet(hero), fitting: CGSize(width: 110, height: tall * 0.7))
+        add(puppet, at: CGPoint(x: width / 2 + tall / 2 + 10, y: lower + room / 2 - tall * 0.15))
     }
 
     func drawShop(_ node: Int) {
@@ -149,7 +160,8 @@ extension PuppetsScene {
         let heading = end.won ? String(localized: "puppets.result.won_title")
             : String(localized: "puppets.result.lost_title")
         let bottomOfText = sheet(title: heading, body: body, top: size.height / 2 + height / 2, height: height)
-        add(PuppetsStyle.picture(PuppetsStyle.puppet(end.hero), fitting: CGSize(width: 100, height: 120)),
+        let pose = PuppetsStyle.puppet(end.hero) + (end.won ? "_win" : "_hit")
+        add(PuppetsStyle.picture(pose, fitting: CGSize(width: 120, height: 120)),
             at: CGPoint(x: width / 2, y: bottomOfText - 80))
         if let card = end.unlocked {
             let unlocked = String(localized: "puppets.result.unlocked \(PuppetsText.name(card))")

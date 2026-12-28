@@ -5,7 +5,7 @@ import SpriteKit
 /// and the light drawn over the slabs.
 final class PrismBoardNode: SKNode {
     enum T {
-        static let maxCell: CGFloat = 60
+        static let maxCell: CGFloat = 64
         static let slot: CGFloat = 52
         static let slotGap: CGFloat = 6
         static let perRow = 6
@@ -37,7 +37,7 @@ final class PrismBoardNode: SKNode {
         let trayHeight = CGFloat(rows) * (T.slot + T.slotGap) - T.slotGap + T.trayPad * 2
         let trayRect = CGRect(x: (size.width - trayWidth) / 2, y: floor, width: trayWidth, height: trayHeight)
         let bottom = rows == 0 ? floor : trayRect.maxY + 18
-        cell = min(T.maxCell, (size.width - 28) / CGFloat(width), (ceiling - bottom - 12) / CGFloat(height))
+        cell = min(T.maxCell, (size.width - 24) / CGFloat(width), (ceiling - bottom - 12) / CGFloat(height))
             .rounded(.down)
         origin = CGPoint(x: (size.width - cell * CGFloat(width)) / 2,
                          y: (bottom + (ceiling - bottom - cell * CGFloat(height)) / 2).rounded())
@@ -72,41 +72,42 @@ final class PrismBoardNode: SKNode {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// The paved square: a curb in the kit's outline round one stone slab
+    /// per cell, a few shaded darker so the paving doesn't read as a grid.
     private func slabs() -> SKNode {
         let rect = CGRect(x: origin.x, y: origin.y, width: cell * CGFloat(width), height: cell * CGFloat(height))
-        let mat = SKShapeNode(rect: rect.insetBy(dx: -6, dy: -6), cornerRadius: 14)
-        mat.fillColor = UIColor(red: 0.05, green: 0.06, blue: 0.14, alpha: 0.72)
-        mat.strokeColor = UIColor(white: 1, alpha: 0.1)
-        mat.lineWidth = 1
-        let path = CGMutablePath()
+        let curb = Chrome.plateNode(size: rect.insetBy(dx: -8, dy: -8).size, fill: PrismStyle.curb, radius: 14)
+        curb.position = CGPoint(x: rect.midX, y: rect.midY)
+        let texture = SKTexture(imageNamed: "prism_slab")
         for y in 0..<height {
             for x in 0..<width {
+                let slab = SKSpriteNode(texture: texture, size: CGSize(width: cell + 1, height: cell + 1))
                 let center = point(PrismRules.Cell(x: x, y: y))
-                path.addRoundedRect(in: CGRect(x: center.x - cell / 2 + 2, y: center.y - cell / 2 + 2,
-                                               width: cell - 4, height: cell - 4), cornerWidth: 8, cornerHeight: 8)
+                slab.position = CGPoint(x: center.x - rect.midX, y: center.y - rect.midY)
+                slab.color = PrismStyle.night
+                slab.colorBlendFactor = [0.3, 0.36, 0.42, 0.33][(x * 7 + y * 13) % 4]
+                slab.zPosition = 1
+                curb.addChild(slab)
             }
         }
-        let tiles = SKShapeNode(path: path)
-        tiles.fillColor = UIColor(red: 0.62, green: 0.64, blue: 0.74, alpha: 0.13)
-        tiles.strokeColor = UIColor(white: 1, alpha: 0.05)
-        mat.addChild(tiles)
-        return mat
+        return curb
     }
 
     /// A wooden tray; its corners follow the wells' plus the padding.
     private func tray(_ rect: CGRect) -> SKNode {
-        let back = SKShapeNode(rect: rect, cornerRadius: 10 + T.trayPad)
-        back.fillColor = UIColor(red: 0.2, green: 0.12, blue: 0.08, alpha: 0.85)
-        back.strokeColor = PrismStyle.amber.withAlphaComponent(0.3)
-        back.lineWidth = 1
+        let back = Chrome.plateNode(size: rect.size, fill: PrismStyle.wood, radius: 10 + T.trayPad)
+        back.position = CGPoint(x: rect.midX, y: rect.midY)
         let path = CGMutablePath()
         for center in slots {
             path.addRoundedRect(in: CGRect(x: center.x - T.slot / 2, y: center.y - T.slot / 2, width: T.slot,
                                            height: T.slot), cornerWidth: 10, cornerHeight: 10)
         }
         let wells = SKShapeNode(path: path)
-        wells.fillColor = UIColor(white: 0, alpha: 0.28)
-        wells.strokeColor = .clear
+        wells.fillColor = UIColor(white: 0, alpha: 0.3)
+        wells.strokeColor = Chrome.ink.withAlphaComponent(0.5)
+        wells.lineWidth = 1.5
+        wells.position = CGPoint(x: -rect.midX, y: -rect.midY)
+        wells.zPosition = 1
         back.addChild(wells)
         return back
     }
@@ -198,6 +199,28 @@ final class PrismBoardNode: SKNode {
             let ring = PrismStyle.needRing(side: side)
             ring.position = spot
             needs.addChild(ring)
+        }
+    }
+
+    /// The level cleared: each lantern throws a few gold sparks upward. The
+    /// lit lanterns and the banner stay as the cue under Reduce Motion.
+    func celebrate(_ board: PrismRules.Board) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        for (order, lantern) in board.lanterns.enumerated() {
+            guard let node = pieces[lantern.index] else { continue }
+            for index in 0..<4 {
+                let star = Chrome.iconNode(.star, size: max(10, cell * 0.22))
+                star.position = node.position
+                star.zPosition = 20
+                star.alpha = 0
+                addChild(star)
+                let angle = CGFloat.pi / 2 + (CGFloat(index) - 1.5) * 0.5
+                let fly = SKAction.moveBy(x: cos(angle) * cell * 0.8, y: sin(angle) * cell * 0.9, duration: 0.55)
+                fly.timingMode = .easeOut
+                star.run(.sequence([.wait(forDuration: Double(order) * 0.06), .fadeIn(withDuration: 0.04),
+                                    .group([fly, .sequence([.wait(forDuration: 0.3), .fadeOut(withDuration: 0.25)])]),
+                                    .removeFromParent()]))
+            }
         }
     }
 

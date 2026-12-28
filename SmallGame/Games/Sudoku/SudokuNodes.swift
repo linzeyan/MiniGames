@@ -1,11 +1,18 @@
 import SpriteKit
 import UIKit
 
-/// The worksheet: cream paper, the 9×9 grid with bold box lines, printed
-/// clues in ink, the player's digits in blue pencil, notes as small pencil
-/// marks, the selection's highlights, and the teacher's red check. Its
-/// origin is the grid's center.
+/// The clipboard with its worksheet: a hardboard plate in the kit's outline,
+/// cream paper held by a metal clip, the 9×9 grid with bold box lines,
+/// printed clues in ink, the player's digits in blue pencil, notes as small
+/// pencil marks, the selection's highlights, and the teacher's red check.
+/// Its origin is the grid's center.
 final class SudokuBoardNode: SKNode {
+    /// Paper past the grid, and hardboard past the paper.
+    static let paperEdge: CGFloat = 7
+    static let boardEdge: CGFloat = 9
+    /// Hardboard above the paper, where the clip grips.
+    static let clipBand: CGFloat = 30
+
     let side: CGFloat
     private var tints: [SKSpriteNode] = []
     private var digits: [SKLabelNode] = []
@@ -15,20 +22,23 @@ final class SudokuBoardNode: SKNode {
     private var markTextures: [Int: SKTexture] = [:]
     private let grading = SKNode()
 
+    /// The cell for a screen `width` points wide: 40 pt on a 402 pt phone,
+    /// leaving the clipboard a 5 pt gutter each side.
+    static func side(forWidth width: CGFloat) -> CGFloat {
+        floor((width - 42) / 9)
+    }
+
+    /// The clipboard's whole size, for the scene's layout; its middle sits
+    /// `clipBand / 2` above the grid's center.
+    static func size(side: CGFloat) -> CGSize {
+        let width = side * 9 + 2 * (paperEdge + boardEdge)
+        return CGSize(width: width, height: width + clipBand)
+    }
+
     init(side: CGFloat) {
         self.side = side
         super.init()
-        let width = side * 9
-        let shadow = SKShapeNode(rect: CGRect(x: -width / 2 - 10, y: -width / 2 - 13, width: width + 20,
-                                              height: width + 20), cornerRadius: 4)
-        shadow.fillColor = UIColor(white: 0, alpha: 0.28)
-        shadow.strokeColor = .clear
-        addChild(shadow)
-        let paper = SKShapeNode(rect: CGRect(x: -width / 2 - 10, y: -width / 2 - 10, width: width + 20,
-                                             height: width + 20), cornerRadius: 4)
-        paper.fillColor = SudokuStyle.paper
-        paper.strokeColor = UIColor(white: 0, alpha: 0.12)
-        addChild(paper)
+        addClipboard(sheet: side * 9 + 2 * Self.paperEdge)
         for cell in 0..<81 {
             let tint = SKSpriteNode(color: .clear, size: CGSize(width: side, height: side))
             tint.position = point(cell)
@@ -58,6 +68,41 @@ final class SudokuBoardNode: SKNode {
     @available(*, unavailable)
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The hardboard, the paper on it and the clip holding the paper's top edge.
+    private func addClipboard(sheet: CGFloat) {
+        let board = CGSize(width: sheet + 2 * Self.boardEdge, height: sheet + 2 * Self.boardEdge + Self.clipBand)
+        let hardboard = Chrome.plateNode(size: board, fill: SudokuStyle.hardboard, radius: 14)
+        hardboard.position = CGPoint(x: 0, y: Self.clipBand / 2)
+        hardboard.zPosition = -3
+        addChild(hardboard)
+        let lip = SKShapeNode(rect: CGRect(x: -board.width / 2 + 5, y: -board.height / 2 + Self.clipBand / 2 + 4,
+                                           width: board.width - 10, height: board.height - 10), cornerRadius: 10)
+        lip.strokeColor = UIColor(white: 1, alpha: 0.18)
+        lip.lineWidth = 1.5
+        lip.fillColor = .clear
+        lip.zPosition = -2.5
+        addChild(lip)
+        let paperShadow = SKShapeNode(rect: CGRect(x: -sheet / 2 + 2, y: -sheet / 2 - 3, width: sheet, height: sheet),
+                                      cornerRadius: 3)
+        paperShadow.fillColor = UIColor(white: 0, alpha: 0.22)
+        paperShadow.strokeColor = .clear
+        paperShadow.zPosition = -2
+        addChild(paperShadow)
+        let paper = SKShapeNode(rect: CGRect(x: -sheet / 2, y: -sheet / 2, width: sheet, height: sheet),
+                                cornerRadius: 3)
+        paper.fillColor = SudokuStyle.paper
+        paper.strokeColor = Chrome.ink.withAlphaComponent(0.35)
+        paper.lineWidth = 1
+        paper.zPosition = -1
+        addChild(paper)
+        let clipWidth = min(sheet * 0.34, 140)
+        let clip = SKSpriteNode(imageNamed: "sudoku_clip")
+        clip.size = CGSize(width: clipWidth, height: clipWidth)
+        clip.position = CGPoint(x: 0, y: sheet / 2 - 4 + clipWidth * 0.5)
+        clip.zPosition = 7
+        addChild(clip)
     }
 
     /// Thin lines inside the boxes, or the bold box lines and the border.
@@ -184,6 +229,12 @@ final class SudokuBoardNode: SKNode {
         grade.fontSize = side * 1.5
         grade.fontColor = SudokuStyle.redPen
         grade.verticalAlignmentMode = .center
+        let ring = SKShapeNode(ellipseOf: CGSize(width: max(grade.frame.width, side * 2.4) + side * 0.9,
+                                                 height: side * 2.3))
+        ring.strokeColor = SudokuStyle.redPen
+        ring.lineWidth = side * 0.1
+        ring.fillColor = .clear
+        grade.addChild(ring)
         grade.position = CGPoint(x: 0.24 * width, y: -0.3 * width)
         grade.zRotation = 0.18
         grade.alpha = 0
@@ -191,6 +242,28 @@ final class SudokuBoardNode: SKNode {
         grade.setScale(1.6)
         grade.run(.sequence([.wait(forDuration: drawTime + 0.1),
                              .group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.16)])]))
+        burst(at: grade.position, after: drawTime + 0.16)
+    }
+
+    /// Gold stars flying off the grade; nothing under Reduce Motion, where
+    /// the circled grade is the cue.
+    private func burst(at center: CGPoint, after delay: TimeInterval) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        for index in 0..<7 {
+            let star = Chrome.iconNode(.star, size: side * 0.42)
+            star.position = center
+            star.alpha = 0
+            star.zPosition = 1
+            grading.addChild(star)
+            let angle = CGFloat(index) / 7 * 2 * .pi + 0.3
+            let reach = side * CGFloat(2.2 + Double(index % 3) * 0.35)
+            let fly = SKAction.moveBy(x: cos(angle) * reach, y: sin(angle) * reach, duration: 0.5)
+            fly.timingMode = .easeOut
+            star.run(.sequence([.wait(forDuration: delay), .fadeIn(withDuration: 0.04),
+                                .group([fly, .rotate(byAngle: 1.2, duration: 0.5),
+                                        .sequence([.wait(forDuration: 0.25), .fadeOut(withDuration: 0.25)])]),
+                                .removeFromParent()]))
+        }
     }
 
     /// A fresh sheet: no red pen, and the notes textures of the last level
@@ -216,10 +289,9 @@ final class SudokuKeypadNode: SKNode {
     override init() {
         super.init()
         let width = Self.keySize.width * 9
-        let card = SKShapeNode(rect: CGRect(x: -width / 2, y: -Self.keySize.height / 2, width: width,
-                                            height: Self.keySize.height), cornerRadius: 10)
-        card.fillColor = SudokuStyle.paper
-        card.strokeColor = UIColor(white: 0, alpha: 0.2)
+        let card = Chrome.plateNode(size: CGSize(width: width, height: Self.keySize.height), fill: SudokuStyle.paper,
+                                    radius: 12)
+        card.zPosition = -1
         addChild(card)
         let path = CGMutablePath()
         for index in 1..<9 {
@@ -281,77 +353,5 @@ final class SudokuKeypadNode: SKNode {
         flash.removeAllActions()
         flash.alpha = 0.9
         flash.run(.fadeOut(withDuration: 0.25))
-    }
-}
-
-/// Number Place's look: a printed worksheet in ink, blue pencil, red pen.
-enum SudokuStyle {
-    static let paper = UIColor(red: 0.99, green: 0.98, blue: 0.94, alpha: 1)
-    static let ink = UIColor(red: 0.14, green: 0.15, blue: 0.2, alpha: 1)
-    static let rule = UIColor(red: 0.62, green: 0.66, blue: 0.74, alpha: 1)
-    static let pencil = UIColor(red: 0.12, green: 0.34, blue: 0.74, alpha: 1)
-    static let noteInk = UIColor(red: 0.34, green: 0.44, blue: 0.62, alpha: 1)
-    static let red = UIColor(red: 0.84, green: 0.12, blue: 0.12, alpha: 1)
-    static let redPen = UIColor(red: 0.86, green: 0.1, blue: 0.14, alpha: 0.9)
-    static let peerTint = UIColor(red: 0.86, green: 0.91, blue: 0.98, alpha: 1)
-    static let sameDigitTint = UIColor(red: 0.7, green: 0.81, blue: 0.97, alpha: 1)
-    static let selectedTint = UIColor(red: 1, green: 0.88, blue: 0.52, alpha: 1)
-    static let conflictTint = UIColor(red: 1, green: 0.76, blue: 0.74, alpha: 1)
-    static let printFont = "AvenirNext-DemiBold"
-    static let pencilFont = "Noteworthy-Bold"
-    static let noteFont = "AvenirNext-Medium"
-    /// PingFang carries both 甲上 and A+.
-    static let gradeFont = "PingFangTC-Semibold"
-    static let captionFont = "PingFangTC-Medium"
-
-    static func pill(_ rect: CGRect) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: rect.height / 2)
-        pill.fillColor = UIColor(white: 0, alpha: 0.35)
-        pill.strokeColor = .clear
-        pill.zPosition = 10
-        return pill
-    }
-
-    /// Centered announcement on a pill; it stays until the next level is dealt.
-    static func banner(_ text: String, at position: CGPoint) -> SKNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = text
-        label.fontSize = 17
-        label.fontColor = .white
-        label.verticalAlignmentMode = .center
-        let width = label.frame.width + 32
-        let banner = pill(CGRect(x: -width / 2, y: -22, width: width, height: 44))
-        banner.fillColor = UIColor(white: 0, alpha: 0.7)
-        banner.addChild(label)
-        banner.position = position
-        banner.zPosition = 20
-        banner.name = "banner"
-        banner.setScale(0.6)
-        banner.run(.scale(to: 1, duration: 0.15))
-        return banner
-    }
-
-    /// A round toolbar button showing an SF Symbol, its name underneath.
-    static func button(_ symbol: String, caption: String, radius: CGFloat) -> SKShapeNode {
-        let disc = SKShapeNode(circleOfRadius: radius)
-        disc.fillColor = UIColor(white: 0, alpha: 0.4)
-        disc.strokeColor = UIColor(white: 1, alpha: 0.35)
-        disc.lineWidth = 1
-        disc.zPosition = 10
-        let config = UIImage.SymbolConfiguration(pointSize: radius * 0.78, weight: .bold)
-        if let symbol = UIImage(systemName: symbol, withConfiguration: config)?
-            .withTintColor(.white, renderingMode: .alwaysOriginal) {
-            // Redrawn at screen scale; a symbol's own image can come out soft as a texture.
-            let image = UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }
-            disc.addChild(SKSpriteNode(texture: SKTexture(image: image), size: symbol.size))
-        }
-        let label = SKLabelNode(fontNamed: captionFont)
-        label.text = caption
-        label.fontSize = 12
-        label.fontColor = .white
-        label.verticalAlignmentMode = .top
-        label.position = CGPoint(x: 0, y: -radius - 4)
-        disc.addChild(label)
-        return disc
     }
 }

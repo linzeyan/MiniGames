@@ -36,20 +36,23 @@ final class IslandTable: SKNode {
         shown = game
         names = IslandStyle.names(for: game)
         let tile = Foundation.floor((width - 16) / 8)
-        let side = tile * 8
+        let tall = Foundation.floor(min(tile * 1.5, max(tile, (topY - 96 - floor) / 8)))
         let middle = (topY - 96 + floor) / 2
-        board = IslandBoard(origin: CGPoint(x: (width - side) / 2, y: middle - side / 2), tileSize: tile, map: game.map)
+        board = IslandBoard(origin: CGPoint(x: (width - tile * 8) / 2, y: middle - tall * 4), tileSize: tile,
+                            tileHeight: tall, map: game.map)
         dice = IslandDice(side: min(34, tile * 0.72))
         let rowHeight = min(24, (board.middle.height - 64) / CGFloat(game.players.count + 1))
         standings = IslandStandings(width: board.middle.width - 16, rowHeight: rowHeight)
         super.init()
         addChild(board)
         board.placeTokens(game)
-        dice.position = CGPoint(x: board.middle.midX, y: board.middle.maxY - 28)
+        let top = board.middle.maxY
+            - max(0, (board.middle.height - 64 - rowHeight * CGFloat(game.players.count + 1)) / 2)
+        dice.position = CGPoint(x: board.middle.midX, y: top - 28)
         dice.zPosition = 5
         dice.show(game.dice.count == IslandRules.diceCount ? game.dice : [1, 1, 1])
         addChild(dice)
-        standings.position = CGPoint(x: board.middle.midX, y: board.middle.maxY - 54)
+        standings.position = CGPoint(x: board.middle.midX, y: top - 54)
         standings.zPosition = 5
         addChild(standings)
         notes.zPosition = 45
@@ -97,35 +100,33 @@ final class IslandTable: SKNode {
         roundPill.removeAllChildren()
         let line = text ?? String(localized: "island.round \(shown.round) \(IslandRules.maxRounds)")
             + " · " + IslandStyle.name(ofMap: shown.map)
-        let label = IslandStyle.label(line, size: 15)
-        let pillWidth = min(label.frame.width + 28, width - 112)
+        let label = Chrome.label(line, font: Chrome.numberFont(size: 16))
+        let pillWidth = min(label.frame.width + 32, width - 112)
         IslandStyle.fit(label, width: pillWidth - 24)
         let y = topY - 26
-        let pill = IslandStyle.card(CGRect(x: 16, y: y - 18, width: pillWidth, height: 36), radius: 18)
-        label.position = CGPoint(x: 16 + pillWidth / 2, y: y)
+        let pill = Chrome.plateNode(size: CGSize(width: pillWidth, height: 38), fill: IslandStyle.plate)
+        pill.position = CGPoint(x: 16 + pillWidth / 2, y: y)
         label.zPosition = 1
         pill.addChild(label)
         roundPill.addChild(pill)
     }
 
-    /// Under it, whose turn it is, ringed in their seat color.
+    /// Under it, whose turn it is, on a plate in their seat color.
     private func showTurn(_ seat: Int?) {
         turnPill.removeAllChildren()
         guard let seat else { return }
         let player = shown.players[seat]
         let text = player.isHuman && shown.players.filter(\.isHuman).count == 1
             ? String(localized: "island.your_turn") : String(localized: "island.turn_of \(names[seat])")
-        let label = IslandStyle.label(text, size: 17, color: IslandStyle.seatColors[seat].darkened)
-        let pillWidth = min(label.frame.width + 64, width - 32)
-        IslandStyle.fit(label, width: pillWidth - 60)
-        let y = topY - 72
-        let rect = CGRect(x: width / 2 - pillWidth / 2, y: y - 20, width: pillWidth, height: 40)
-        let pill = IslandStyle.card(rect, radius: 20, fill: .white)
-        pill.strokeColor = IslandStyle.seatColors[seat]
-        pill.lineWidth = 2.5
-        let token = IslandToken(seat: seat, character: player.character, radius: 13)
-        token.position = CGPoint(x: rect.minX + 22, y: y)
-        label.position = CGPoint(x: rect.midX + 14, y: y)
+        let label = Chrome.label(text, font: Chrome.numberFont(size: 18))
+        let pillWidth = min(label.frame.width + 72, width - 32)
+        IslandStyle.fit(label, width: pillWidth - 64)
+        let y = topY - 74
+        let pill = Chrome.plateNode(size: CGSize(width: pillWidth, height: 44), fill: IslandStyle.seatColors[seat])
+        pill.position = CGPoint(x: width / 2, y: y)
+        let token = IslandToken(seat: seat, character: player.character, radius: 14)
+        token.position = CGPoint(x: -pillWidth / 2 + 24, y: -10)
+        label.position = CGPoint(x: 16, y: 0)
         for node in [token, label] as [SKNode] {
             node.zPosition = 1
             pill.addChild(node)
@@ -193,12 +194,12 @@ final class IslandTable: SKNode {
                 game.players[player].laps += 1
             }
         case let .bought(player, land, price):
-            return change(player, -price, pace: pace, sound: "sfx_buy") { game in
+            return change(player, -price, pace: pace, sound: "sfx_buy", at: land) { game in
                 game.players[player].cash -= price
                 game.holdings[land] = IslandRules.Holding(owner: player, level: 1, spent: 0)
             }
         case let .upgraded(player, land, level, cost):
-            return change(player, -cost, pace: pace, sound: "sfx_buy") { game in
+            return change(player, -cost, pace: pace, sound: "sfx_buy", at: land) { game in
                 game.players[player].cash -= cost
                 game.holdings[land]?.level = level
                 game.holdings[land]?.spent += cost
@@ -226,11 +227,12 @@ final class IslandTable: SKNode {
         }
     }
 
-    private func change(_ player: Int, _ amount: Int, pace: Double, sound: String,
+    private func change(_ player: Int, _ amount: Int, pace: Double, sound: String, at land: Int? = nil,
                         _ apply: @escaping (inout Game) -> Void) -> SKAction {
         .sequence([update(apply), .run { [weak self] in
             AudioManager.shared.play(sound)
             self?.float(amount, over: player, pace: pace)
+            if let land { self?.stamp(land, pace: pace) }
         }, .wait(forDuration: T.beat / pace)])
     }
 
@@ -242,7 +244,49 @@ final class IslandTable: SKNode {
             AudioManager.shared.play("sfx_cash")
             self?.float(-amount, over: payer, pace: pace)
             self?.float(amount, over: payee, pace: pace)
+            self?.coins(from: payer, to: payee, pace: pace)
         }, .wait(forDuration: T.beat * 1.2 / pace)])
+    }
+
+    /// Rent changing hands: a stream of coins hopping from payer to owner.
+    private func coins(from payer: Int, to payee: Int, pace: Double) {
+        guard let start = board.token(payer)?.position, let end = board.token(payee)?.position,
+              !UIAccessibility.isReduceMotionEnabled else { return }
+        let flight = T.beat * 1.1 / pace
+        for index in 0..<5 {
+            let coin = Chrome.iconNode(.coin, size: 16)
+            coin.position = start
+            coin.alpha = 0
+            notes.addChild(coin)
+            let path = CGMutablePath()
+            path.move(to: start)
+            path.addQuadCurve(to: end, control: CGPoint(x: (start.x + end.x) / 2, y: max(start.y, end.y) + 60))
+            let fly = SKAction.follow(path, asOffset: false, orientToPath: false, duration: flight * 0.6)
+            fly.timingMode = .easeInEaseOut
+            coin.run(.sequence([.wait(forDuration: flight * 0.08 * Double(index)), .fadeIn(withDuration: 0.04), fly,
+                                .group([.scale(to: 0.4, duration: 0.08), .fadeOut(withDuration: 0.08)]),
+                                .removeFromParent()]))
+        }
+    }
+
+    /// A lot bought or built on: a dust ring and a bounce at the tile.
+    private func stamp(_ land: Int, pace: Double) {
+        guard let tile = IslandRules.tiles.firstIndex(of: .land(land)) else { return }
+        let frame = board.frame(of: tile)
+        let ring = SKShapeNode(circleOfRadius: frame.width * 0.45)
+        ring.strokeColor = .white
+        ring.lineWidth = 4
+        ring.position = CGPoint(x: frame.midX, y: frame.midY)
+        ring.setScale(0.4)
+        notes.addChild(ring)
+        ring.run(.sequence([.group([.scale(to: 1.3, duration: 0.3 / pace), .fadeOut(withDuration: 0.3 / pace)]),
+                            .removeFromParent()]))
+        let star = Chrome.iconNode(.star, size: 22)
+        star.position = CGPoint(x: frame.midX, y: frame.midY)
+        star.setScale(0.2)
+        notes.addChild(star)
+        star.run(.sequence([.scale(to: 1.3, duration: 0.12 / pace), .scale(to: 1, duration: 0.08 / pace),
+                            .wait(forDuration: 0.2 / pace), .fadeOut(withDuration: 0.15 / pace), .removeFromParent()]))
     }
 
     private func float(_ amount: Int, over seat: Int, pace: Double) {

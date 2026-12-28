@@ -1,9 +1,16 @@
 import SpriteKit
 
-/// The easel's picture: a gilt frame around a linen backing, an optional
-/// faint copy of the painting to work from, and the pieces already home.
-/// Local coordinates put the picture's center at the origin, y up.
+/// The easel's picture: a walnut frame around a linen backing, an optional
+/// faint copy of the painting to work from, and the pieces already home,
+/// shown as one seamless picture. Local coordinates put the picture's center
+/// at the origin, y up.
 final class GalleryBoardNode: SKNode {
+    private enum T {
+        static let frameWidth: CGFloat = 14
+        static let settle: TimeInterval = 0.35
+        static let sparkles = 16
+    }
+
     let cut: GalleryRules.Cut
     let textures: [SKTexture]
     /// Points per picture pixel.
@@ -12,32 +19,36 @@ final class GalleryBoardNode: SKNode {
     /// A piece sprite's size: its cell plus room for the knobs.
     let pieceSize: CGSize
     private let cell: CGSize
-    private let placedLayer = SKNode()
+    private let placedMask = SKNode()
+    private let placedLayer = SKCropNode()
     private let ghost: SKSpriteNode
+    private let walnut: SKNode
 
-    init(pieces: GalleryCutter.Pieces, textures: [SKTexture], ghost: SKTexture?, cut: GalleryRules.Cut,
-         width: CGFloat, placed: Set<Int>) {
+    init(pieces: GalleryCutter.Pieces, easel: GalleryCutter.Easel, cut: GalleryRules.Cut, width: CGFloat,
+         placed: Set<Int>) {
         self.cut = cut
-        self.textures = textures
+        textures = easel.textures
         scaleFactor = width / pieces.picture.width
         pictureSize = CGSize(width: width, height: pieces.picture.height * scaleFactor)
         cell = CGSize(width: pieces.cell.width * scaleFactor, height: pieces.cell.height * scaleFactor)
         pieceSize = CGSize(width: cell.width + 2 * pieces.pad * scaleFactor,
                            height: cell.height + 2 * pieces.pad * scaleFactor)
-        self.ghost = SKSpriteNode(texture: ghost, size: pictureSize)
+        ghost = SKSpriteNode(texture: easel.ghost, size: pictureSize)
+        walnut = GalleryStyle.frame(around: pictureSize, width: T.frameWidth, gilt: false)
         super.init()
-        let frame = GalleryStyle.frame(around: pictureSize, width: 12, gilt: true)
-        frame.zPosition = -3
-        addChild(frame)
+        walnut.zPosition = -3
+        addChild(walnut)
         let backing = SKSpriteNode(color: GalleryStyle.linen, size: pictureSize)
         backing.zPosition = -2
         addChild(backing)
-        self.ghost.alpha = 0.2
-        self.ghost.zPosition = -1
-        addChild(self.ghost)
+        ghost.alpha = 0.2
+        ghost.zPosition = -1
+        addChild(ghost)
+        placedLayer.maskNode = placedMask
+        placedLayer.addChild(SKSpriteNode(texture: easel.picture, size: pictureSize))
         addChild(placedLayer)
         for piece in placed {
-            seat(piece)
+            seat(piece, settling: false)
         }
     }
 
@@ -63,22 +74,82 @@ final class GalleryBoardNode: SKNode {
         SKSpriteNode(texture: textures[piece], size: pieceSize)
     }
 
-    func seat(_ piece: Int) {
-        let node = sprite(for: piece)
-        node.position = home(of: piece)
-        placedLayer.addChild(node)
+    /// A piece home: its outline joins the mask, so the picture shows
+    /// through without a seam. Settling, its cut edge fades into the rest.
+    func seat(_ piece: Int, settling: Bool = true) {
+        let mask = sprite(for: piece)
+        mask.position = home(of: piece)
+        placedMask.addChild(mask)
+        guard settling, !UIAccessibility.isReduceMotionEnabled else { return }
+        let edge = sprite(for: piece)
+        edge.position = mask.position
+        edge.zPosition = 1
+        addChild(edge)
+        edge.run(.sequence([.fadeOut(withDuration: T.settle), .removeFromParent()]))
     }
 
-    /// The picture is whole: a warm sweep of light across it.
-    func glow(reduceMotion: Bool) {
+    /// The picture is whole: the walnut gives way to gilt, the lamp above it
+    /// lights, and gold sparks run round the frame. With Reduce Motion the
+    /// gilt and the lamp are simply there.
+    func finish(reduceMotion: Bool) {
+        ghost.isHidden = true
+        let gilt = GalleryStyle.frame(around: pictureSize, width: T.frameWidth, gilt: true)
+        gilt.zPosition = -3
+        addChild(gilt)
+        let light = GalleryStyle.pictureLight(width: pictureSize.width)
+        light.position = CGPoint(x: 0, y: pictureSize.height / 2 + T.frameWidth + 14)
+        light.zPosition = -4
+        addChild(light)
+        if reduceMotion {
+            walnut.removeFromParent()
+            return
+        }
+        gilt.alpha = 0
+        light.alpha = 0
+        gilt.run(.fadeIn(withDuration: 0.6))
+        walnut.run(.sequence([.wait(forDuration: 0.6), .removeFromParent()]))
+        light.run(.sequence([.wait(forDuration: 0.4), .fadeIn(withDuration: 0.35)]))
         let shine = SKSpriteNode(color: GalleryStyle.giltLight, size: pictureSize)
         shine.alpha = 0
         shine.blendMode = .add
         shine.zPosition = 5
         addChild(shine)
-        let peak: CGFloat = reduceMotion ? 0.18 : 0.35
-        shine.run(.sequence([.fadeAlpha(to: peak, duration: 0.25), .fadeOut(withDuration: 0.9), .removeFromParent()]))
-        ghost.isHidden = true
+        shine.run(.sequence([.fadeAlpha(to: 0.3, duration: 0.25), .fadeOut(withDuration: 0.9), .removeFromParent()]))
+        sparkle()
+    }
+
+    private func sparkle() {
+        let half = CGSize(width: pictureSize.width / 2 + T.frameWidth / 2,
+                          height: pictureSize.height / 2 + T.frameWidth / 2)
+        let perimeter = 4 * (half.width + half.height)
+        for index in 0..<T.sparkles {
+            var along = CGFloat(index) / CGFloat(T.sparkles) * perimeter
+            let point: CGPoint
+            if along < 2 * half.width {
+                point = CGPoint(x: -half.width + along, y: half.height)
+            } else if (along - 2 * half.width) < 2 * half.height {
+                along -= 2 * half.width
+                point = CGPoint(x: half.width, y: half.height - along)
+            } else if (along - 2 * half.width - 2 * half.height) < 2 * half.width {
+                along -= 2 * half.width + 2 * half.height
+                point = CGPoint(x: half.width - along, y: -half.height)
+            } else {
+                along -= 4 * half.width + 2 * half.height
+                point = CGPoint(x: -half.width, y: -half.height + along)
+            }
+            let spark = SKSpriteNode(texture: GalleryStyle.spark, size: CGSize(width: 22, height: 22))
+            spark.position = point
+            spark.zPosition = 6
+            spark.setScale(0.2)
+            spark.alpha = 0
+            addChild(spark)
+            let delay = 0.3 + Double(index) * 0.04
+            spark.run(.sequence([.wait(forDuration: delay),
+                                 .group([.fadeIn(withDuration: 0.15), .scale(to: 1, duration: 0.2),
+                                         .rotate(byAngle: .pi / 2, duration: 0.6)]),
+                                 .group([.fadeOut(withDuration: 0.4), .scale(to: 0.3, duration: 0.4)]),
+                                 .removeFromParent()]))
+        }
     }
 }
 
@@ -97,24 +168,31 @@ final class GalleryTrayNode: SKNode {
     private(set) var scroll = GalleryScroll()
     private let empty: SKLabelNode
 
-    init(width: CGFloat, textures: [SKTexture], pieceBox: CGSize) {
+    /// Below this a painting's pieces go on pale linen instead of green velvet.
+    static let darkPainting: CGFloat = 0.36
+
+    init(width: CGFloat, textures: [SKTexture], pieceBox: CGSize, brightness: CGFloat) {
         self.width = width
         self.textures = textures
         let fit = (Self.slot - 6) / max(pieceBox.width, pieceBox.height)
         spriteSize = CGSize(width: pieceBox.width * fit, height: pieceBox.height * fit)
-        empty = GalleryStyle.label("", size: 14, color: GalleryStyle.cream.withAlphaComponent(0.7),
+        let isPale = brightness < Self.darkPainting
+        empty = GalleryStyle.label("", size: 14, color: isPale ? GalleryStyle.ink : GalleryStyle.cream,
                                    font: GalleryStyle.caption)
         super.init()
-        let band = SKSpriteNode(color: GalleryStyle.wallDeep.withAlphaComponent(0.92),
+        let band = SKSpriteNode(color: isPale ? GalleryStyle.paleLinen : GalleryStyle.velvet,
                                 size: CGSize(width: width, height: Self.height + 400))
         band.anchorPoint = CGPoint(x: 0, y: 1)
         band.position = CGPoint(x: 0, y: Self.height / 2)
         band.zPosition = -1
         addChild(band)
-        let rope = SKSpriteNode(color: GalleryStyle.rope, size: CGSize(width: width, height: 4))
-        rope.anchorPoint = CGPoint(x: 0, y: 0.5)
-        rope.position = CGPoint(x: 0, y: Self.height / 2)
-        addChild(rope)
+        for (color, height, y) in [(GalleryStyle.giltDark, CGFloat(8), CGFloat(0)), (GalleryStyle.gilt, 5, 1),
+                                   (GalleryStyle.giltLight, 1.5, 2.5)] {
+            let rail = SKSpriteNode(color: color, size: CGSize(width: width, height: height))
+            rail.anchorPoint = CGPoint(x: 0, y: 0.5)
+            rail.position = CGPoint(x: 0, y: Self.height / 2 + y)
+            addChild(rail)
+        }
         addChild(content)
         empty.position = CGPoint(x: width / 2, y: 0)
         addChild(empty)
@@ -132,6 +210,13 @@ final class GalleryTrayNode: SKNode {
         order = pieces
         for piece in pieces {
             let sprite = SKSpriteNode(texture: textures[piece], size: spriteSize)
+            let shadow = SKSpriteNode(texture: textures[piece], size: spriteSize)
+            shadow.color = .black
+            shadow.colorBlendFactor = 1
+            shadow.alpha = 0.35
+            shadow.position = CGPoint(x: 1.5, y: -2.5)
+            shadow.zPosition = -0.5
+            sprite.addChild(shadow)
             sprites[piece] = sprite
             content.addChild(sprite)
         }

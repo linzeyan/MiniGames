@@ -57,8 +57,8 @@ final class MagnetsScene: MiniGameScene {
     let levelLabel = SKNode()
     let bellsLabel = SKNode()
     let powerBar = SKNode()
-    let clearButton = MagnetsStyle.button("arrow.counterclockwise")
-    let hintButton = MagnetsStyle.button("lightbulb")
+    let clearButton = MagnetsStyle.button(.restart)
+    let hintButton = MagnetsStyle.button(.hint)
     let launchButton = SKNode()
 
     // Debug/automation hook: `simctl launch ... -magnets.demo YES` first
@@ -127,13 +127,11 @@ final class MagnetsScene: MiniGameScene {
 
     private func drawLevel() {
         levelLabel.removeAllChildren()
-        let text = MagnetsStyle.label(String(localized: "magnets.level \(level)"), size: 16)
-        let width = text.frame.width + 32
-        levelLabel.addChild(MagnetsStyle.pill(CGRect(x: 16, y: size.height - T.hudY - 18, width: width, height: 36)))
-        text.position = CGPoint(x: 16 + width / 2, y: size.height - T.hudY)
-        text.zPosition = 11
-        levelLabel.addChild(text)
-        bellsLabel.position = CGPoint(x: 16 + width + 8, y: size.height - T.hudY)
+        let plate = ChromePlate(fill: MagnetsStyle.navy)
+        plate.text = String(localized: "magnets.level \(level)")
+        plate.position = CGPoint(x: 16, y: size.height - T.hudY)
+        levelLabel.addChild(plate)
+        bellsLabel.position = CGPoint(x: 16 + plate.size.width + 8, y: size.height - T.hudY)
     }
 
     /// Lines the HUD and the magnets up with the session.
@@ -163,15 +161,11 @@ final class MagnetsScene: MiniGameScene {
         let board = session.board
         var width = size.width - 48
         if let limit = board.limit {
-            let count = MagnetsStyle.label(String(localized: "magnets.left \(max(0, limit - session.magnets.count))"),
-                                           size: 14)
-            let pill = MagnetsStyle.pill(CGRect(x: size.width - 24 - count.frame.width - 24, y: T.barY - 14,
-                                                width: count.frame.width + 24, height: 28))
-            count.position = CGPoint(x: pill.frame.midX, y: T.barY)
-            count.zPosition = 11
-            powerBar.addChild(pill)
+            let count = ChromePlate(fill: MagnetsStyle.navy, height: 30, fontSize: 16, align: .right)
+            count.text = String(localized: "magnets.left \(max(0, limit - session.magnets.count))")
+            count.position = CGPoint(x: size.width - 24, y: T.barY)
             powerBar.addChild(count)
-            width -= count.frame.width + 32
+            width -= count.size.width + 10
         }
         let drawing = phase == .placing && isHolding ? holdPower : 0
         let bar = MagnetsStyle.powerBar(width: width, budget: board.budget, left: session.left, drawing: drawing)
@@ -188,10 +182,11 @@ final class MagnetsScene: MiniGameScene {
         bellsLabel.removeAllChildren()
         let total = session.board.bells.count
         guard total > 0 else { return }
-        let icon = MagnetsStyle.symbol("bell.fill", size: 14, color: MagnetsStyle.brass)
-        let text = MagnetsStyle.label("\(rung)/\(total)", size: 16)
+        let icon = SKSpriteNode(imageNamed: "magnets_bell")
+        icon.size = CGSize(width: 26, height: 26)
+        let text = Chrome.label("\(rung)/\(total)", font: Chrome.numberFont(size: 20))
         let width = icon.size.width + 6 + text.frame.width + 28
-        bellsLabel.addChild(MagnetsStyle.pill(CGRect(x: 0, y: -18, width: width, height: 36)))
+        bellsLabel.addChild(MagnetsStyle.pill(CGRect(x: 0, y: -20, width: width, height: 40)))
         icon.position = CGPoint(x: 14 + icon.size.width / 2, y: 0)
         text.position = CGPoint(x: 14 + icon.size.width + 6 + text.frame.width / 2, y: 0)
         icon.zPosition = 11
@@ -328,6 +323,7 @@ final class MagnetsScene: MiniGameScene {
         let drop = SKAction.group([.scale(to: 0.4, duration: 0.25), .fadeAlpha(to: 0.2, duration: 0.25)])
         drop.timingMode = .easeIn
         table.ball.run(drop)
+        table.celebrate()
         note(String(localized: "magnets.cleared"), duration: T.clearDelay - 0.6)
         refresh()
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in

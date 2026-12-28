@@ -29,7 +29,7 @@ final class BeetlesPanel: SKNode {
     private let bottom: CGFloat
     private let backing = SKShapeNode()
     private let tab = SKShapeNode(rectOf: T.tab, cornerRadius: 12)
-    private let tabLabel = BeetlesStyle.label(14)
+    private let tabLabel = ChromeLabel()
     private var buttons: [(action: Action, node: SKShapeNode)] = []
     private var icons: [BeetlesRules.Line: SKSpriteNode] = [:]
     private var labels: [Action: [SKLabelNode]] = [:]
@@ -39,13 +39,14 @@ final class BeetlesPanel: SKNode {
         self.bottom = bottom
         super.init()
         zPosition = 30
-        backing.fillColor = BeetlesStyle.bark
-        backing.strokeColor = UIColor(red: 0.5, green: 0.34, blue: 0.2, alpha: 1)
-        backing.lineWidth = 2
+        backing.fillColor = BeetlesStyle.plate
+        backing.strokeColor = Chrome.ink
+        backing.lineWidth = Chrome.outline
         addChild(backing)
-        tab.fillColor = BeetlesStyle.bark
-        tab.strokeColor = backing.strokeColor
-        tab.lineWidth = 2
+        tab.fillColor = BeetlesStyle.plate
+        tab.strokeColor = Chrome.ink
+        tab.lineWidth = Chrome.outline
+        tabLabel.verticalAlignmentMode = .center
         tab.addChild(tabLabel)
         addChild(tab)
         build()
@@ -104,7 +105,8 @@ final class BeetlesPanel: SKNode {
         backing.path = CGPath(roundedRect: CGRect(x: 2, y: bottom - 40, width: width - 4, height: top - bottom + 40),
                               cornerWidth: 18, cornerHeight: 18, transform: nil)
         tab.position = CGPoint(x: width - T.margin - T.tab.width / 2, y: top + T.tab.height / 2 - 4)
-        tabLabel.text = String(localized: isOpen ? "beetles.fold" : "beetles.unfold")
+        tabLabel.attributedText = Chrome.text(String(localized: isOpen ? "beetles.fold" : "beetles.unfold"),
+                                              font: Chrome.textFont(size: 14))
     }
 
     /// A rounded button with `lines` centered labels, filled in by `show`.
@@ -112,10 +114,12 @@ final class BeetlesPanel: SKNode {
     private func addButton(_ action: Action, _ rect: CGRect, lines: Int, textTop: CGFloat = 0) -> SKShapeNode {
         let node = SKShapeNode(rect: rect, cornerRadius: 10)
         node.lineWidth = 2
+        node.strokeColor = Chrome.ink
         var made: [SKLabelNode] = []
         let usable = rect.height - textTop
         for index in 0..<lines {
-            let label = BeetlesStyle.label(index == 0 ? 13 : 12)
+            let label = ChromeLabel()
+            label.verticalAlignmentMode = .center
             let step = usable / CGFloat(lines + 1)
             label.position = CGPoint(x: rect.midX, y: rect.minY + usable - step * CGFloat(index + 1) + 2)
             node.addChild(label)
@@ -171,16 +175,19 @@ final class BeetlesPanel: SKNode {
             case .fold:
                 continue
             }
-            for (label, text) in zip(labels[action] ?? [], texts) where label.text != text {
-                label.text = text
-            }
             let ready = cost.map { $0 <= honey } ?? false
-            node.fillColor = ready ? UIColor(red: 0.42, green: 0.62, blue: 0.24, alpha: 0.95)
-                : UIColor(white: 0, alpha: 0.3)
-            node.strokeColor = ready ? BeetlesStyle.gold : UIColor(white: 1, alpha: 0.15)
+            let restyle = node.fillColor != (ready ? BeetlesStyle.moss : Self.idle)
+            for (index, (label, text)) in zip(labels[action] ?? [], texts).enumerated()
+            where restyle || label.attributedText?.string != text {
+                label.attributedText = index == 0 ? Chrome.text(text, font: Chrome.textFont(size: 13))
+                    : Chrome.text(text, font: Chrome.numberFont(size: 13), color: ready ? .white : BeetlesStyle.gold)
+            }
+            node.fillColor = ready ? BeetlesStyle.moss : Self.idle
             node.alpha = cost == nil && action != .dex ? 0.55 : 1
         }
     }
+
+    private static let idle = UIColor(red: 0.2, green: 0.13, blue: 0.08, alpha: 1)
 
     private func evolveTexts(_ line: BeetlesRules.Line, _ game: BeetlesRules.Game) -> ([String], Double?) {
         guard let cost = game.save.evolveCost(line) else {

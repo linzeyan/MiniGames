@@ -18,12 +18,12 @@ extension RailsScene {
             face(piece)
         case .remove(let cell):
             clearPreview()
-            addChild(RailsHUD.banner(String(localized: "rails.hint.remove"), at: middle, duration: 1.6))
+            say(String(localized: "rails.hint.remove"), at: middle, duration: 1.6)
             if let piece = session.placedPiece(at: cell) { face(piece) }
             let blink = SCNAction.sequence([.fadeOpacity(to: 0.2, duration: 0.18), .fadeOpacity(to: 1, duration: 0.18)])
             boardNode.board.content(at: boardNode.index(cell))?.runAction(.repeat(blink, count: 3))
         case nil:
-            addChild(RailsHUD.banner(String(localized: "rails.hint.go"), at: middle, duration: 1.6))
+            say(String(localized: "rails.hint.go"), at: middle, duration: 1.6)
             goButton.run(.sequence([.scale(to: 1.08, duration: 0.15), .scale(to: 1, duration: 0.15)]))
         }
     }

@@ -8,7 +8,10 @@ import SpriteKit
 /// after it comes harder. Score is points, up to double for quick kills.
 final class RaidScene: MiniGameScene {
     private enum T {
-        static let planeSize = CGSize(width: 48, height: 48)
+        static let planeSize = CGSize(width: 64, height: 64)
+        /// Where shots leave the plane, above its center. Fixed rather than
+        /// half the sprite, so drawing the plane bigger fires no sooner.
+        static let noseOffset: CGFloat = 24
         /// The plane's real hitbox, drawn as the dot at its center. Dodging
         /// on glass needs a target far smaller than the sprite.
         static let hitbox: CGFloat = 4
@@ -115,6 +118,7 @@ final class RaidScene: MiniGameScene {
         plane.zPosition = 5
         if plane.children.isEmpty {
             plane.addChild(RaidStyle.hitboxDot())
+            plane.addChild(RaidStyle.groundShadow(RaidStyle.plane, side: T.planeSize.width, height: 1.2))
         }
         world.addChild(plane)
         bombButton.position = T.bombButton
@@ -146,7 +150,7 @@ final class RaidScene: MiniGameScene {
         }
         respawnIfDue()
         let targets = army.targets
-        let nose = CGPoint(x: plane.position.x, y: plane.position.y + T.planeSize.height / 2)
+        let nose = CGPoint(x: plane.position.x, y: plane.position.y + T.noseOffset)
         guns.update(dt: dt, now: elapsed, nose: respawnAt == nil ? nose : nil, loadout: loadout, targets: targets)
         moveItems(dt: dt)
         checkHits(by: targets)
@@ -172,7 +176,7 @@ final class RaidScene: MiniGameScene {
         if multiplier >= 1.5 {
             world.addChild(RaidStyle.floatingText(String(format: "×%.1f", multiplier), at: toy.position))
         }
-        world.addChild(RaidStyle.boom(at: toy.position, scale: isBoss ? 4 : toy.size.width / 40))
+        RaidStyle.wreck(of: toy.kind, at: toy.position, scale: isBoss ? 4 : toy.size.width / 50).forEach(world.addChild)
         AudioManager.shared.play(toy.kind == .kite || isBoss ? "sfx_boom" : "sfx_land")
         toy.removeAction(forKey: "hit")
         toy.run(.sequence([.group([.scale(by: 1.3, duration: 0.2), .fadeOut(withDuration: 0.2)]), .removeFromParent()]))
@@ -290,8 +294,9 @@ final class RaidScene: MiniGameScene {
     private func shotDown() {
         lives -= 1
         loadout.loseLevel()
-        world.addChild(RaidStyle.boom(at: plane.position, scale: 2.5))
+        RaidStyle.wreck(of: .blimp, at: plane.position, scale: 2.5).forEach(world.addChild)
         plane.isHidden = true
+        guns.ceaseFire()
         army.clearBullets()
         shake()
         Haptics.impact(.heavy)
@@ -317,14 +322,7 @@ final class RaidScene: MiniGameScene {
         addChild(RaidStyle.banner(String(localized: "raid.warning"),
                                   at: CGPoint(x: size.width / 2, y: size.height * 0.55),
                                   duration: RaidRules.bossWarning - 0.5,
-                                  color: UIColor(red: 1, green: 0.45, blue: 0.45, alpha: 1)))
-    }
-
-    private func shake() {
-        let jolts = (0..<6).map { index in
-            SKAction.move(to: CGPoint(x: index % 2 == 0 ? 6 : -6, y: CGFloat.random(in: -4...4)), duration: 0.03)
-        }
-        world.run(.sequence(jolts + [.move(to: .zero, duration: 0.03)]), withKey: "shake")
+                                  fill: UIColor(red: 0.8, green: 0.2, blue: 0.24, alpha: 1)))
     }
 
     private func updateHUD() {
@@ -373,6 +371,15 @@ final class RaidScene: MiniGameScene {
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         touchesEnded(touches, with: event)
+    }
+}
+
+private extension RaidScene {
+    func shake() {
+        let jolts = (0..<6).map { index in
+            SKAction.move(to: CGPoint(x: index % 2 == 0 ? 6 : -6, y: CGFloat.random(in: -4...4)), duration: 0.03)
+        }
+        world.run(.sequence(jolts + [.move(to: .zero, duration: 0.03)]), withKey: "shake")
     }
 }
 

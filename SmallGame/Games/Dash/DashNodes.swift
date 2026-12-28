@@ -81,7 +81,8 @@ final class DashRunnerNode: SKNode {
 /// Score at the top left; under the pause button's corner, the gap to the
 /// truck: the kid at the left, the truck riding away along the bar.
 final class DashHUD: SKNode {
-    private let scoreLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let score = ChromePlate(icon: .star, fill: GameID.dash.plateColor, height: 44, minWidth: 112,
+                                   fontSize: 24)
     private let fill: SKSpriteNode
     private let truck = SKSpriteNode(texture: DashStyle.truck)
     private let barStart: CGFloat
@@ -89,26 +90,22 @@ final class DashHUD: SKNode {
 
     init(size: CGSize) {
         let top = size.height
-        barStart = 50
+        let kidX: CGFloat = 36
+        barStart = kidX + 26
         barWidth = size.width - barStart - 40
-        fill = SKSpriteNode(color: .white, size: CGSize(width: barWidth, height: 8))
+        fill = SKSpriteNode(color: .white, size: CGSize(width: barWidth, height: 10))
         super.init()
         zPosition = 200
-        addChild(DashStyle.pill(CGRect(x: 10, y: top - 108, width: 150, height: 46)))
-        scoreLabel.fontSize = 22
-        scoreLabel.fontColor = .white
-        scoreLabel.horizontalAlignmentMode = .left
-        scoreLabel.verticalAlignmentMode = .center
-        scoreLabel.position = CGPoint(x: 26, y: top - 85)
-        scoreLabel.zPosition = 1
-        addChild(scoreLabel)
+        score.position = CGPoint(x: 14, y: top - 90)
+        addChild(score)
 
         // Below the pause button's corner, so the bar can run the full width.
         let barY = top - 146
-        addChild(DashStyle.pill(CGRect(x: 10, y: barY - 18, width: size.width - 20, height: 36)))
-        let track = SKShapeNode(rect: CGRect(x: barStart, y: barY - 4, width: barWidth, height: 8), cornerRadius: 4)
-        track.fillColor = UIColor(white: 1, alpha: 0.18)
-        track.strokeColor = .clear
+        let plate = Chrome.plateNode(size: CGSize(width: size.width - 28, height: 38), fill: GameID.dash.plateColor)
+        plate.position = CGPoint(x: size.width / 2, y: barY)
+        addChild(plate)
+        let track = Chrome.plateNode(size: CGSize(width: barWidth + 4, height: 12), fill: Chrome.ink, radius: 6)
+        track.position = CGPoint(x: barStart + barWidth / 2, y: barY)
         track.zPosition = 1
         addChild(track)
         fill.anchorPoint = CGPoint(x: 0, y: 0.5)
@@ -116,12 +113,12 @@ final class DashHUD: SKNode {
         fill.zPosition = 2
         addChild(fill)
         let kid = SKSpriteNode(texture: DashStyle.runA)
-        kid.size = CGSize(width: 22, height: 22 * DashStyle.runA.size().height / DashStyle.runA.size().width)
-        kid.position = CGPoint(x: 28, y: barY)
+        kid.size = CGSize(width: 26, height: 26 * DashStyle.runA.size().height / DashStyle.runA.size().width)
+        kid.position = CGPoint(x: kidX, y: barY + 2)
         kid.zPosition = 3
         addChild(kid)
-        truck.size = CGSize(width: 34, height: 34 * DashStyle.truck.size().height / DashStyle.truck.size().width)
-        truck.position.y = barY
+        truck.size = CGSize(width: 36, height: 36 * DashStyle.truck.size().height / DashStyle.truck.size().width)
+        truck.position.y = barY + 2
         truck.zPosition = 3
         addChild(truck)
     }
@@ -133,11 +130,11 @@ final class DashHUD: SKNode {
 
     /// Where the score sits, for pickups to fly to.
     var scorePoint: CGPoint {
-        scoreLabel.position
+        CGPoint(x: score.position.x + score.size.width / 2, y: score.position.y)
     }
 
-    func show(score: Int, gap: Double) {
-        scoreLabel.text = "\(score)"
+    func show(score points: Int, gap: Double) {
+        score.text = "\(points)"
         let gap = CGFloat(min(1, max(0, gap)))
         fill.xScale = max(0.001, gap)
         // Amber while the truck is near, red as it gets away.
@@ -157,6 +154,8 @@ enum DashStyle {
     static let slide = SKTexture(imageNamed: "dash_slide")
     static let truck = SKTexture(imageNamed: "dash_truck")
     static let pole = SKTexture(imageNamed: "dash_pole")
+    /// Rooftop Run's raised water tank, standing on the shophouses' roofs.
+    static let tank = SKTexture(imageNamed: "rooftop_tank")
     private static let scooter = SKTexture(imageNamed: "dash_scooter")
     private static let cone = SKTexture(imageNamed: "dash_cone")
     private static let laundry = SKTexture(imageNamed: "dash_laundry")
@@ -219,16 +218,20 @@ enum DashStyle {
                                    endCenter: CGPoint(x: 32, y: 32), endRadius: 32, options: [])
     }
 
-    /// An arcade pillar's front face: pale tile, shaded down one edge.
-    static let pillar = render(CGSize(width: 16, height: 96)) { context in
-        context.setFillColor(UIColor(red: 0.86, green: 0.78, blue: 0.7, alpha: 1).cgColor)
-        context.fill(CGRect(x: 0, y: 0, width: 16, height: 96))
+    /// An arcade pillar's front face: pale tile, shaded down one edge, in
+    /// the sprites' dark outline. Drawn at 3x its 16 x 96 layout.
+    static let pillar = render(CGSize(width: 48, height: 288)) { context in
+        context.setFillColor(UIColor(red: 0.88, green: 0.8, blue: 0.72, alpha: 1).cgColor)
+        context.fill(CGRect(x: 0, y: 0, width: 48, height: 288))
         context.setFillColor(UIColor(red: 0.62, green: 0.52, blue: 0.5, alpha: 1).cgColor)
-        context.fill(CGRect(x: 11, y: 0, width: 5, height: 96))
-        context.setFillColor(UIColor(white: 0, alpha: 0.12).cgColor)
-        for row in stride(from: 8, to: 96, by: 8) {
-            context.fill(CGRect(x: 0, y: row, width: 16, height: 1))
+        context.fill(CGRect(x: 33, y: 0, width: 15, height: 288))
+        context.setFillColor(UIColor(white: 0, alpha: 0.14).cgColor)
+        for row in stride(from: 24, to: 288, by: 24) {
+            context.fill(CGRect(x: 0, y: row, width: 48, height: 2))
         }
+        context.setStrokeColor(Chrome.ink.cgColor)
+        context.setLineWidth(6)
+        context.stroke(CGRect(x: 3, y: 0, width: 42, height: 288))
     }
 
     /// Shop names for the signboards hanging off the arcade, lit for the evening.
@@ -245,14 +248,25 @@ enum DashStyle {
     static let signs: [SKTexture] = shops.enumerated().map { index, name in
         let (fill, ink) = signColors[index % signColors.count]
         return render(CGSize(width: 28, height: 72)) { context in
-            let rect = CGRect(x: 1, y: 1, width: 26, height: 70)
+            let rect = CGRect(x: 1.5, y: 1.5, width: 25, height: 69)
+            let board = CGPath(roundedRect: rect, cornerWidth: 4, cornerHeight: 4, transform: nil)
             context.setFillColor(fill.cgColor)
-            context.addPath(CGPath(roundedRect: rect, cornerWidth: 4, cornerHeight: 4, transform: nil))
+            context.addPath(board)
             context.fillPath()
+            context.saveGState()
+            context.addPath(board)
+            context.clip()
+            context.setFillColor(UIColor(white: 0, alpha: 0.16).cgColor)
+            context.fill(CGRect(x: 0, y: 60, width: 28, height: 12))
+            context.restoreGState()
             context.setStrokeColor(UIColor(white: 1, alpha: 0.7).cgColor)
-            context.setLineWidth(1.5)
-            context.addPath(CGPath(roundedRect: rect.insetBy(dx: 2, dy: 2), cornerWidth: 3, cornerHeight: 3,
+            context.setLineWidth(1.2)
+            context.addPath(CGPath(roundedRect: rect.insetBy(dx: 2.5, dy: 2.5), cornerWidth: 3, cornerHeight: 3,
                                    transform: nil))
+            context.strokePath()
+            context.setStrokeColor(Chrome.ink.cgColor)
+            context.setLineWidth(2)
+            context.addPath(board)
             context.strokePath()
             for (row, character) in name.enumerated() {
                 let glyph = NSAttributedString(string: String(character), attributes: [
@@ -279,40 +293,22 @@ enum DashStyle {
         context.drawPath(using: .fillStroke)
     }
 
-    static func pill(_ rect: CGRect) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: min(18, rect.height / 2))
-        pill.fillColor = UIColor(white: 0, alpha: 0.35)
-        pill.strokeColor = .clear
-        return pill
-    }
-
-    /// Centered announcement on a pill: the opening hint, a catch, the truck gone.
+    /// Centered announcement: the opening hint, a catch, the truck gone.
     static func banner(_ text: String, at position: CGPoint, duration: TimeInterval) -> SKNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = text
-        label.fontSize = 17
-        label.fontColor = .white
-        label.verticalAlignmentMode = .center
-        let width = label.frame.width + 32
-        let banner = pill(CGRect(x: -width / 2, y: -20, width: width, height: 40))
-        // Darker than the HUD's pills: banners land on the bright dusk sky.
-        banner.fillColor = UIColor(white: 0, alpha: 0.6)
-        banner.addChild(label)
-        banner.position = position
+        let banner = Chrome.banner(text, fill: GameID.dash.plateColor, at: position, duration: duration)
         banner.zPosition = 210
-        banner.run(.sequence([.wait(forDuration: duration), .fadeOut(withDuration: 0.3), .removeFromParent()]))
         return banner
     }
 
     /// "+500" rising off whatever earned it.
-    static func floatingText(_ text: String, at position: CGPoint) -> SKLabelNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = text
-        label.fontSize = 18
-        label.fontColor = .systemYellow
+    static func floatingText(_ text: String, at position: CGPoint) -> SKNode {
+        let label = Chrome.label(text, font: Chrome.numberFont(size: 26),
+                                 color: UIColor(red: 1, green: 0.84, blue: 0.25, alpha: 1))
         label.position = position
         label.zPosition = 205
-        label.run(.sequence([.group([.moveBy(x: 0, y: 40, duration: 0.9), .fadeOut(withDuration: 0.9)]),
+        let rise = SKAction.group([.moveBy(x: 0, y: 44, duration: 0.9), .fadeOut(withDuration: 0.9)])
+        let pop = SKAction.sequence([.scale(to: 1.2, duration: 0.08), .scale(to: 1, duration: 0.12)])
+        label.run(.sequence([.group([rise, UIAccessibility.isReduceMotionEnabled ? .wait(forDuration: 0) : pop]),
                              .removeFromParent()]))
         return label
     }

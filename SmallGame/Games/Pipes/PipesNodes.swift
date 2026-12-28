@@ -11,7 +11,9 @@ enum PipesStyle {
     static let iron = UIColor(red: 0.47, green: 0.5, blue: 0.52, alpha: 1)
     static let outline = UIColor(red: 0.16, green: 0.17, blue: 0.18, alpha: 1)
     static let brass = UIColor(red: 0.93, green: 0.72, blue: 0.3, alpha: 1)
-    static let ink = UIColor(red: 0.09, green: 0.12, blue: 0.16, alpha: 0.84)
+    /// The HUD's painted sheet metal: teal, so it stands off the brick-red roof.
+    static let steel = UIColor(red: 0.15, green: 0.36, blue: 0.4, alpha: 1)
+    static let brassDeep = UIColor(red: 0.8, green: 0.55, blue: 0.12, alpha: 1)
     static let paper = UIColor(red: 0.97, green: 0.95, blue: 0.9, alpha: 1)
     static let spray = UIColor(red: 0.75, green: 0.92, blue: 1, alpha: 0.95)
     static let font = "AvenirNext-Bold"
@@ -115,14 +117,6 @@ enum PipesStyle {
         SKSpriteNode(texture: SKTexture(imageNamed: name), size: CGSize(width: side, height: side))
     }
 
-    /// An SF Symbol redrawn at screen scale: a symbol's own image can come out soft as a texture.
-    static func symbol(_ name: String, size: CGFloat, color: UIColor = .white) -> SKSpriteNode {
-        let config = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
-        guard let image = UIImage(systemName: name, withConfiguration: config)?
-            .withTintColor(color, renderingMode: .alwaysOriginal) else { return SKSpriteNode() }
-        let sharp = UIGraphicsImageRenderer(size: image.size).image { _ in image.draw(at: .zero) }
-        return SKSpriteNode(texture: SKTexture(image: sharp), size: image.size)
-    }
 }
 
 /// One cell's pipe: the pipe body turned to its heading, water in its
@@ -137,6 +131,9 @@ final class PipeNode: SKNode {
     private var drip: SKNode?
     private var lock: SKNode?
     private var faucet: (art: SKSpriteNode, mark: SKNode)?
+    /// A tap's own length of pipe, drawn unturned so it can bend into the
+    /// tap's inlet whichever side the opening is on.
+    private var stub: SKNode?
     private var quarterTurns: Int
 
     init(pipe: PipesRules.Pipe, side: CGFloat) {
@@ -154,26 +151,15 @@ final class PipeNode: SKNode {
         fatalError("init(coder:) has not been implemented")
     }
 
+    private var isFaucet: Bool {
+        if case .faucet = pipe.role { true } else { false }
+    }
+
     private func draw() {
-        let channels = pipe.shape == .bridge ? [0b1010, 0b0101] : [pipe.shape.base]
+        let channels = isFaucet ? [] : pipe.shape == .bridge ? [0b1010, 0b0101] : [pipe.shape.base]
         for (index, mask) in channels.enumerated() {
-            let path = PipesStyle.path(mask, side: side)
-            let layer = SKNode()
+            let (layer, flow) = channel(PipesStyle.path(mask, side: side), raised: pipe.shape == .bridge && index == 1)
             layer.zPosition = CGFloat(index) * 3
-            if pipe.shape == .bridge, index == 1 {
-                let shadow = PipesStyle.stroke(path, color: UIColor(white: 0, alpha: 0.45), width: side * 0.46)
-                shadow.position = CGPoint(x: 0, y: -side * 0.08)
-                layer.addChild(shadow)
-            }
-            layer.addChild(PipesStyle.stroke(path, color: PipesStyle.outline, width: side * 0.38))
-            layer.addChild(PipesStyle.stroke(path, color: pipe.isLocked ? PipesStyle.iron : PipesStyle.pvc,
-                                             width: side * 0.28))
-            let shine = PipesStyle.stroke(path, color: UIColor(white: 1, alpha: 0.35), width: side * 0.05)
-            shine.position = CGPoint(x: -side * 0.05, y: side * 0.05)
-            layer.addChild(shine)
-            let flow = PipesStyle.stroke(path, color: PipesStyle.water(1), width: side * 0.15)
-            flow.alpha = 0
-            layer.addChild(flow)
             water.append(flow)
             body.addChild(layer)
         }
@@ -189,12 +175,34 @@ final class PipeNode: SKNode {
         if pipe.isLocked { showLock() }
     }
 
+    /// One run of pipe along `path`: dark outline, PVC or iron, a shine, and
+    /// the water stroke (hidden until filled).
+    private func channel(_ path: CGPath, raised: Bool) -> (SKNode, SKShapeNode) {
+        let layer = SKNode()
+        if raised {
+            let shadow = PipesStyle.stroke(path, color: UIColor(white: 0, alpha: 0.45), width: side * 0.46)
+            shadow.position = CGPoint(x: 0, y: -side * 0.08)
+            layer.addChild(shadow)
+        }
+        layer.addChild(PipesStyle.stroke(path, color: PipesStyle.outline, width: side * 0.38))
+        layer.addChild(PipesStyle.stroke(path, color: pipe.isLocked ? PipesStyle.iron : PipesStyle.pvc,
+                                         width: side * 0.28))
+        let shine = PipesStyle.stroke(path, color: UIColor(white: 1, alpha: 0.35), width: side * 0.05)
+        shine.position = CGPoint(x: -side * 0.05, y: side * 0.05)
+        layer.addChild(shine)
+        let flow = PipesStyle.stroke(path, color: PipesStyle.water(1), width: side * 0.15)
+        flow.alpha = 0
+        layer.addChild(flow)
+        return (layer, flow)
+    }
+
     /// A tank or a tap stands upright over its pipe, whichever way the pipe turns.
     private func drawArt() {
         switch pipe.role {
         case .tank(let tank):
             let art = PipesStyle.sprite(tank == 0 ? "pipes_tank_a" : "pipes_tank_b", side: side * 0.8)
             art.zPosition = 6
+            art.addContactShadow(width: side * 0.62, below: side * 0.36, alpha: 0.35)
             addChild(art)
             let mark = PipesStyle.mark(tank, radius: side * 0.1)
             mark.position = CGPoint(x: side * 0.28, y: -side * 0.3)
@@ -203,6 +211,7 @@ final class PipeNode: SKNode {
         case .faucet(let tank):
             let art = PipesStyle.sprite("pipes_faucet", side: side * 0.56)
             art.zPosition = 6
+            art.addContactShadow(width: side * 0.4, below: side * 0.3, alpha: 0.3)
             addChild(art)
             let mark = PipesStyle.mark(tank, radius: side * 0.08)
             mark.zPosition = 7
@@ -215,15 +224,56 @@ final class PipeNode: SKNode {
     }
 
     /// The tap stands back from its opening so the pipe stub stays in view,
-    /// its inlet turned toward the stub.
+    /// the stub running into the tap's inlet (`faucetLayout`).
     private func placeFaucet() {
         guard let faucet else { return }
-        let opening = pipe.mask.trailingZeroBitCount
-        let away = PipesStyle.edge(PipesRules.opposite(opening), half: side * 0.2)
+        let layout = Self.faucetLayout(opening: pipe.mask.trailingZeroBitCount, side: side)
+        faucet.art.position = layout.position
+        faucet.art.xScale = layout.facing
+        faucet.art.size = CGSize(width: layout.width, height: layout.width)
+        faucet.mark.position = CGPoint(x: layout.position.x - side * 0.2 * layout.facing,
+                                       y: layout.position.y + side * 0.2)
+        stub?.removeFromParent()
+        let (layer, flow) = channel(layout.stub, raised: false)
+        addChild(layer)
+        stub = layer
+        let shown = shownWater[0]
+        flow.strokeColor = PipesStyle.water(shown == 0 ? 1 : shown)
+        flow.alpha = shown == 0 ? 0 : 0.95
+        water = [flow]
+    }
+
+    /// Where `pipes_faucet` takes its water, as fractions of the sprite's
+    /// width from its center when it faces right: the threaded end at its back.
+    static let inlet = CGPoint(x: -0.4, y: -0.13)
+
+    /// The tap's place, size and facing in a cell whose one opening is
+    /// `opening`, and the stub of pipe from that opening's edge to the tap's
+    /// inlet. A side opening runs straight in; one above or below runs down
+    /// or up beside the tap and bends into its back.
+    struct FaucetLayout {
+        let position: CGPoint
+        let width: CGFloat
+        let facing: CGFloat
+        let stub: CGPath
+    }
+
+    static func faucetLayout(opening: Int, side: CGFloat) -> FaucetLayout {
+        let path = CGMutablePath()
+        path.move(to: PipesStyle.edge(opening, half: side / 2))
+        guard opening == 1 || opening == 3 else {
+            let width = side * 0.5
+            let end = CGPoint(x: side * 0.12, y: opening == 0 ? -side * 0.19 : side * 0.06)
+            path.addLine(to: CGPoint(x: 0, y: end.y + (opening == 0 ? 1 : -1) * end.x))
+            path.addQuadCurve(to: end, control: CGPoint(x: 0, y: end.y))
+            return FaucetLayout(position: CGPoint(x: end.x - inlet.x * width, y: end.y - inlet.y * width),
+                                width: width, facing: 1, stub: path)
+        }
+        let width = side * 0.56
         let facing: CGFloat = opening == 1 ? -1 : 1
-        faucet.art.position = away
-        faucet.art.xScale = facing * abs(faucet.art.xScale)
-        faucet.mark.position = CGPoint(x: away.x - side * 0.2 * facing, y: away.y + side * 0.22)
+        let position = CGPoint(x: side * 0.2 * facing, y: -inlet.y * width)
+        path.addLine(to: CGPoint(x: position.x + inlet.x * width * facing, y: 0))
+        return FaucetLayout(position: position, width: width, facing: facing, stub: path)
     }
 
     private var spout: CGPoint {
@@ -233,11 +283,7 @@ final class PipeNode: SKNode {
 
     private func showLock() {
         guard lock == nil else { return }
-        let badge = SKShapeNode(circleOfRadius: side * 0.13)
-        badge.fillColor = PipesStyle.brass
-        badge.strokeColor = PipesStyle.outline
-        badge.lineWidth = 1.5
-        badge.addChild(PipesStyle.symbol("lock.fill", size: side * 0.13, color: PipesStyle.outline))
+        let badge = Chrome.glyphNode(.lock, size: max(14, side * 0.26))
         badge.position = CGPoint(x: -side * 0.32, y: side * 0.32)
         badge.zPosition = 8
         addChild(badge)
@@ -312,6 +358,29 @@ final class PipeNode: SKNode {
         }
         addChild(drop)
         drip = drop
+    }
+
+    /// A running tap's splash when the level clears: drops thrown up and out.
+    func splash(after delay: TimeInterval) {
+        guard !PipesStyle.reduceMotion, case .faucet(let tank) = pipe.role else { return }
+        let origin = spout
+        for index in 0..<6 {
+            let drop = SKShapeNode(circleOfRadius: side * 0.055)
+            drop.fillColor = PipesStyle.water(UInt8(1) << tank)
+            drop.strokeColor = Chrome.ink
+            drop.lineWidth = 1.5
+            drop.position = origin
+            drop.zPosition = 9
+            drop.alpha = 0
+            addChild(drop)
+            let angle = CGFloat.pi / 2 + (CGFloat(index) - 2.5) * 0.32
+            let rise = SKAction.moveBy(x: cos(angle) * side * 0.5, y: sin(angle) * side * 0.45, duration: 0.24)
+            rise.timingMode = .easeOut
+            let fall = SKAction.moveBy(x: cos(angle) * side * 0.15, y: -side * 0.4, duration: 0.3)
+            fall.timingMode = .easeIn
+            drop.run(.sequence([.wait(forDuration: delay), .fadeIn(withDuration: 0.03), rise,
+                                .group([fall, .fadeOut(withDuration: 0.3)]), .removeFromParent()]))
+        }
     }
 
     func shake() {

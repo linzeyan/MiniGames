@@ -90,7 +90,7 @@ final class MarblesScene: MiniGameScene {
     var spinLeft: Float = 0
     var lastUpdate: TimeInterval = 0
 
-    let levelLabel = SKLabelNode(fontNamed: "AvenirNext-Bold")
+    let levelLabel = ChromePlate(icon: .flag, fill: GameID.marbles.plateColor, height: 36, minWidth: 72, fontSize: 17)
     let lineTags = Rules.Line.tabs.map { _ in SKNode() }
     let stackLines: [Rules.Line] = [.triangle, .triangleStack]
     let stackTags = [SKNode(), SKNode()]
@@ -98,9 +98,9 @@ final class MarblesScene: MiniGameScene {
     var triangleLine = Rules.Line.triangle
 
     var showsStackTags: Bool { lattice == .square && line.tab == .triangle }
-    let undoButton = MarblesStyle.button("arrow.uturn.backward")
-    let hintButton = MarblesStyle.button("lightbulb")
-    let restartButton = MarblesStyle.button("arrow.counterclockwise")
+    let undoButton = Chrome.roundButton(.undo, fill: GameID.marbles.plateColor)
+    let hintButton = Chrome.roundButton(.hint, fill: GameID.marbles.plateColor)
+    let restartButton = Chrome.roundButton(.restart, fill: GameID.marbles.plateColor)
     let bar = SKNode()
 
     // Debug/automation hook: `simctl launch ... -marbles.demo YES` plays each
@@ -135,15 +135,7 @@ final class MarblesScene: MiniGameScene {
         view.isMultipleTouchEnabled = true
         backgroundColor = MarblesStyle.night
         addBackdrop("bg_marbles.jpg")
-        let dusk = SKSpriteNode(color: UIColor(white: 0, alpha: 0.22), size: size)
-        dusk.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        dusk.zPosition = -9
-        addChild(dusk)
-        addChild(MarblesStyle.pill(CGRect(x: 16, y: size.height - T.hudY - 18, width: 100, height: 36)))
-        levelLabel.fontSize = 16
-        levelLabel.fontColor = .white
-        levelLabel.verticalAlignmentMode = .center
-        levelLabel.position = CGPoint(x: 66, y: size.height - T.hudY)
+        levelLabel.position = CGPoint(x: 16, y: size.height - T.hudY)
         levelLabel.zPosition = 11
         addChild(levelLabel)
         for tag in lineTags + stackTags { addChild(tag) }
@@ -212,7 +204,7 @@ final class MarblesScene: MiniGameScene {
         tray.zPosition = 4
         addChild(tray)
         self.tray = tray
-        levelLabel.text = String(localized: "marbles.level \(level.number)")
+        levelLabel.text = "\(level.number)"
         drawLineTags()
         refresh(animated: false)
     }
@@ -285,7 +277,7 @@ final class MarblesScene: MiniGameScene {
                 showChoice()
             }
         case .remove(let piece):
-            addChild(MarblesStyle.banner(String(localized: "marbles.remove"), at: middle, duration: 1.4))
+            say(String(localized: "marbles.remove"), at: middle, duration: 1.4)
             let cells = session.placed[piece] ?? []
             pyramid?.flash(cells)
             let blink = SKAction.sequence([.fadeAlpha(to: 0.25, duration: 0.18), .fadeIn(withDuration: 0.18)])
@@ -305,15 +297,26 @@ final class MarblesScene: MiniGameScene {
         selected = nil
         clearPreview()
         flatBoard?.celebrate()
+        pyramid?.celebrate()
         if let board = pyramid?.board, !board.isCalm { spinLeft = 2 * .pi }
-        let middle = CGPoint(x: size.width / 2, y: trayRect.midY)
-        addChild(MarblesStyle.banner(String(localized: "marbles.cleared"), at: middle, duration: T.clearDelay - 0.5))
+        let room = Self.boardRect(in: size, stackTags: showsStackTags)
+        say(String(localized: "marbles.cleared"), at: CGPoint(x: room.midX, y: room.midY), duration: T.clearDelay - 0.5,
+            fill: MarblesStyle.cleared)
         let next = Task.detached(priority: .userInitiated) { [line, lattice] in
             Rules.level(level + 1, line: line, lattice: lattice)
         }
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             Task { self?.open(await next.value) }
         }]))
+    }
+
+    /// One message at a time: a new banner replaces any still showing.
+    func say(_ text: String, at position: CGPoint, duration: TimeInterval,
+             fill: UIColor = GameID.marbles.plateColor) {
+        children.filter { $0.name == "banner" }.forEach { $0.removeFromParent() }
+        let banner = Chrome.banner(text, fill: fill, at: position, duration: duration)
+        banner.name = "banner"
+        addChild(banner)
     }
 
     private func open(_ level: Rules.Level) {

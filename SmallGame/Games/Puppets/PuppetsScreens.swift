@@ -23,6 +23,7 @@ extension PuppetsScene {
         case .shop(let node): drawShop(node)
         case .result(let end): drawResult(end)
         }
+        syncCast()
     }
 
     var width: CGFloat { size.width }
@@ -53,11 +54,14 @@ extension PuppetsScene {
 
     /// Blood, silver and fame along the top, clear of the pause button.
     func statusBar(_ run: PuppetsRun, hp: Int? = nil, silver: Int? = nil) {
-        let y = top - T.pillHeight - 4
-        add(PuppetsStyle.stat("heart.fill", "\(hp ?? run.hp)/\(run.maxHp)", at: CGPoint(x: 14, y: y), width: 96))
-        add(PuppetsStyle.stat("circle.hexagongrid.fill", "\(silver ?? run.silver)", at: CGPoint(x: 116, y: y),
-                              width: 70))
-        add(PuppetsStyle.stat("star.fill", "\(run.fame)", at: CGPoint(x: 192, y: y), width: 62))
+        let y = top - 22
+        var x: CGFloat = 14
+        for (icon, text) in [(Chrome.Icon.heart, "\(hp ?? run.hp)/\(run.maxHp)"),
+                             (.coin, "\(silver ?? run.silver)"), (.star, "\(run.fame)")] {
+            let plate = PuppetsStyle.stat(icon, text)
+            add(plate, at: CGPoint(x: x, y: y))
+            x += plate.size.width + 8
+        }
     }
 
     var bottomButtonY: CGFloat { bottom + 14 }
@@ -79,7 +83,7 @@ extension PuppetsScene {
             detail.position = CGPoint(x: rect.minX + 18, y: rect.midY - 13)
             PuppetsStyle.fit(detail, width: rect.width - 60)
             add(detail)
-            let arrow = PuppetsStyle.symbolSprite("play.fill", size: 20, color: PuppetsStyle.gold)
+            let arrow = Chrome.glyphNode(.play, size: 18, color: PuppetsStyle.gold)
             add(arrow, at: CGPoint(x: rect.maxX - 26, y: rect.midY))
             target(rect, .continueRun)
             y -= 64 + 16
@@ -130,9 +134,9 @@ extension PuppetsScene {
         add(blurb)
         let mark: SKNode
         if !open {
-            mark = PuppetsStyle.symbolSprite("lock.fill", size: 20, color: PuppetsStyle.faded)
+            mark = Chrome.glyphNode(.lock, size: 22)
         } else if progress.cleared.contains(play) {
-            mark = PuppetsStyle.symbolSprite("checkmark.seal.fill", size: 24, color: PuppetsStyle.jade)
+            mark = Chrome.roundButton(.check, fill: PuppetsStyle.jade, diameter: 30)
         } else {
             return
         }
@@ -184,13 +188,13 @@ extension PuppetsScene {
             if chosenCards.contains(card) {
                 node.strokeColor = PuppetsStyle.gold
                 node.lineWidth = 5
-                let check = PuppetsStyle.symbolSprite("checkmark.circle.fill", size: 20, color: PuppetsStyle.jade)
+                let check = Chrome.roundButton(.check, fill: PuppetsStyle.jade, diameter: 26)
                 check.position = CGPoint(x: frame.width / 2 - 16, y: frame.height / 2 - 16)
                 node.addChild(check)
             }
             if !isUnlocked(card) {
                 node.alpha = 0.5
-                let lock = PuppetsStyle.symbolSprite("lock.fill", size: 16, color: PuppetsStyle.ink)
+                let lock = Chrome.glyphNode(.lock, size: 18)
                 lock.position = CGPoint(x: frame.width / 2 - 16, y: frame.height / 2 - 16)
                 node.addChild(lock)
                 let note = PuppetsStyle.label(String(localized: "puppets.locked_card"), size: 11,

@@ -5,6 +5,8 @@ enum CampStyle {
     /// Everything at or over this z draws over the night shade.
     static let overNight: CGFloat = 100
     static let tree = SKTexture(imageNamed: "camp_tree")
+    /// The broadleaf, a Taiwan cypress and a bamboo clump, picked per cell.
+    static let trees = [tree, SKTexture(imageNamed: "camp_tree_pine"), SKTexture(imageNamed: "camp_tree_bamboo")]
     static let stump = SKTexture(imageNamed: "camp_stump")
     static let rock = SKTexture(imageNamed: "camp_rock")
     static let rubble = SKTexture(imageNamed: "camp_rubble")
@@ -14,6 +16,28 @@ enum CampStyle {
     static let fire = SKTexture(imageNamed: "camp_fire")
     static let tent = SKTexture(imageNamed: "camp_tent")
     static let workbench = SKTexture(imageNamed: "camp_workbench")
+    static let clearing = SKTexture(imageNamed: "camp_clearing")
+    private static let tiers: [CampRules.Building: [SKTexture]] = [
+        .tent: [tent, SKTexture(imageNamed: "camp_tent_2"), SKTexture(imageNamed: "camp_tent_3")],
+        .workbench: [workbench, SKTexture(imageNamed: "camp_workbench_2"), SKTexture(imageNamed: "camp_workbench_3")],
+        .campfire: [fire, SKTexture(imageNamed: "camp_fire_2"), SKTexture(imageNamed: "camp_fire_3")]
+    ]
+
+    /// Levels 1–2, 3–4 and 5 look different: a camp grows where it shows.
+    static func tier(_ level: Int) -> Int {
+        level >= 5 ? 2 : level >= 3 ? 1 : 0
+    }
+
+    /// A building's look at `level` and its side in points, larger each tier.
+    static func look(_ building: CampRules.Building, level: Int) -> (SKTexture, CGFloat) {
+        let tier = tier(level)
+        let sides: [CGFloat] = switch building {
+        case .tent: [76, 88, 100]
+        case .workbench: [56, 66, 78]
+        default: [48, 58, 68]
+        }
+        return (tiers[building]?[tier] ?? icon(building), sides[tier])
+    }
     static let fence = SKTexture(imageNamed: "camp_fence")
     static let lantern = SKTexture(imageNamed: "camp_lantern")
     static let scout = SKTexture(imageNamed: "camp_scout")
@@ -36,6 +60,18 @@ enum CampStyle {
     }
 
     static let spirit = SKTexture(imageNamed: "camp_spirit")
+    /// A warm radial glow, bright in the middle and gone at the edge.
+    static let glowTexture: SKTexture = {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128)).image { context in
+            let colors = [UIColor(red: 1, green: 0.6, blue: 0.25, alpha: 0.55),
+                          UIColor(red: 1, green: 0.5, blue: 0.2, alpha: 0)]
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                            colors: colors.map(\.cgColor) as CFArray, locations: [0, 1]) else { return }
+            context.cgContext.drawRadialGradient(gradient, startCenter: CGPoint(x: 64, y: 64), startRadius: 0,
+                                                 endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: [])
+        }
+        return SKTexture(image: image)
+    }()
     static let axe = SKTexture(imageNamed: "camp_axe")
     static let backpack = SKTexture(imageNamed: "camp_backpack")
     static let ink = UIColor(red: 0.27, green: 0.18, blue: 0.1, alpha: 1)
@@ -109,35 +145,29 @@ enum CampStyle {
         }
     }
 
-    static func pill(_ rect: CGRect, alpha: CGFloat = 0.45) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: min(rect.height / 2, 18))
-        pill.fillColor = UIColor(white: 0, alpha: alpha)
-        pill.strokeColor = .clear
-        return pill
-    }
-
+    /// Plain text in the HUD's rounded type, for the Build sheet's dark-on-cream rows.
     static func label(_ text: String = "", size: CGFloat, bold: Bool = true, color: UIColor = .white) -> SKLabelNode {
-        let label = SKLabelNode(fontNamed: bold ? "AvenirNext-Bold" : "AvenirNext-DemiBold")
-        label.text = text
-        label.fontSize = size
-        label.fontColor = color
+        let label = SKLabelNode()
+        label.attributedText = NSAttributedString(string: text, attributes: [
+            .font: bold ? Chrome.textFont(size: size) : UIFont.systemFont(ofSize: size, weight: .semibold),
+            .foregroundColor: color
+        ])
         label.verticalAlignmentMode = .center
         return label
     }
 
-    /// A message on a pill that fades after `duration`.
+    /// A message on a sticker plate that fades after `duration`, scaled down
+    /// to fit when the words run long.
     static func banner(_ text: String, at position: CGPoint, duration: TimeInterval = 2.4) -> SKNode {
-        let label = label(text, size: 17)
-        let width = label.frame.width + 36
-        let banner = pill(CGRect(x: -width / 2, y: -21, width: width, height: 42), alpha: 0.6)
-        banner.addChild(label)
-        banner.position = position
+        let banner = Chrome.banner(text, fill: GameID.camp.plateColor, at: .zero, duration: duration)
+        let holder = SKNode()
+        holder.addChild(banner)
+        holder.position = position
         // Over the HUD and the Build sheet: a build's banner shows while it's open.
-        banner.zPosition = 320
-        banner.alpha = 0
-        banner.run(.sequence([.fadeIn(withDuration: 0.2), .wait(forDuration: duration),
-                              .fadeOut(withDuration: 0.4), .removeFromParent()]))
-        return banner
+        holder.zPosition = 320
+        holder.setScale(min(1, 370 / max(1, banner.frame.width)))
+        holder.run(.sequence([.wait(forDuration: duration + 0.6), .removeFromParent()]))
+        return holder
     }
 }
 
@@ -157,8 +187,8 @@ enum CampHeading {
     }
 }
 
-/// The night: a deep-blue shade over the whole map with a soft-edged hole
-/// for every light and a warm rim on each hole's edge, so the safe ground
+/// The night: a deep-blue shade over the whole map, thinned to a warm glow
+/// around every light and fading out past its reach, so the safe ground
 /// reads at a glance. Drawn once per change of lights, not per frame: the
 /// shade lives in world space and simply scrolls with the map.
 final class CampNightNode: SKSpriteNode {
@@ -195,25 +225,34 @@ final class CampNightNode: SKSpriteNode {
             let cg = context.cgContext
             cg.setFillColor(UIColor(red: 0.03, green: 0.05, blue: 0.16, alpha: 1).cgColor)
             cg.fill(CGRect(x: 0, y: 0, width: side, height: side))
-            // A lit cell is one whose center is in range, so the hole reaches
-            // half a cell past the radius to take in the whole of the edge cells.
-            let circles = lights.filter { $0.value > 0 }.map { cell, radius in
-                let center = CGPoint(x: (CGFloat(cell.x) + 0.5) * scale, y: side - (CGFloat(cell.y) + 0.5) * scale)
-                let edge = (CGFloat(radius) + 0.5) * scale
-                return CGRect(x: center.x - edge, y: center.y - edge, width: 2 * edge, height: 2 * edge)
+            // A lit cell is one whose center is in range; the light is full
+            // to half a cell inside that and fades out half a cell past it,
+            // so the safe ground still reads but the edge is soft.
+            let lit = lights.filter { $0.value > 0 }.map { cell, radius in
+                (CGPoint(x: (CGFloat(cell.x) + 0.5) * scale, y: side - (CGFloat(cell.y) + 0.5) * scale),
+                 CGFloat(radius) * scale)
             }
-            // Rims first, then every hole cut inside them: where two lights
-            // overlap, only the outline of the lit ground as a whole is left.
-            let rim = scale * 0.3
-            cg.setStrokeColor(UIColor(red: 1, green: 0.72, blue: 0.32, alpha: 0.7).cgColor)
-            cg.setLineWidth(rim)
-            for circle in circles {
-                cg.strokeEllipse(in: circle)
+            let space = CGColorSpaceCreateDeviceRGB()
+            func glow(_ colors: [UIColor], _ stops: [CGFloat], at center: CGPoint, reach: CGFloat) {
+                guard let gradient = CGGradient(colorsSpace: space, colors: colors.map(\.cgColor) as CFArray,
+                                                locations: stops) else { return }
+                cg.drawRadialGradient(gradient, startCenter: center, startRadius: 0, endCenter: center,
+                                      endRadius: reach, options: [])
             }
+            // The night keeps a trace of blue even by the fire: lit ground
+            // turns warm, not noon-bright.
             cg.setBlendMode(.destinationOut)
-            cg.setFillColor(UIColor.black.cgColor)
-            for circle in circles {
-                cg.fillEllipse(in: circle.insetBy(dx: rim / 2, dy: rim / 2))
+            for (center, radius) in lit {
+                let reach = radius + scale
+                glow([.black.withAlphaComponent(0.8), .black.withAlphaComponent(0.8), .black.withAlphaComponent(0)],
+                     [0, (radius - scale * 0.2) / reach, 1], at: center, reach: reach)
+            }
+            cg.setBlendMode(.normal)
+            let warm = UIColor(red: 1, green: 0.62, blue: 0.25, alpha: 1)
+            for (center, radius) in lit {
+                let reach = radius + scale * 1.2
+                glow([warm.withAlphaComponent(0.08), warm.withAlphaComponent(0.14), warm.withAlphaComponent(0)],
+                     [0, (radius + scale * 0.3) / reach, 1], at: center, reach: reach)
             }
         }
         let texture = SKTexture(image: image)
@@ -232,9 +271,8 @@ enum CampFloat {
         let icon = SKSpriteNode(texture: CampStyle.icon(item), size: CGSize(width: 22, height: 22))
         icon.position = CGPoint(x: -12, y: 0)
         node.addChild(icon)
-        let label = CampStyle.label("+\(amount)", size: 16)
-        label.horizontalAlignmentMode = .left
-        label.position = CGPoint(x: 1, y: 0)
+        let label = Chrome.label("+\(amount)", font: Chrome.numberFont(size: 18))
+        label.position = CGPoint(x: 2 + label.frame.width / 2, y: 0)
         node.addChild(label)
         node.run(.sequence([.group([.moveBy(x: 0, y: 28, duration: 0.8),
                                     .sequence([.wait(forDuration: 0.4), .fadeOut(withDuration: 0.4)])]),
@@ -252,5 +290,48 @@ enum CampFloat {
         ring.run(.sequence([.group([.scale(to: 1.5, duration: 0.45), .fadeOut(withDuration: 0.45)]),
                             .removeFromParent()]))
         return ring
+    }
+}
+
+/// The campfire at the center: its sprite for the level and its warm glow
+/// on the ground after dark, flickering unless Reduce Motion is on.
+final class CampFireNode: SKNode {
+    private let flame = SKSpriteNode(texture: CampStyle.fire, size: CGSize(width: 46, height: 46))
+    private let glow = SKSpriteNode(texture: CampStyle.glowTexture)
+    private var level = 0
+
+    override init() {
+        super.init()
+        position = CampWorldNode.point(CampRules.center)
+        flame.anchorPoint = CGPoint(x: 0.5, y: 0.25)
+        flame.zPosition = CampStyle.overNight + CampWorldNode.depth(Double(CampRules.center.y))
+        flame.run(.repeatForever(.sequence([.scaleX(to: 1.05, y: 0.95, duration: 0.25),
+                                            .scaleX(to: 0.97, y: 1.04, duration: 0.3)])))
+        glow.zPosition = CampStyle.overNight - 0.5
+        glow.blendMode = .add
+        glow.alpha = 0
+        addChild(glow)
+        addChild(flame)
+        if !UIAccessibility.isReduceMotionEnabled {
+            glow.run(.repeatForever(.sequence([.scale(to: 1.04, duration: 0.17), .scale(to: 0.97, duration: 0.23),
+                                               .scale(to: 1.02, duration: 0.15), .scale(to: 1, duration: 0.2)])))
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func show(level: Int, night: CGFloat) {
+        if level != self.level {
+            self.level = level
+            let (texture, side) = CampStyle.look(.campfire, level: level)
+            flame.texture = texture
+            flame.size = CGSize(width: side, height: side)
+            let reach = (CampRules.fireRadius(campfire: level) + 0.5) * 2 * CampWorldNode.cell
+            glow.size = CGSize(width: reach, height: reach)
+        }
+        glow.alpha = night * 0.32
     }
 }

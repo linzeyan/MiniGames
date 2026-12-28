@@ -9,8 +9,9 @@ enum IslandStyle {
     static let paper = UIColor(red: 0.99, green: 0.97, blue: 0.91, alpha: 1)
     static let accent = UIColor(red: 0.89, green: 0.35, blue: 0.2, alpha: 1)
     static let sea = UIColor(red: 0.16, green: 0.5, blue: 0.6, alpha: 1)
+    static let plate = UIColor(red: 0.06, green: 0.36, blue: 0.46, alpha: 1)
 
-    static let versus = VersusStyle(font: font, ink: ink, paper: paper, accent: accent, cardFill: .white)
+    static let versus = VersusStyle(ink: ink, paper: paper, accent: accent, cardFill: .white, plate: plate)
 
     /// One per color group, in ring order.
     static let groupColors = [
@@ -85,12 +86,20 @@ enum IslandStyle {
         return textures
     }()
 
-    /// An SF Symbol as a texture, for the corner tiles.
-    static func symbol(_ name: String, size: CGFloat, color: UIColor) -> SKTexture? {
-        let config = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
-        guard let image = UIImage(systemName: name, withConfiguration: config)?
-            .withTintColor(color, renderingMode: .alwaysOriginal) else { return nil }
-        return SKTexture(image: image)
+    private static var pictures: [String: SKTexture] = [:]
+
+    /// A board picture (corner, chance card, house) by asset name.
+    static func picture(_ name: String) -> SKTexture {
+        if let cached = pictures[name] { return cached }
+        let texture = SKTexture(imageNamed: name)
+        pictures[name] = texture
+        return texture
+    }
+
+    /// The asset name of a land's landmark picture: `island_land_<slug>`.
+    static func landPictureName(_ land: Int, map: Int) -> String {
+        let id = IslandContent.maps[map].lands[land]
+        return "island_land_" + (id.split(separator: ".").last.map(String.init) ?? id)
     }
 
     /// A paper card with a soft shadow; `fill` overrides the paper.

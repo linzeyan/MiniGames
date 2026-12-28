@@ -108,6 +108,7 @@ final class PetScene: MiniGameScene {
         var preview = false
         if let form = defaults.string(forKey: "pet.form"), PetContent.form(form) != nil {
             save.pet = Self.standIn(form, now: clock())
+            save.pet.sick = defaults.bool(forKey: "pet.sick")
             save.settledAt = clock().timeIntervalSince1970
             preview = true
         } else if defaults.bool(forKey: "pet.arena"), PetRules.refusal(.fight, save.pet, daytime: .day) != nil {
@@ -181,6 +182,7 @@ final class PetScene: MiniGameScene {
         case "feed": screen = .feed
         case "train": screen = .trainPick
         case "release": screen = .release
+        case "cheer": run(.repeatForever(.sequence([.wait(forDuration: 2), .run { [weak self] in self?.cheer() }])))
         default: break
         }
         #endif

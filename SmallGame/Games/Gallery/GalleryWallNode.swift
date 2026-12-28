@@ -50,7 +50,7 @@ final class GalleryWallNode: SKNode {
         static let margin: CGFloat = 20
         static let pictureHeight: CGFloat = 150
         static let frameWidth: CGFloat = 8
-        static let rowHeight: CGFloat = 268
+        static let rowHeight: CGFloat = 236
         static let headerHeight: CGFloat = 70
     }
 
@@ -72,8 +72,8 @@ final class GalleryWallNode: SKNode {
         scroll.range = 0...max(0, height - (top - max(bottomInset, 12)))
         cells = GalleryCatalog.paintings.enumerated().map { index, painting in
             let center = center(at: index)
-            return (painting.id, CGRect(x: center.x - columnWidth / 2, y: center.y - T.pictureHeight / 2 - 70,
-                                        width: columnWidth, height: T.pictureHeight + 100))
+            return (painting.id, CGRect(x: center.x - columnWidth / 2, y: center.y - T.pictureHeight / 2 - 60,
+                                        width: columnWidth, height: T.pictureHeight + 80))
         }
         addHeader(topInset: topInset, collected: save.collected.count)
         place()
@@ -159,10 +159,11 @@ final class GalleryWallNode: SKNode {
         if let progress = progress(of: painting, in: save) {
             cell.addChild(badge(progress, at: CGPoint(x: picture.width / 2 - 4, y: picture.height / 2 - 4)))
         }
+        let framed = picture.width + 2 * T.frameWidth
         let plaque = GalleryStyle.plaque(title: painting.title.current,
                                          subtitle: "\(painting.artist.current) · \(painting.year.current)",
-                                         width: columnWidth - 8)
-        plaque.position = CGPoint(x: 0, y: -T.pictureHeight / 2 - T.frameWidth - 34)
+                                         width: min(max(framed * 0.8, 124), columnWidth - 8))
+        plaque.position = CGPoint(x: 0, y: -picture.height / 2 - T.frameWidth - 10 - 21)
         cell.addChild(plaque)
         return cell
     }

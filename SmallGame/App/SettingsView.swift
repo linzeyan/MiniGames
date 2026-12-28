@@ -36,6 +36,12 @@ struct SettingsView: View {
                 syncSection
                 generalSection
             }
+            .scrollContentBackground(.hidden)
+            .background(LinearGradient(colors: [Color(red: 0.09, green: 0.12, blue: 0.22),
+                                                Color(red: 0.17, green: 0.24, blue: 0.42)],
+                                       startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea())
+            .tint(Color(red: 0.98, green: 0.72, blue: 0.24))
             .navigationTitle("settings.title")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $isShowingCredits) { CreditsView() }
@@ -45,6 +51,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .environment(\.colorScheme, .dark)
     }
 
     private var audioSection: some View {

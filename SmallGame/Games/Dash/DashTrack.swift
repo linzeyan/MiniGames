@@ -7,7 +7,7 @@ import UIKit
 /// frame it projects each thing from where it is in the world and sorts it
 /// by depth; the scene owns the runner and decides trips and pickups.
 final class DashTrack: SKNode {
-    private enum T {
+    enum T {
         /// Meters from the alley's middle to the red curb line.
         static let curb = 2.55
         /// The arcade's street-side pillars, and the shop fronts above them.
@@ -22,6 +22,14 @@ final class DashTrack: SKNode {
         static let poleSide = 2.35
         static let poleHeight = 8.6
         static let signChance = 0.45
+        /// The roofline of both rows of shophouses: three storeys, well above
+        /// the horizon, so the painted sky shows only between them.
+        static let roof = 9.6
+        static let storey = 2.9
+        /// Meters between water tanks along each roofline.
+        static let tankEvery = 15.0
+        /// Meters ahead past which things sit under the dusk haze.
+        static let hazeFrom = 30.0
         /// Meters behind the runner a thing stays drawn, until it's off screen.
         static let behind = 6.0
         /// Meters inside the horizon over which a newcomer fades in.
@@ -50,6 +58,8 @@ final class DashTrack: SKNode {
     private let markings = SKShapeNode()
     private let litWindows = SKShapeNode()
     private let darkWindows = SKShapeNode()
+    private let shutters = SKShapeNode()
+    private let shopLight = SKShapeNode()
     private var clock = 0.0
 
     /// `start` is the meters already run: past 0 only for a debug run started
@@ -64,13 +74,24 @@ final class DashTrack: SKNode {
         street.anchorPoint = .zero
         street.zPosition = -5
         addChild(street)
+        let haze = SKSpriteNode(texture: Self.paintHaze(size: CGSize(width: 320, height: 120)))
+        haze.position = projection.vanishingPoint
+        haze.zPosition = 100 - CGFloat(T.hazeFrom)
+        addChild(haze)
         markings.fillColor = UIColor(white: 1, alpha: 0.5)
-        litWindows.fillColor = UIColor(red: 1, green: 0.82, blue: 0.48, alpha: 0.9)
-        darkWindows.fillColor = UIColor(red: 0.28, green: 0.22, blue: 0.32, alpha: 0.9)
-        for shape in [markings, litWindows, darkWindows] {
+        litWindows.fillColor = UIColor(red: 1, green: 0.82, blue: 0.48, alpha: 1)
+        darkWindows.fillColor = UIColor(red: 0.3, green: 0.24, blue: 0.36, alpha: 1)
+        shutters.fillColor = UIColor(red: 0.62, green: 0.64, blue: 0.7, alpha: 1)
+        shopLight.fillColor = UIColor(red: 1, green: 0.76, blue: 0.42, alpha: 1)
+        for shape in [markings, litWindows, darkWindows, shutters, shopLight] {
             shape.strokeColor = .clear
             shape.zPosition = -4
             addChild(shape)
+        }
+        for shape in [litWindows, darkWindows, shutters, shopLight] {
+            shape.strokeColor = Chrome.ink
+            shape.lineWidth = 1.5
+            shape.lineJoin = .round
         }
         DashStyle.sized(truck, meters: T.truckWidth, wide: true, pointsPerMeter: projection.pointsPerMeter)
         truck.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -102,7 +123,8 @@ final class DashTrack: SKNode {
         }
         for node in scenery {
             place(node, distance: distance)
-            let passing = (node.mark - distance + T.passBy) / (2 * T.passBy)
+            // Gone over the last 0.8 m before it passes, not ghosting by.
+            let passing = (node.mark - distance - T.passBy) / 0.8
             node.alpha = min(node.alpha, CGFloat(max(0, passing)))
         }
         let target = gap > 1 ? DashRules.viewDistance + 5 : DashRules.truckAhead(gap: gap)
@@ -113,6 +135,7 @@ final class DashTrack: SKNode {
         cull(distance: distance)
         drawMarkings(distance: distance)
         drawWindows(distance: distance)
+        drawShops(distance: distance)
     }
 
     /// Where the truck is on screen, for the bag to fly to.
@@ -191,6 +214,14 @@ final class DashTrack: SKNode {
                     add(board, side: sign * (T.pillarLine - 0.45), mark: mark + T.bay / 2)
                 }
             }
+            let tankEvery = Int(T.tankEvery / T.bay)
+            if nextBay % tankEvery == 0 {
+                let tank = DashWorldNode(texture: DashStyle.tank)
+                DashStyle.sized(tank, meters: 2.0, pointsPerMeter: projection.pointsPerMeter)
+                tank.lift = T.roof - 0.1
+                let side = (nextBay / tankEvery) % 2 == 0 ? -1.0 : 1.0
+                add(tank, side: side * (T.pillarLine + 1.2), mark: mark + 2)
+            }
             let poleEvery = Int(T.poleEvery / T.bay)
             if nextBay % poleEvery == poleEvery / 2 {
                 let pole = DashWorldNode(texture: DashStyle.pole)
@@ -264,7 +295,7 @@ final class DashTrack: SKNode {
         markings.path = path
     }
 
-    /// A window in the shop front above each bay, some lit for the evening.
+    /// A window in each storey above each bay, some lit for the evening.
     private func drawWindows(distance: Double) {
         let lit = CGMutablePath()
         let dark = CGMutablePath()
@@ -275,94 +306,53 @@ final class DashTrack: SKNode {
             guard far > near else { continue }
             for (number, sign) in [-1.0, 1.0].enumerated() {
                 let side = sign * T.pillarLine
-                let corners = [projection.point(x: side, height: 3.8, ahead: near),
-                               projection.point(x: side, height: 5.4, ahead: near),
-                               projection.point(x: side, height: 5.4, ahead: far),
-                               projection.point(x: side, height: 3.8, ahead: far)]
-                // Same window lit or dark every time it comes past.
-                quad((index * 7 + number * 3) % 5 < 2 ? dark : lit, corners)
+                for storey in 0..<2 {
+                    let low = 3.8 + Double(storey) * T.storey
+                    let corners = [projection.point(x: side, height: low, ahead: near),
+                                   projection.point(x: side, height: low + 1.6, ahead: near),
+                                   projection.point(x: side, height: low + 1.6, ahead: far),
+                                   projection.point(x: side, height: low, ahead: far)]
+                    // Same window lit or dark every time it comes past.
+                    quad((index * 7 + number * 3 + storey * 2) % 5 < 2 ? dark : lit, corners)
+                }
             }
         }
         litWindows.path = lit
         darkWindows.path = dark
     }
 
+    /// The shop fronts behind the pillars: a rolled-down shutter, or an open
+    /// shop with its light on.
+    private func drawShops(distance: Double) {
+        let shut = CGMutablePath()
+        let open = CGMutablePath()
+        let first = (distance - T.behind) / T.bay
+        for index in Int(first.rounded(.down))...Int((distance + DashRules.viewDistance) / T.bay) {
+            let near = Double(index) * T.bay + 0.5 - distance
+            let far = min(near + T.bay - 1.0, DashRules.viewDistance)
+            guard far > near else { continue }
+            for (number, sign) in [-1.0, 1.0].enumerated() {
+                let side = sign * (T.pillarLine + 0.05)
+                let isShut = (index * 5 + number * 2) % 4 == 0
+                let path = isShut ? shut : open
+                quad(path, [projection.point(x: side, height: 0, ahead: near),
+                            projection.point(x: side, height: 2.5, ahead: near),
+                            projection.point(x: side, height: 2.5, ahead: far),
+                            projection.point(x: side, height: 0, ahead: far)])
+                if isShut {
+                    for slat in stride(from: 0.45, to: 2.5, by: 0.45) {
+                        path.move(to: projection.point(x: side, height: slat, ahead: near))
+                        path.addLine(to: projection.point(x: side, height: slat, ahead: far))
+                    }
+                }
+            }
+        }
+        shutters.path = shut
+        shopLight.path = open
+    }
+
     private func quad(_ path: CGMutablePath, _ corners: [CGPoint]) {
         path.addLines(between: corners)
         path.closeSubpath()
-    }
-
-    // MARK: - The painted street
-
-    /// A triangle from the vanishing point out to two far edges, shaded from
-    /// `near` (the screen's edge) toward the horizon. Nonisolated, so the
-    /// image renderer's drawing closure can read it.
-    nonisolated private struct Wedge {
-        let from: CGPoint
-        let to: CGPoint
-        let near: CGPoint
-        let colors: [UIColor]
-    }
-
-    /// Everything below the horizon that never moves, in one image: the road,
-    /// the red curb lines, the arcade floors and the shop fronts above them,
-    /// each a wedge out of the vanishing point, and a dusk haze on the horizon.
-    private static func paintStreet(size: CGSize, projection: DashRules.Projection) -> SKTexture {
-        // UIKit draws with y down; the projection works in SpriteKit's y up.
-        let vanishing = CGPoint(x: projection.vanishingPoint.x, y: size.height - projection.vanishingPoint.y)
-        // Far enough behind the runner to lie past every edge of the screen.
-        func edge(_ side: Double, _ height: Double = 0) -> CGPoint {
-            let point = projection.point(x: side, height: height, ahead: -9.9)
-            return CGPoint(x: point.x, y: size.height - point.y)
-        }
-        func tone(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> UIColor {
-            UIColor(red: red, green: green, blue: blue, alpha: 1)
-        }
-        var wedges = [Wedge(from: edge(-T.curb), to: edge(T.curb), near: CGPoint(x: vanishing.x, y: size.height),
-                            colors: [tone(0.24, 0.23, 0.3), tone(0.47, 0.38, 0.45)])]
-        for sign in [-1.0, 1.0] {
-            let near = CGPoint(x: sign < 0 ? 0 : size.width, y: vanishing.y)
-            let pillars = sign * T.pillarLine
-            wedges += [
-                // Under the arcade: shop light spilling onto the floor.
-                Wedge(from: edge(sign * T.curb), to: edge(pillars, T.arcadeHeight), near: near,
-                      colors: [tone(0.66, 0.44, 0.3), tone(0.42, 0.3, 0.33)]),
-                // Shop fronts above it, up to the horizon at the camera's height.
-                Wedge(from: edge(pillars, T.arcadeHeight), to: edge(pillars, projection.eyeHeight), near: near,
-                      colors: [tone(0.66, 0.5, 0.5), tone(0.47, 0.36, 0.42)]),
-                // The arcade's ceiling edge.
-                Wedge(from: edge(pillars, T.arcadeHeight), to: edge(pillars, T.arcadeHeight + 0.35), near: near,
-                      colors: [tone(0.36, 0.26, 0.3), tone(0.36, 0.26, 0.3)]),
-                // No parking: Taiwan's red curb line.
-                Wedge(from: edge(sign * (T.curb - 0.07)), to: edge(sign * (T.curb + 0.07)), near: near,
-                      colors: [tone(0.85, 0.22, 0.22), tone(0.6, 0.3, 0.35)])
-            ]
-        }
-        let haze = UIColor(red: 1, green: 0.62, blue: 0.45, alpha: 1)
-        return DashStyle.render(size) { cg in
-            for wedge in wedges {
-                let path = CGMutablePath()
-                path.addLines(between: [vanishing, wedge.from, wedge.to])
-                path.closeSubpath()
-                shade(cg, path, colors: wedge.colors, from: wedge.near, to: vanishing)
-            }
-            // Dusk haze where the alley meets the sky.
-            let band = CGRect(x: 0, y: vanishing.y, width: size.width, height: 48)
-            shade(cg, CGPath(rect: band, transform: nil),
-                  colors: [haze.withAlphaComponent(0), haze.withAlphaComponent(0.45)],
-                  from: CGPoint(x: 0, y: vanishing.y + 48), to: vanishing)
-        }
-    }
-
-    /// Fills `path` with a gradient running from `from` to `to`.
-    nonisolated private static func shade(_ cg: CGContext, _ path: CGPath, colors: [UIColor],
-                                          from: CGPoint, to: CGPoint) {
-        guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                                        colors: colors.map(\.cgColor) as CFArray, locations: nil) else { return }
-        cg.saveGState()
-        cg.addPath(path)
-        cg.clip()
-        cg.drawLinearGradient(gradient, start: from, end: to, options: [])
-        cg.restoreGState()
     }
 }

@@ -8,6 +8,10 @@ import UIKit
 final class GomokuBoard: SKNode {
     typealias Stone = GomokuRules.Stone
 
+    /// The wood round the grid, in point spacings: room for an edge stone
+    /// (0.46) and the rim, and no more, so the board fits a 402 pt screen.
+    static let frameMargin: CGFloat = 0.6
+
     let origin: CGPoint
     let spacing: CGFloat
     /// The wood, a margin round the grid.
@@ -21,16 +25,19 @@ final class GomokuBoard: SKNode {
     private let glow: SKShapeNode
     private let winLine = SKShapeNode()
     private let textures: [Stone: SKTexture]
+    private let stoneSize: CGSize
+    private var placed: [Int: SKSpriteNode] = [:]
 
     init(origin: CGPoint, spacing: CGFloat) {
         self.origin = origin
         self.spacing = spacing
         let side = spacing * CGFloat(GomokuRules.size - 1)
-        let margin = spacing * 0.8
+        let margin = spacing * Self.frameMargin
         rect = CGRect(x: origin.x - margin, y: origin.y - margin, width: side + 2 * margin, height: side + 2 * margin)
         let radius = spacing * 0.46
         textures = [.black: GomokuStyle.stoneTexture(.black, radius: radius),
                     .white: GomokuStyle.stoneTexture(.white, radius: radius)]
+        stoneSize = GomokuStyle.stoneCanvas(radius: radius)
         glow = SKShapeNode(circleOfRadius: radius + 3)
         grid = GomokuStyle.grid(rect, origin: origin, spacing: spacing)
         super.init()
@@ -54,7 +61,7 @@ final class GomokuBoard: SKNode {
         // still found at a glance.
         glow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.5), .fadeAlpha(to: 1, duration: 0.5)])))
         addChild(glow)
-        preview.size = CGSize(width: radius * 2, height: radius * 2)
+        preview.size = stoneSize
         preview.alpha = 0.5
         preview.zPosition = 5
         preview.isHidden = true
@@ -85,11 +92,12 @@ final class GomokuBoard: SKNode {
     /// A stone set down with a small settle.
     func place(_ point: Int, _ stone: Stone) {
         let node = SKSpriteNode(texture: textures[stone])
-        node.size = preview.size
+        node.size = stoneSize
         node.position = position(of: point)
         node.setScale(1.18)
         node.run(.scale(to: 1, duration: 0.08))
         stones.addChild(node)
+        placed[point] = node
     }
 
     /// The faint stone under a finger and the lines through it, across the
@@ -143,6 +151,12 @@ final class GomokuBoard: SKNode {
         let reach = spacing * 0.35 / max(1, hypot(end.x - start.x, end.y - start.y))
         let from = CGPoint(x: start.x - (end.x - start.x) * reach, y: start.y - (end.y - start.y) * reach)
         let to = CGPoint(x: end.x + (end.x - start.x) * reach, y: end.y + (end.y - start.y) * reach)
+        if !UIAccessibility.isReduceMotionEnabled {
+            for (step, point) in row.enumerated() {
+                placed[point]?.run(.sequence([.wait(forDuration: 0.3 + 0.07 * Double(step)),
+                                              .scale(to: 1.2, duration: 0.09), .scale(to: 1, duration: 0.14)]))
+            }
+        }
         winLine.run(.customAction(withDuration: 0.3) { node, elapsed in
             let step = min(1, elapsed / 0.3)
             let path = CGMutablePath()
@@ -155,6 +169,7 @@ final class GomokuBoard: SKNode {
     /// An empty board: what the opponent cards are laid on.
     func clear() {
         stones.removeAllChildren()
+        placed = [:]
         marks.removeAllChildren()
         winLine.removeAllActions()
         winLine.path = nil
@@ -163,118 +178,62 @@ final class GomokuBoard: SKNode {
     }
 }
 
-/// "● You vs Grandpa ○" on a paper label; whoever's turn it is gets their
-/// half ringed in red.
-final class GomokuHUD: SKNode {
-    typealias Stone = GomokuRules.Stone
-
-    private let halves = [SKShapeNode(), SKShapeNode()]
-    private let names = [GomokuStyle.versus.label(size: 16), GomokuStyle.versus.label(size: 16)]
-    private let stones: [SKSpriteNode]
-    private let textures: [Stone: SKTexture]
-    private let nameRoom: CGFloat
-
-    init(width: CGFloat, centerY: CGFloat) {
-        let pillWidth = min(width - 32, 370)
-        let middle = width / 2
-        let left = middle - pillWidth / 2
-        let right = middle + pillWidth / 2
-        textures = [.black: GomokuStyle.stoneTexture(.black, radius: 11),
-                    .white: GomokuStyle.stoneTexture(.white, radius: 11)]
-        stones = [SKSpriteNode(texture: textures[.black]), SKSpriteNode(texture: textures[.white])]
-        nameRoom = pillWidth / 2 - 72
-        super.init()
-        let pill = GomokuStyle.versus.card(CGRect(x: left, y: centerY - 26, width: pillWidth, height: 52))
-        pill.zPosition = 20
-        addChild(pill)
-        let versus = GomokuStyle.versus.label(size: 14, color: GomokuStyle.ink.withAlphaComponent(0.5))
-        versus.text = "vs"
-        versus.position = CGPoint(x: middle, y: centerY)
-        let half = pillWidth / 2 - 24
-        halves[0].path = CGPath(roundedRect: CGRect(x: left + 5, y: centerY - 21, width: half, height: 42),
-                                cornerWidth: 21, cornerHeight: 21, transform: nil)
-        halves[1].path = CGPath(roundedRect: CGRect(x: right - 5 - half, y: centerY - 21, width: half, height: 42),
-                                cornerWidth: 21, cornerHeight: 21, transform: nil)
-        for (side, x) in [(0, left + 26), (1, right - 26)] {
-            halves[side].lineWidth = 2.5
-            stones[side].size = CGSize(width: 22, height: 22)
-            stones[side].position = CGPoint(x: x, y: centerY)
-            names[side].position = CGPoint(x: side == 0 ? x + 20 : x - 20, y: centerY)
-            names[side].horizontalAlignmentMode = side == 0 ? .left : .right
-        }
-        for node in [versus] + names + halves + stones {
-            node.zPosition = 21
-            addChild(node)
-        }
-    }
-
-    @available(*, unavailable)
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    /// The left half is the player (black, for two players), the right the
-    /// opponent; `turn` nil once the game is over.
-    func show(left: (stone: Stone, name: String), right: (stone: Stone, name: String), turn: Stone?) {
-        for (side, entry) in [left, right].enumerated() {
-            stones[side].texture = textures[entry.stone]
-            names[side].text = entry.name
-            names[side].setScale(1)
-            names[side].setScale(min(1, nameRoom / max(1, names[side].frame.width)))
-            let isTurn = turn == entry.stone
-            halves[side].fillColor = isTurn ? GomokuStyle.accent.withAlphaComponent(0.12) : .clear
-            halves[side].strokeColor = isTurn ? GomokuStyle.accent : .clear
-            for node in [names[side], stones[side]] as [SKNode] {
-                node.alpha = isTurn || turn == nil ? 1 : 0.5
-            }
-        }
-    }
-}
-
 /// Wood, stones, temple red and the paper pieces.
 enum GomokuStyle {
     static let ink = UIColor(red: 0.24, green: 0.16, blue: 0.1, alpha: 1)
     static let accent = UIColor(red: 0.78, green: 0.16, blue: 0.13, alpha: 1)
     static let glow = UIColor(red: 1, green: 0.78, blue: 0.3, alpha: 1)
+    /// The HUD plate of the side that isn't moving: dark board wood.
+    static let wait = UIColor(red: 0.42, green: 0.27, blue: 0.15, alpha: 1)
     private static let paper = UIColor(red: 0.98, green: 0.95, blue: 0.87, alpha: 1)
 
-    static let versus = VersusStyle(font: "PingFangTC-Semibold", ink: ink, paper: paper, accent: accent,
-                                    cardFill: .white)
+    static let versus = VersusStyle(ink: ink, paper: paper, accent: accent, cardFill: .white,
+                                    plate: GameID.gomoku.plateColor)
 
-    /// The board: warm wood with faint grain and a darker rim. Drawn here,
-    /// not painted into the backdrop, because the grid has to line up with
-    /// the stones.
+    /// The board: a painted kaya top (bg_gomoku_board) clipped to a rounded
+    /// square with an ink outline and a darker side edge below it, lying on
+    /// the stone with a soft shadow. Grid and stones are drawn over it,
+    /// because they have to line up.
     static func wood(_ rect: CGRect) -> SKNode {
         let node = SKNode()
-        let shadow = SKShapeNode(rect: rect.offsetBy(dx: 3, dy: -6), cornerRadius: 8)
-        shadow.fillColor = UIColor(white: 0, alpha: 0.3)
-        shadow.strokeColor = .clear
+        let edge: CGFloat = 7
+        let shadow = Chrome.shadow(width: rect.width * 1.14, height: rect.height * 1.12, alpha: 0.42)
+        shadow.position = CGPoint(x: rect.midX + 4, y: rect.midY - edge - 6)
         node.addChild(shadow)
-        let image = UIGraphicsImageRenderer(size: rect.size).image { context in
+        let top = UIImage(named: "bg_gomoku_board.jpg") ?? UIImage()
+        let pad = Chrome.outline
+        let canvas = CGSize(width: rect.width + 2 * pad, height: rect.height + edge + 2 * pad)
+        let image = UIGraphicsImageRenderer(size: canvas).image { context in
             let cg = context.cgContext
-            let bounds = CGRect(origin: .zero, size: rect.size)
-            UIColor(red: 0.86, green: 0.66, blue: 0.4, alpha: 1).setFill()
-            UIBezierPath(roundedRect: bounds, cornerRadius: 8).fill()
-            // Grain: long soft stripes, a little wavy.
-            cg.setLineWidth(1.5)
-            for index in 0..<Int(rect.height / 7) {
-                let y = CGFloat(index) * 7 + 3
-                let shade = index % 3 == 0 ? 0.09 : 0.04
-                cg.setStrokeColor(UIColor(red: 0.55, green: 0.33, blue: 0.15, alpha: shade).cgColor)
-                cg.move(to: CGPoint(x: 0, y: y))
-                var x: CGFloat = 0
-                while x < rect.width {
-                    x += 12
-                    cg.addLine(to: CGPoint(x: x, y: y + sin(x / 37 + CGFloat(index)) * 1.6))
-                }
-                cg.strokePath()
-            }
-            cg.setStrokeColor(UIColor(red: 0.45, green: 0.27, blue: 0.12, alpha: 0.6).cgColor)
-            cg.setLineWidth(3)
-            cg.stroke(bounds.insetBy(dx: 1.5, dy: 1.5))
+            let face = CGRect(x: pad, y: pad, width: rect.width, height: rect.height)
+            let corner: CGFloat = 10
+            let side = UIBezierPath(roundedRect: face.offsetBy(dx: 0, dy: edge), cornerRadius: corner)
+            cg.setFillColor(UIColor(red: 0.5, green: 0.3, blue: 0.13, alpha: 1).cgColor)
+            cg.addPath(side.cgPath)
+            cg.fillPath()
+            cg.setStrokeColor(Chrome.ink.cgColor)
+            cg.setLineWidth(Chrome.outline)
+            cg.addPath(side.cgPath)
+            cg.strokePath()
+            let path = UIBezierPath(roundedRect: face, cornerRadius: corner)
+            cg.saveGState()
+            cg.addPath(path.cgPath)
+            cg.clip()
+            top.draw(in: face)
+            cg.setFillColor(UIColor(white: 1, alpha: 0.08).cgColor)
+            cg.fill(CGRect(x: face.minX, y: face.minY, width: face.width, height: face.height * 0.35))
+            cg.setStrokeColor(UIColor(red: 0.45, green: 0.25, blue: 0.08, alpha: 0.35).cgColor)
+            cg.setLineWidth(5)
+            cg.addPath(UIBezierPath(roundedRect: face.insetBy(dx: 2.5, dy: 2.5), cornerRadius: corner).cgPath)
+            cg.strokePath()
+            cg.restoreGState()
+            cg.setStrokeColor(Chrome.ink.cgColor)
+            cg.setLineWidth(Chrome.outline)
+            cg.addPath(path.cgPath)
+            cg.strokePath()
         }
-        let sprite = SKSpriteNode(texture: SKTexture(image: image), size: rect.size)
-        sprite.position = CGPoint(x: rect.midX, y: rect.midY)
+        let sprite = SKSpriteNode(texture: SKTexture(image: image), size: canvas)
+        sprite.position = CGPoint(x: rect.midX, y: rect.midY - edge / 2)
         node.addChild(sprite)
         return node
     }
@@ -310,28 +269,57 @@ enum GomokuStyle {
         return sprite
     }
 
-    /// A round stone lit from the top left, its rim a shade darker.
+    /// The canvas a stone of `radius` is drawn on: room for its shadow.
+    static func stoneCanvas(radius: CGFloat) -> CGSize {
+        let side = ceil(radius * 2 + radius * 0.7)
+        return CGSize(width: side, height: side)
+    }
+
+    /// A round stone lit from the top left, its rim a shade darker, casting a
+    /// soft shadow down and to the right onto the board.
     static func stoneTexture(_ stone: GomokuRules.Stone, radius: CGFloat) -> SKTexture {
-        let side = ceil(radius * 2)
-        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+        let canvas = stoneCanvas(radius: radius)
+        let image = UIGraphicsImageRenderer(size: canvas).image { context in
             let cg = context.cgContext
-            let bounds = CGRect(x: 0, y: 0, width: side, height: side).insetBy(dx: 0.5, dy: 0.5)
+            let side = radius * 2
+            let bounds = CGRect(x: (canvas.width - side) / 2, y: (canvas.height - side) / 2, width: side, height: side)
+                .insetBy(dx: 0.5, dy: 0.5)
+            cg.saveGState()
+            cg.setShadow(offset: CGSize(width: radius * 0.12, height: radius * 0.2), blur: radius * 0.3,
+                         color: UIColor(white: 0, alpha: 0.55).cgColor)
+            cg.setFillColor(UIColor(white: stone == .black ? 0.1 : 0.85, alpha: 1).cgColor)
+            cg.fillEllipse(in: bounds)
+            cg.restoreGState()
             let colors = stone == .black
-                ? [UIColor(white: 0.42, alpha: 1).cgColor, UIColor(white: 0.08, alpha: 1).cgColor]
-                : [UIColor(white: 1, alpha: 1).cgColor, UIColor(red: 0.84, green: 0.82, blue: 0.78, alpha: 1).cgColor]
+                ? [UIColor(white: 0.46, alpha: 1).cgColor, UIColor(white: 0.07, alpha: 1).cgColor]
+                : [UIColor(white: 1, alpha: 1).cgColor, UIColor(red: 0.82, green: 0.8, blue: 0.75, alpha: 1).cgColor]
             guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
                                             colors: colors as CFArray, locations: [0, 1]) else { return }
+            cg.saveGState()
             cg.addEllipse(in: bounds)
             cg.clip()
-            let light = CGPoint(x: side * 0.35, y: side * 0.3)
+            let light = CGPoint(x: bounds.minX + side * 0.35, y: bounds.minY + side * 0.3)
             cg.drawRadialGradient(gradient, startCenter: light, startRadius: 0,
-                                  endCenter: CGPoint(x: side / 2, y: side / 2), endRadius: side * 0.62, options: [])
-            cg.resetClip()
-            cg.setStrokeColor(UIColor(white: 0, alpha: stone == .black ? 0.5 : 0.25).cgColor)
-            cg.setLineWidth(1)
+                                  endCenter: CGPoint(x: bounds.midX, y: bounds.midY), endRadius: side * 0.62,
+                                  options: [])
+            cg.setFillColor(UIColor(white: 1, alpha: stone == .black ? 0.28 : 0.7).cgColor)
+            cg.fillEllipse(in: CGRect(x: bounds.minX + side * 0.2, y: bounds.minY + side * 0.14,
+                                      width: side * 0.28, height: side * 0.16))
+            cg.restoreGState()
+            cg.setStrokeColor(UIColor(white: 0, alpha: stone == .black ? 0.7 : 0.4).cgColor)
+            cg.setLineWidth(1.2)
             cg.strokeEllipse(in: bounds)
         }
         return SKTexture(image: image)
+    }
+
+    /// The neighbor's face on an opponent card.
+    static func cardFace(_ opponent: GomokuRules.Opponent) -> SKNode {
+        guard let face = face(of: opponent) else { return cardIcon([.black, .white]) }
+        let sprite = SKSpriteNode(imageNamed: face)
+        sprite.size = CGSize(width: 50, height: 50)
+        sprite.position = CGPoint(x: 0, y: -2)
+        return sprite
     }
 
     /// The stone pair or single stone on an opponent card.
@@ -339,7 +327,7 @@ enum GomokuStyle {
         let icon = SKNode()
         for (index, stone) in stones.enumerated() {
             let sprite = SKSpriteNode(texture: stoneTexture(stone, radius: 14))
-            sprite.size = CGSize(width: 28, height: 28)
+            sprite.size = stoneCanvas(radius: 14)
             sprite.position = CGPoint(x: CGFloat(index) * 34 - CGFloat(stones.count - 1) * 17, y: 0)
             icon.addChild(sprite)
         }
@@ -348,6 +336,16 @@ enum GomokuStyle {
 }
 
 extension GomokuStyle {
+    /// The sprite of a computer opponent's face; nil for a friend.
+    static func face(of opponent: GomokuRules.Opponent) -> String? {
+        switch opponent {
+        case .kid: "gomoku_kid"
+        case .grocer: "gomoku_grocer"
+        case .grandpa: "gomoku_grandpa"
+        case .friend: nil
+        }
+    }
+
     static func name(of opponent: GomokuRules.Opponent) -> String {
         switch opponent {
         case .kid: String(localized: "gomoku.opponent.kid")

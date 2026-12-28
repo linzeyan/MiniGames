@@ -44,4 +44,19 @@ struct Board3DTests {
         #expect(board.view.pitch < .pi / 2)
         #expect(board.zoomRange.contains(board.view.distance))
     }
+
+    /// The fitted distance is the closest camera that still shows every
+    /// point inside the margin: a lawn corner never runs off the screen,
+    /// and the board isn't shrunk more than it has to be.
+    @Test func fittingKeepsEveryPointInside() {
+        let corners: [SIMD3<Float>] = [SIMD3(-3, -1, -3), SIMD3(3, -1, -3), SIMD3(-3, -1, 3), SIMD3(3, -1, 3),
+                                       SIMD3(0, 2, 0)]
+        let board = board(corners)
+        board.setView(.init(yaw: 0.7, pitch: 0.5, distance: board.view.distance))
+        let fitted = board.distance(fitting: corners, margin: 10)
+        board.setView(.init(yaw: 0.7, pitch: 0.5, distance: fitted))
+        let worst = corners.map { board.project($0).point }.map { max(abs($0.x), abs($0.y)) }.max() ?? 0
+        #expect(worst <= 190.01, "every corner inside 200 - 10")
+        #expect(worst > 185, "and not much further away than needed")
+    }
 }

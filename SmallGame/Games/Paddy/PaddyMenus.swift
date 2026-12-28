@@ -11,7 +11,7 @@ final class PaddyRingNode: SKNode {
 
     private enum T {
         static let token: CGFloat = 29
-        static let reach: CGFloat = 60
+        static let reach: CGFloat = 68
         static let margin: CGFloat = 10
     }
 
@@ -91,7 +91,7 @@ final class PaddyRingNode: SKNode {
 
     /// Tokens fly out of the plot together: the ring opens often, so no stagger.
     private func add(_ token: SKNode, at target: CGPoint, from plot: CGPoint, action: Action, enabled: Bool) {
-        let alpha: CGFloat = enabled ? 1 : 0.5
+        let alpha: CGFloat = enabled ? 1 : 0.7
         if UIAccessibility.isReduceMotionEnabled {
             token.position = target
             token.alpha = 0
@@ -127,35 +127,34 @@ final class PaddyRingNode: SKNode {
                               fill: UIColor = PaddyStyle.cream) -> SKNode {
         let node = SKNode()
         node.zPosition = 50
-        let disc = SKShapeNode(circleOfRadius: T.token)
-        disc.fillColor = fill
-        disc.strokeColor = PaddyStyle.mud
-        disc.lineWidth = 2.5
+        let disc = Chrome.plateNode(size: CGSize(width: T.token * 2, height: T.token * 2), fill: fill,
+                                    radius: T.token)
         node.addChild(disc)
         let icon = SKSpriteNode(texture: texture, size: CGSize(width: T.token * 1.45, height: T.token * 1.45))
         icon.position = CGPoint(x: 0, y: 3)
+        icon.zPosition = 1
         node.addChild(icon)
-        let price = PaddyStyle.label(12, color: enabled ? PaddyStyle.mud : PaddyStyle.barnRed,
-                                     font: PaddyStyle.numberFont)
-        price.text = tag
-        let width = max(34, price.frame.width + 12)
-        let chip = PaddyStyle.pill(CGRect(x: -width / 2, y: -9, width: width, height: 18), fill: PaddyStyle.straw)
+        let price = PaddyStyle.number(tag, size: 14, color: enabled ? .white : PaddyStyle.alarm)
+        let width = max(38, price.frame.width + 16)
+        let chip = Chrome.plateNode(size: CGSize(width: width, height: 22),
+                                    fill: enabled ? PaddyStyle.straw : PaddyStyle.plate)
         chip.position = CGPoint(x: 0, y: -T.token + 2)
+        chip.zPosition = 2
+        price.zPosition = 1
         chip.addChild(price)
         node.addChild(chip)
-        node.addChild(caption(name, at: CGPoint(x: 0, y: T.token + 12)))
+        node.addChild(caption(name, at: CGPoint(x: 0, y: T.token + 13)))
         return node
     }
 
     private static func caption(_ text: String, at point: CGPoint) -> SKNode {
-        let label = PaddyStyle.label(12)
-        label.text = text
-        let width = label.frame.width + 14
-        let pill = PaddyStyle.pill(CGRect(x: -width / 2, y: -10, width: width, height: 20))
-        pill.addChild(label)
-        pill.position = point
-        pill.zPosition = 51
-        return pill
+        let label = PaddyStyle.text(text, size: 13)
+        let plate = Chrome.plateNode(size: CGSize(width: label.frame.width + 18, height: 24), fill: PaddyStyle.plate)
+        label.zPosition = 1
+        plate.addChild(label)
+        plate.position = point
+        plate.zPosition = 51
+        return plate
     }
 }
 
@@ -174,8 +173,7 @@ final class PaddyMapPicker: SKNode {
         let width = min(size.width - 40, 360)
         let total = cardHeight * 3 + gap * 2
         var top = size.height / 2 + total / 2 - 10
-        let title = PaddyStyle.label(24)
-        title.text = PaddyStyle.localized("paddy.pick_map")
+        let title = PaddyStyle.text(PaddyStyle.localized("paddy.pick_map"), size: 26)
         title.position = CGPoint(x: size.width / 2, y: top + 36)
         addChild(title)
         for (index, map) in PaddyRules.maps.enumerated() {
@@ -200,43 +198,53 @@ final class PaddyMapPicker: SKNode {
     }
 
     private func card(_ map: String, previous: String?, frame: CGRect, open: Bool, best: Int) -> SKNode {
-        let edge = open ? PaddyStyle.straw : UIColor(white: 1, alpha: 0.2)
-        let card = PaddyStyle.pill(frame, fill: PaddyStyle.panel, stroke: edge)
+        let card = SKNode()
+        let shade = UIColor(red: 0.15, green: 0.2, blue: 0.11, alpha: 1)
+        let plate = Chrome.plateNode(size: frame.size, fill: open ? PaddyStyle.plate : shade, radius: 18)
+        plate.position = CGPoint(x: frame.midX, y: frame.midY)
+        card.addChild(plate)
         let thumbSide = frame.height - 16
         let full = SKTexture(imageNamed: PaddyStyle.backdrop(map))
         let aspect = full.size().width / max(1, full.size().height)
         let square = SKTexture(rect: CGRect(x: 0, y: 0.5 - aspect / 2, width: 1, height: aspect), in: full)
         let thumb = SKSpriteNode(texture: square, size: CGSize(width: thumbSide, height: thumbSide))
         let crop = SKCropNode()
-        let mask = SKShapeNode(rectOf: thumb.size, cornerRadius: 10)
+        let mask = SKShapeNode(rectOf: thumb.size, cornerRadius: 12)
         mask.fillColor = .white
         crop.maskNode = mask
         crop.addChild(thumb)
         crop.position = CGPoint(x: frame.minX + 8 + thumbSide / 2, y: frame.midY)
+        crop.zPosition = 1
         card.addChild(crop)
+        let rim = SKShapeNode(rectOf: thumb.size, cornerRadius: 12)
+        rim.strokeColor = Chrome.ink
+        rim.lineWidth = 2
+        rim.position = crop.position
+        rim.zPosition = 2
+        card.addChild(rim)
         let textX = frame.minX + thumbSide + 24
-        let name = PaddyStyle.label(20, color: open ? PaddyStyle.cream : PaddyStyle.cream.withAlphaComponent(0.6))
-        name.text = PaddyStyle.name(map: map)
-        name.horizontalAlignmentMode = .left
-        name.position = CGPoint(x: textX, y: frame.midY + 14)
-        card.addChild(name)
-        let note = PaddyStyle.label(14, color: open ? PaddyStyle.straw : PaddyStyle.cream.withAlphaComponent(0.7))
-        note.horizontalAlignmentMode = .left
-        note.position = CGPoint(x: textX, y: frame.midY - 14)
+        let room = frame.maxX - textX - (open ? 14 : 48)
+        let name = PaddyStyle.text(PaddyStyle.name(map: map), size: 21,
+                                   color: open ? .white : UIColor(white: 0.82, alpha: 1))
+        let noteText: String
         if open {
-            note.text = best > 0 ? String(localized: "paddy.best_wave \(best)") : PaddyStyle.localized("paddy.new_map")
+            noteText = best > 0 ? String(localized: "paddy.best_wave \(best)") : PaddyStyle.localized("paddy.new_map")
         } else {
             let before = previous.map(PaddyStyle.name(map:)) ?? ""
-            note.text = String(localized: "paddy.unlock_at \(before) \(PaddyRules.unlockWave)")
-            if let image = UIImage(systemName: "lock.fill")?.withTintColor(.white, renderingMode: .alwaysOriginal) {
-                let lock = SKSpriteNode(texture: SKTexture(image: image), size: CGSize(width: 18, height: 22))
-                lock.position = CGPoint(x: frame.maxX - 24, y: frame.midY)
-                lock.alpha = 0.7
-                card.addChild(lock)
-            }
-            crop.alpha = 0.45
+            noteText = String(localized: "paddy.unlock_at \(before) \(PaddyRules.unlockWave)")
+            let lock = PaddyStyle.lock(height: 26)
+            lock.position = CGPoint(x: frame.maxX - 26, y: frame.midY)
+            lock.zPosition = 2
+            card.addChild(lock)
+            thumb.alpha = 0.5
         }
-        card.addChild(note)
+        let note = PaddyStyle.text(noteText, size: 15, color: open ? PaddyStyle.straw : .white)
+        for (label, y) in [(name, frame.midY + 14), (note, frame.midY - 14)] {
+            label.setScale(min(1, room / max(1, label.frame.width)))
+            label.position = CGPoint(x: textX + label.frame.width / 2, y: y)
+            label.zPosition = 2
+            card.addChild(label)
+        }
         return card
     }
 }

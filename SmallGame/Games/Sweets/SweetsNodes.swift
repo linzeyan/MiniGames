@@ -12,6 +12,7 @@ final class SweetNode: SKNode {
         self.sweet = sweet
         self.side = side
         super.init()
+        addContactShadow(width: side * 0.74, below: side * 0.42, alpha: 0.22)
         addChild(content)
         show(sweet)
     }
@@ -30,24 +31,34 @@ final class SweetNode: SKNode {
         let fill = side * SweetsStyle.fill(for: sweet)
         let size = CGSize(width: fill, height: fill)
         let texture = SweetsStyle.texture(for: sweet)
+        let body = SKNode()
+        content.addChild(body)
         switch sweet {
         case .plain, .bomb:
-            content.addChild(SKSpriteNode(texture: texture, size: size))
+            body.addChild(SKSpriteNode(texture: texture, size: size))
         case .striped(_, let axis):
-            content.addChild(SKSpriteNode(texture: texture, size: size))
+            body.addChild(SKSpriteNode(texture: texture, size: size))
             let crop = SKCropNode()
             crop.maskNode = SKSpriteNode(texture: texture, size: size)
             let bands = SKSpriteNode(texture: SweetsStyle.stripes, size: size)
             bands.zRotation = axis == .row ? 0 : .pi / 2
             crop.addChild(bands)
-            content.addChild(crop)
+            body.addChild(crop)
         case .wrapped:
             let wrap = SKSpriteNode(texture: SweetsStyle.wrap, size: CGSize(width: side * 1.18, height: side * 1.18))
-            content.addChild(wrap)
-            content.addChild(SKSpriteNode(texture: texture, size: CGSize(width: fill * 0.78, height: fill * 0.78)))
+            body.addChild(wrap)
+            body.addChild(SKSpriteNode(texture: texture, size: CGSize(width: fill * 0.78, height: fill * 0.78)))
             let shine = SKSpriteNode(texture: SweetsStyle.wrap, size: wrap.size)
             shine.alpha = 0.3
-            content.addChild(shine)
+            body.addChild(shine)
+        }
+        // Specials breathe, so they stand out from plain sweets at a glance.
+        if sweet.isSpecial, !UIAccessibility.isReduceMotionEnabled {
+            let swell = SKAction.scale(to: 1.07, duration: 0.6)
+            swell.timingMode = .easeInEaseOut
+            let settle = SKAction.scale(to: 1, duration: 0.6)
+            settle.timingMode = .easeInEaseOut
+            body.run(.repeatForever(.sequence([swell, settle])))
         }
     }
 
@@ -72,47 +83,65 @@ final class SweetNode: SKNode {
     }
 }
 
-/// Moves left, score, and the next score goal, top-left clear of the pause
-/// button and below the Dynamic Island.
+/// Moves left, score, and the next score goal on sticker plates, level with
+/// the pause button and clear of it: a square plate for the moves, a wide
+/// one for the score with the goal's progress bar under it.
 final class SweetsHUD: SKNode {
-    private let movesLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let scoreLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let goalLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let bar: SKSpriteNode
-    private let barWidth: CGFloat
+    private static let plateHeight: CGFloat = 66
+    private static let movesWidth: CGFloat = 74
+    private let movesLabel = ChromeLabel()
+    private let scoreLabel = ChromeLabel()
+    private let goalLabel = ChromeLabel()
+    private let bar = SKShapeNode()
+    private let barRect: CGRect
+    private struct Shown: Equatable {
+        let score: Int, moves: Int, goal: Int, progress: CGFloat
+    }
+    private var shown: Shown?
+
+    /// The plates' lower edge: the wall band below it is free.
+    let bottom: CGFloat
 
     init(size: CGSize) {
-        let top = size.height - 64
-        let movesWidth: CGFloat = 72
-        let scoreX: CGFloat = 12 + movesWidth + 8
+        let middle = size.height - 90
+        bottom = middle - Self.plateHeight / 2
+        let left: CGFloat = 14
+        let scoreX = left + Self.movesWidth + 10
         // Stops short of the pause button's corner.
-        let scoreWidth = size.width - 88 - scoreX
-        barWidth = scoreWidth - 28
-        bar = SKSpriteNode(color: SweetsStyle.goalColor, size: CGSize(width: barWidth, height: 8))
+        let scoreWidth = size.width - 92 - scoreX
+        barRect = CGRect(x: scoreX + 14, y: middle - 22, width: scoreWidth - 28, height: 13)
         super.init()
-        addChild(SweetsStyle.pill(CGRect(x: 12, y: top - 60, width: movesWidth, height: 60), cornerRadius: 18))
-        addChild(SweetsStyle.pill(CGRect(x: scoreX, y: top - 60, width: scoreWidth, height: 60), cornerRadius: 18))
-        let caption = Self.label(String(localized: "sweets.moves"), size: 12, color: UIColor(white: 1, alpha: 0.75))
-        caption.position = CGPoint(x: 12 + movesWidth / 2, y: top - 16)
-        movesLabel.position = CGPoint(x: 12 + movesWidth / 2, y: top - 40)
-        scoreLabel.position = CGPoint(x: scoreX + 14, y: top - 20)
+        let moves = Chrome.plateNode(size: CGSize(width: Self.movesWidth, height: Self.plateHeight),
+                                     fill: SweetsStyle.plate, radius: 18)
+        moves.position = CGPoint(x: left + Self.movesWidth / 2, y: middle)
+        let score = Chrome.plateNode(size: CGSize(width: scoreWidth, height: Self.plateHeight),
+                                     fill: SweetsStyle.plate, radius: 18)
+        score.position = CGPoint(x: scoreX + scoreWidth / 2, y: middle)
+        for plate in [moves, score] {
+            plate.zPosition = 10
+            addChild(plate)
+        }
+        let caption = Chrome.label(String(localized: "sweets.moves"), font: Chrome.textFont(size: 12),
+                                   color: UIColor(white: 1, alpha: 0.9))
         scoreLabel.horizontalAlignmentMode = .left
-        goalLabel.position = CGPoint(x: scoreX + scoreWidth - 14, y: top - 20)
         goalLabel.horizontalAlignmentMode = .right
-        for (label, fontSize) in [(movesLabel, CGFloat(24)), (scoreLabel, 20), (goalLabel, 12)] {
-            label.fontSize = fontSize
-            label.fontColor = label === goalLabel ? UIColor(white: 1, alpha: 0.75) : .white
+        caption.position = CGPoint(x: left + Self.movesWidth / 2, y: middle + 18)
+        movesLabel.position = CGPoint(x: left + Self.movesWidth / 2, y: middle - 7)
+        scoreLabel.position = CGPoint(x: scoreX + 14, y: middle + 11)
+        goalLabel.position = CGPoint(x: scoreX + scoreWidth - 14, y: middle + 10)
+        for label in [caption, movesLabel, scoreLabel, goalLabel] {
             label.verticalAlignmentMode = .center
             label.zPosition = 11
+            addChild(label)
         }
-        [caption, movesLabel, scoreLabel, goalLabel].forEach(addChild)
-        let track = SKShapeNode(rect: CGRect(x: scoreX + 14, y: top - 47, width: barWidth, height: 8), cornerRadius: 4)
-        track.fillColor = UIColor(white: 1, alpha: 0.18)
-        track.strokeColor = .clear
+        let track = SKShapeNode(rect: barRect, cornerRadius: barRect.height / 2)
+        track.fillColor = UIColor(white: 0, alpha: 0.32)
+        track.strokeColor = Chrome.ink
+        track.lineWidth = 2
         track.zPosition = 11
         addChild(track)
-        bar.anchorPoint = CGPoint(x: 0, y: 0.5)
-        bar.position = CGPoint(x: scoreX + 14, y: top - 43)
+        bar.fillColor = SweetsStyle.goalColor
+        bar.strokeColor = .clear
         bar.zPosition = 12
         addChild(bar)
     }
@@ -124,22 +153,31 @@ final class SweetsHUD: SKNode {
 
     /// `progress` runs 0…1 from the last goal to the next.
     func show(score: Int, moves: Int, goal: Int, progress: CGFloat) {
+        let progress = max(0, min(1, progress))
+        let next = Shown(score: score, moves: moves, goal: goal, progress: progress)
+        if shown == next { return }
+        shown = next
         // Grouped like the goal beside it and the results card: 5,540.
-        scoreLabel.text = score.formatted()
-        movesLabel.text = "\(moves)"
-        movesLabel.fontColor = moves <= 3 ? UIColor(red: 1, green: 0.55, blue: 0.5, alpha: 1) : .white
-        goalLabel.text = String(localized: "sweets.goal \(goal)")
-        bar.xScale = max(0.02, min(1, progress))
-    }
-
-    private static func label(_ text: String, size: CGFloat, color: UIColor) -> SKLabelNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = text
-        label.fontSize = size
-        label.fontColor = color
-        label.verticalAlignmentMode = .center
-        label.zPosition = 11
-        return label
+        scoreLabel.attributedText = Chrome.text(score.formatted(), font: Chrome.numberFont(size: 24))
+        let low = UIColor(red: 1, green: 0.62, blue: 0.55, alpha: 1)
+        movesLabel.attributedText = Chrome.text("\(moves)", font: Chrome.numberFont(size: 28),
+                                                color: moves <= 3 ? low : .white)
+        goalLabel.attributedText = Chrome.text(String(localized: "sweets.goal \(goal)"),
+                                               font: Chrome.textFont(size: 12),
+                                               color: UIColor(white: 1, alpha: 0.9))
+        let inset = barRect.insetBy(dx: 2, dy: 2)
+        let width = max(inset.height, inset.width * progress)
+        let fill = CGRect(x: inset.minX, y: inset.minY, width: width, height: inset.height)
+        let path = CGMutablePath()
+        path.addRoundedRect(in: fill, cornerWidth: inset.height / 2, cornerHeight: inset.height / 2)
+        bar.path = path
+        bar.isHidden = progress <= 0
+        bar.removeAllChildren()
+        let shine = SKShapeNode(rect: CGRect(x: fill.minX + 4, y: fill.midY + 0.5, width: max(0, fill.width - 8),
+                                             height: 2.5), cornerRadius: 1.25)
+        shine.fillColor = UIColor(white: 1, alpha: 0.55)
+        shine.strokeColor = .clear
+        bar.addChild(shine)
     }
 }
 
@@ -150,6 +188,7 @@ enum SweetsStyle {
     private static let bomb = SKTexture(imageNamed: "sweet_bomb")
     static let wrap = SKTexture(imageNamed: "sweet_wrap")
     static let goalColor = UIColor(red: 1, green: 0.62, blue: 0.75, alpha: 1)
+    static let plate = GameID.sweets.plateColor
 
     static func texture(for sweet: SweetsRules.Sweet) -> SKTexture {
         sweet.kind.map { kinds[$0] } ?? bomb
@@ -162,13 +201,13 @@ enum SweetsStyle {
         sweet.kind == 2 ? 0.86 : 1
     }
 
-    /// Three white bands with a soft dark edge, so they read on the pale
+    /// Three white bands edged in the sprites' ink, so they read on the pale
     /// caramel as well as the dark grape.
     static let stripes = render(CGSize(width: 64, height: 64)) { context in
         for center in [18.0, 32.0, 46.0] {
             let band = CGRect(x: -4, y: center - 4, width: 72, height: 8)
-            context.setFillColor(UIColor(white: 0, alpha: 0.3).cgColor)
-            context.fill(band.insetBy(dx: 0, dy: -1.5))
+            context.setFillColor(Chrome.ink.withAlphaComponent(0.85).cgColor)
+            context.fill(band.insetBy(dx: 0, dy: -2))
             context.setFillColor(UIColor(white: 1, alpha: 0.95).cgColor)
             context.fill(band)
         }
@@ -232,48 +271,81 @@ enum SweetsStyle {
         return node
     }
 
-    /// The counter-top tray under the sweets: a dark wooden panel with a
-    /// faint checker so empty cells and columns read mid-cascade.
+    /// The counter-top tray under the sweets, drawn like the sprites: a
+    /// polished wooden rim with a lit top edge and the shared dark outline,
+    /// a soft shadow on the counter, and an opaque checker of cream and
+    /// caramel squares inside, so nothing behind the board shows through and
+    /// empty cells read mid-cascade.
     static func board(_ rect: CGRect, cell: CGFloat) -> SKNode {
-        let panel = SKShapeNode(rect: rect.insetBy(dx: -6, dy: -6), cornerRadius: 14)
-        panel.fillColor = UIColor(red: 0.24, green: 0.12, blue: 0.09, alpha: 0.62)
-        panel.strokeColor = UIColor(red: 1, green: 0.88, blue: 0.72, alpha: 0.55)
-        panel.lineWidth = 2
-        panel.zPosition = 1
+        let rim: CGFloat = 11
+        let pad: CGFloat = 8
+        let outer = rect.insetBy(dx: -rim, dy: -rim)
+        let canvas = outer.insetBy(dx: -pad, dy: -pad)
         let columns = Int((rect.width / cell).rounded())
         let rows = Int((rect.height / cell).rounded())
-        let light = UIColor(white: 1, alpha: 0.07)
-        for row in 0..<rows {
-            for column in 0..<columns where (row + column) % 2 == 0 {
-                let square = SKSpriteNode(color: light, size: CGSize(width: cell, height: cell))
-                square.position = CGPoint(x: rect.minX + (CGFloat(column) + 0.5) * cell,
-                                          y: rect.minY + (CGFloat(row) + 0.5) * cell)
-                panel.addChild(square)
-            }
+        let image = UIGraphicsImageRenderer(size: canvas.size).image { context in
+            let cg = context.cgContext
+            let frame = CGRect(x: pad, y: pad, width: outer.width, height: outer.height)
+            let well = frame.insetBy(dx: rim, dy: rim)
+            cg.setFillColor(Chrome.ink.withAlphaComponent(0.4).cgColor)
+            cg.addPath(CGPath(roundedRect: frame.offsetBy(dx: 0, dy: 6), cornerWidth: 20, cornerHeight: 20,
+                              transform: nil))
+            cg.fillPath()
+            let body = CGPath(roundedRect: frame, cornerWidth: 20, cornerHeight: 20, transform: nil)
+            cg.setFillColor(UIColor(red: 0.62, green: 0.33, blue: 0.2, alpha: 1).cgColor)
+            cg.addPath(body)
+            cg.fillPath()
+            cg.saveGState()
+            cg.addPath(body)
+            cg.clip()
+            cg.setFillColor(UIColor(red: 0.8, green: 0.5, blue: 0.3, alpha: 1).cgColor)
+            cg.fill(CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: rim * 0.55))
+            cg.setFillColor(UIColor(red: 0.45, green: 0.22, blue: 0.13, alpha: 1).cgColor)
+            cg.fill(CGRect(x: frame.minX, y: frame.maxY - rim * 0.45, width: frame.width, height: rim * 0.45))
+            cg.restoreGState()
+            cg.setStrokeColor(Chrome.ink.cgColor)
+            cg.setLineWidth(Chrome.outline)
+            cg.addPath(body)
+            cg.strokePath()
+            drawWell(well, cell: cell, columns: columns, rows: rows, on: cg)
         }
-        return panel
+        let tray = SKSpriteNode(texture: SKTexture(image: image), size: canvas.size)
+        tray.position = CGPoint(x: canvas.midX, y: canvas.midY)
+        tray.zPosition = 1
+        return tray
     }
 
-    static func pill(_ rect: CGRect, cornerRadius: CGFloat? = nil) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: cornerRadius ?? rect.height / 2)
-        pill.fillColor = UIColor(red: 0.2, green: 0.1, blue: 0.08, alpha: 0.55)
-        pill.strokeColor = .clear
-        pill.zPosition = 10
-        return pill
+    /// The checker of cream and caramel squares, shaded under the rim.
+    private static func drawWell(_ well: CGRect, cell: CGFloat, columns: Int, rows: Int, on cg: CGContext) {
+        let cream = UIColor(red: 1, green: 0.95, blue: 0.86, alpha: 1)
+        let caramel = UIColor(red: 0.98, green: 0.85, blue: 0.68, alpha: 1)
+        for row in 0..<rows {
+            for column in 0..<columns {
+                cg.setFillColor(((row + column) % 2 == 0 ? cream : caramel).cgColor)
+                // UIKit counts rows down; row 0 is the board's bottom.
+                cg.fill(CGRect(x: well.minX + CGFloat(column) * cell, y: well.maxY - CGFloat(row + 1) * cell,
+                               width: cell, height: cell))
+            }
+        }
+        let shade = [Chrome.ink.withAlphaComponent(0.28).cgColor, Chrome.ink.withAlphaComponent(0).cgColor]
+        if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: shade as CFArray,
+                                     locations: [0, 1]) {
+            cg.saveGState()
+            cg.clip(to: well)
+            cg.drawLinearGradient(gradient, start: CGPoint(x: 0, y: well.minY),
+                                  end: CGPoint(x: 0, y: well.minY + 10), options: [])
+            cg.drawLinearGradient(gradient, start: CGPoint(x: well.minX, y: 0),
+                                  end: CGPoint(x: well.minX + 6, y: 0), options: [])
+            cg.restoreGState()
+        }
+        cg.setStrokeColor(Chrome.ink.cgColor)
+        cg.setLineWidth(2)
+        cg.stroke(well)
     }
 
     /// "+120" rising off the sweets that earned it.
     static func floatingText(_ text: String, at position: CGPoint) -> SKNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = text
-        label.fontSize = 18
-        label.fontColor = .white
-        label.verticalAlignmentMode = .center
-        let shadow = label.copy() as? SKLabelNode ?? SKLabelNode()
-        shadow.fontColor = UIColor(red: 0.45, green: 0.12, blue: 0.25, alpha: 0.8)
-        shadow.position = CGPoint(x: 1.5, y: -1.5)
-        shadow.zPosition = -1
-        label.addChild(shadow)
+        let label = Chrome.label(text, font: Chrome.numberFont(size: 22))
         label.position = position
         label.zPosition = 35
         label.run(.sequence([.group([.moveBy(x: 0, y: 34, duration: 0.8),
@@ -282,23 +354,12 @@ enum SweetsStyle {
         return label
     }
 
-    /// Centered announcement on a pill: cascade cheers, bonus moves, shuffle.
+    /// Centered announcement on a sticker plate: cascade cheers, bonus
+    /// moves, shuffle, the end.
     static func banner(_ text: String, at position: CGPoint, duration: TimeInterval,
-                       color: UIColor = .white, fontSize: CGFloat = 20) -> SKNode {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.text = text
-        label.fontSize = fontSize
-        label.fontColor = color
-        label.verticalAlignmentMode = .center
-        let width = label.frame.width + 36
-        let banner = pill(CGRect(x: -width / 2, y: -22, width: width, height: 44))
-        banner.addChild(label)
-        label.zPosition = 1
-        banner.position = position
+                       fill: UIColor = plate) -> SKNode {
+        let banner = Chrome.banner(text, fill: fill, at: position, duration: duration)
         banner.zPosition = 40
-        banner.setScale(0.6)
-        banner.run(.sequence([.scale(to: 1.08, duration: 0.12), .scale(to: 1, duration: 0.08),
-                              .wait(forDuration: duration), .fadeOut(withDuration: 0.3), .removeFromParent()]))
         return banner
     }
 

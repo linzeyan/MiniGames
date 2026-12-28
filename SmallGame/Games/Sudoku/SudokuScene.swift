@@ -8,13 +8,10 @@ import SpriteKit
 /// cleared are the record, and a level left half done is saved as it is.
 final class SudokuScene: MiniGameScene {
     private enum T {
-        static let pillWidth: CGFloat = 128
-        static let pillHeight: CGFloat = 36
+        static let plateHeight: CGFloat = 40
         static let hudInset: CGFloat = 16
-        /// The board's cell is floor((width − 24) / 9): 41 pt on a 393 pt phone.
-        static let boardMargin: CGFloat = 24
-        /// The paper's edge past the grid, so the board keeps clear of the HUD.
-        static let paperEdge: CGFloat = 14
+        /// Space between the clipboard and the HUD above or the tools below.
+        static let boardGap: CGFloat = 12
         static let bottomMargin: CGFloat = 12
         static let keyLift: CGFloat = 8
         static let toolRadius: CGFloat = 25
@@ -37,12 +34,12 @@ final class SudokuScene: MiniGameScene {
     private enum Tool: CaseIterable {
         case notes, erase, undo, hint
 
-        var symbol: String {
+        var sprite: String {
             switch self {
-            case .notes: "pencil"
-            case .erase: "eraser"
-            case .undo: "arrow.uturn.backward"
-            case .hint: "lightbulb.fill"
+            case .notes: "sudoku_tool_pencil"
+            case .erase: "sudoku_tool_eraser"
+            case .undo: "sudoku_tool_undo"
+            case .hint: "sudoku_tool_hint"
             }
         }
 
@@ -73,8 +70,8 @@ final class SudokuScene: MiniGameScene {
     private var awaitsNext = false
     private var board: SudokuBoardNode?
     private let keypad = SudokuKeypadNode()
-    private var tools: [Tool: SKShapeNode] = [:]
-    private let levelLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+    private var tools: [Tool: SKNode] = [:]
+    private let levelPlate = ChromePlate(fill: GameID.sudoku.plateColor, height: T.plateHeight)
 
     // Debug/automation hook: `simctl launch ... -sudoku.demo YES` pencils a
     // few notes, then fills the logic solver's order every 0.3 s, now and
@@ -109,20 +106,14 @@ final class SudokuScene: MiniGameScene {
             ?? (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.safeAreaInsets ?? .zero
     }
 
-    private var hudY: CGFloat { size.height - max(insets.top, 12) - T.pillHeight / 2 }
+    private var hudY: CGFloat { size.height - max(insets.top, 12) - T.plateHeight / 2 }
 
     override func didMove(to view: SKView) {
         backgroundColor = UIColor(red: 0.42, green: 0.3, blue: 0.2, alpha: 1)
         addBackdrop("bg_sudoku.jpg")
-        let pill = SudokuStyle.pill(CGRect(x: T.hudInset, y: hudY - T.pillHeight / 2,
-                                           width: T.pillWidth, height: T.pillHeight))
-        levelLabel.fontSize = 17
-        levelLabel.fontColor = .white
-        levelLabel.verticalAlignmentMode = .center
-        levelLabel.position = CGPoint(x: T.hudInset + T.pillWidth / 2, y: hudY)
-        levelLabel.zPosition = 11
-        addChild(pill)
-        addChild(levelLabel)
+        levelPlate.position = CGPoint(x: T.hudInset, y: hudY)
+        levelPlate.zPosition = 11
+        addChild(levelPlate)
         layOut()
         deal()
     }
@@ -135,26 +126,18 @@ final class SudokuScene: MiniGameScene {
         keypad.zPosition = 10
         addChild(keypad)
         let toolY = keysY + SudokuKeypadNode.keySize.height / 2 + T.toolLift
-        // One dark band behind the toolbar: the pen, ruler and eraser in the
-        // desk art sit right there and swallow the white captions.
-        let bandWidth = 3 * T.toolSpacing + 2 * T.toolRadius + 28
-        let band = SKShapeNode(rect: CGRect(x: size.width / 2 - bandWidth / 2, y: toolY - T.toolRadius - 26,
-                                            width: bandWidth, height: 2 * T.toolRadius + 34), cornerRadius: 18)
-        band.fillColor = UIColor(white: 0, alpha: 0.35)
-        band.strokeColor = .clear
-        band.zPosition = 9
-        addChild(band)
         for (index, tool) in Tool.allCases.enumerated() {
-            let button = SudokuStyle.button(tool.symbol, caption: tool.caption, radius: T.toolRadius)
+            let button = SudokuStyle.button(tool.sprite, caption: tool.caption, radius: T.toolRadius)
             button.position = CGPoint(x: size.width / 2 + (CGFloat(index) - 1.5) * T.toolSpacing, y: toolY)
             addChild(button)
             tools[tool] = button
         }
-        let side = floor((size.width - T.boardMargin) / 9)
-        let top = hudY - T.pillHeight / 2 - T.paperEdge
-        let bottom = toolY + T.toolRadius + T.paperEdge
+        let side = SudokuBoardNode.side(forWidth: size.width)
+        let top = hudY - T.plateHeight / 2 - T.boardGap
+        let bottom = toolY + T.toolRadius + T.boardGap
         let board = SudokuBoardNode(side: side)
-        board.position = CGPoint(x: size.width / 2, y: ((top + bottom) / 2).rounded())
+        let middle = ((top + bottom) / 2).rounded()
+        board.position = CGPoint(x: size.width / 2, y: middle - SudokuBoardNode.clipBand / 2)
         board.zPosition = 2
         addChild(board)
         self.board = board
@@ -176,14 +159,14 @@ final class SudokuScene: MiniGameScene {
         demoPlan = []
         board?.newSheet()
         selected = (0..<81).first { session.digit(at: $0) == 0 }
-        levelLabel.text = String(localized: "sudoku.level \(level)")
+        levelPlate.text = String(localized: "sudoku.level \(level)")
         refresh()
     }
 
     private func refresh() {
         board?.draw(session, selected: isClearing ? nil : selected)
         keypad.draw(isNotesMode: isNotesMode, complete: Set((1...9).filter { session.count(of: $0) >= 9 }))
-        tools[.notes]?.fillColor = isNotesMode ? SudokuStyle.pencil : UIColor(white: 0, alpha: 0.4)
+        if let notes = tools[.notes] { SudokuStyle.setOn(notes, isNotesMode, radius: T.toolRadius) }
         tools[.undo]?.alpha = session.canUndo ? 1 : 0.4
         // A solved sheet takes no tools; the "tap for the next" banner sits in their place.
         for button in tools.values {
@@ -263,7 +246,10 @@ final class SudokuScene: MiniGameScene {
         var steps: [SKAction] = [.wait(forDuration: T.celebration), .run { [weak self] in
             guard let self else { return }
             awaitsNext = true
-            addChild(SudokuStyle.banner(String(localized: "sudoku.cleared"), at: bannerPoint))
+            let fill = SudokuStyle.redPen.withAlphaComponent(1)
+            let banner = Chrome.banner(String(localized: "sudoku.cleared"), fill: fill, at: bannerPoint, duration: 3600)
+            banner.name = "banner"
+            addChild(banner)
         }]
         if isDemo {
             steps += [.wait(forDuration: T.demoAdvance), .run { [weak self] in self?.nextLevel() }]

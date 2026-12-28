@@ -5,6 +5,36 @@ import UIKit
 /// times larger than a card, and UIKit keeps every decoded image it hands out.
 @MainActor enum MenuArt {
     private static var cards: [String: UIImage] = [:]
+    private static var icons: [String: UIImage] = [:]
+
+    /// A card icon cropped to what's drawn, so every icon fills its frame by
+    /// its drawing and not by the margin around it.
+    static func icon(_ name: String) -> UIImage {
+        if let made = icons[name] { return made }
+        let image = UIImage(named: name) ?? UIImage()
+        let made = image.cgImage.flatMap(opaqueBounds).flatMap { image.cgImage?.cropping(to: $0) }
+            .map { UIImage(cgImage: $0, scale: image.scale, orientation: .up) } ?? image
+        icons[name] = made
+        return made
+    }
+
+    /// The box of pixels more than a tenth opaque.
+    nonisolated static func opaqueBounds(of image: CGImage) -> CGRect? {
+        let width = image.width, height = image.height
+        var alpha = [UInt8](repeating: 0, count: width * height)
+        guard let context = CGContext(data: &alpha, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                                      bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var box = (minX: width, minY: height, maxX: -1, maxY: -1)
+        for row in 0..<height {
+            for col in 0..<width where alpha[row * width + col] > 25 {
+                box = (min(box.minX, col), min(box.minY, row), max(box.maxX, col), max(box.maxY, row))
+            }
+        }
+        guard box.maxX >= box.minX else { return nil }
+        return CGRect(x: box.minX, y: box.minY, width: box.maxX - box.minX + 1, height: box.maxY - box.minY + 1)
+    }
 
     static func card(_ name: String, scale: CGFloat) -> UIImage {
         if let made = cards[name] { return made }

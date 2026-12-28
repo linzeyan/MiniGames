@@ -38,8 +38,8 @@ final class MachineScene: MiniGameScene {
     var waitingForNext = false
     var making: Task<Void, Never>?
 
-    let levelLabel = MachineStyle.label("", size: 17)
-    let hintButton = MachineHUD.roundButton("lightbulb.fill", radius: 22)
+    let levelLabel = MachineHUD.levelPlate()
+    let hintButton = MachineHUD.hintButton()
     let goButton = SKNode()
     let ghostLayer = SKNode()
 
@@ -63,11 +63,9 @@ final class MachineScene: MiniGameScene {
     override func didMove(to view: SKView) {
         backgroundColor = Style.desk
         addBackdrop("bg_machine.jpg")
-        addChild(MachineHUD.pill(CGRect(x: 16, y: size.height - T.hudY - 20, width: 112, height: 40)))
-        levelLabel.position = CGPoint(x: 72, y: size.height - T.hudY)
-        levelLabel.zPosition = 11
+        levelLabel.position = CGPoint(x: 16, y: size.height - T.hudY)
         addChild(levelLabel)
-        hintButton.position = CGPoint(x: 160, y: size.height - T.hudY)
+        hintButton.position = CGPoint(x: 166, y: size.height - T.hudY)
         addChild(hintButton)
         goButton.position = CGPoint(x: size.width / 2, y: T.goY)
         addChild(goButton)
@@ -106,6 +104,7 @@ final class MachineScene: MiniGameScene {
         paths = []
         stopRun()
         levelLabel.text = String(localized: "machine.level \(level)")
+        hintButton.position.x = 16 + levelLabel.size.width + 12 + 23
         refresh()
         nextDemoStep = 0
         if let kind = session.level.introduces { showIntro(kind) }
@@ -125,9 +124,18 @@ final class MachineScene: MiniGameScene {
         CGPoint(x: size.width / 2, y: (board?.position.y ?? 0) + (board?.gridSize.height ?? 0) - 34)
     }
 
-    func say(_ text: String, duration: TimeInterval = 1.8, color: UIColor = MachineStyle.chalk) {
+    func say(_ text: String, duration: TimeInterval = 1.8, fill: UIColor = MachineHUD.plateFill,
+             at spot: CGPoint? = nil) {
         children.filter { $0.name == "banner" }.forEach { $0.removeFromParent() }
-        addChild(MachineHUD.banner(text, at: bannerSpot, width: size.width - 32, duration: duration, color: color))
+        addChild(MachineHUD.banner(text, at: spot ?? bannerSpot, duration: duration, fill: fill))
+    }
+
+    /// Over the beaker the ball fell into, kept on screen.
+    var beakerSpot: CGPoint? {
+        guard let board, let beaker = board.parts.first(where: { $0.piece.kind == .beaker }) else { return nil }
+        let x = board.position.x + beaker.position.x + board.cell / 2
+        let y = board.position.y + beaker.position.y + board.cell * 2
+        return CGPoint(x: min(max(x, 110), size.width - 110), y: y)
     }
 
     func showIntro(_ kind: Rules.Kind) {
@@ -233,7 +241,7 @@ final class MachineScene: MiniGameScene {
         AudioManager.shared.play("sfx_machine_miss")
         Haptics.notify(.warning)
         board?.drawTrail(paths)
-        say(String(localized: "machine.missed"), duration: 2.4)
+        say(String(localized: "machine.missed"), duration: 2.4, fill: MachineStyle.miss)
         goButton.removeAllChildren()
         goButton.addChild(MachineHUD.goButton(size: T.goSize, running: false))
         hintButton.alpha = 1
@@ -245,7 +253,8 @@ final class MachineScene: MiniGameScene {
         onRecord?(level)
         AudioManager.shared.play("sfx_machine_clear")
         Haptics.notify(.success)
-        say(String(localized: "machine.caught"), duration: T.clearDelay - 0.4, color: MachineStyle.pink)
+        say(String(localized: "machine.caught"), duration: T.clearDelay - 0.4, fill: MachineStyle.pink,
+            at: beakerSpot)
         goButton.removeAllChildren()
         goButton.addChild(MachineHUD.goButton(size: T.goSize, running: false))
         goButton.alpha = 0.5

@@ -1,36 +1,5 @@
 import SpriteKit
 
-/// Kenney "Platformer Pack Redux" themed platform: theme encodes behaviour
-/// (grass = safe, spikes = hurt, snow = crumbles, sand = conveyor).
-final class PlatformNode: SKSpriteNode {
-    let kind: PlatformKind
-    let index: Int
-    /// Conveyor push direction: -1 or 1 (0 for other kinds).
-    let beltDirection: CGFloat
-
-    init(kind: PlatformKind, index: Int, size: CGSize, beltDirection: CGFloat = 0) {
-        self.kind = kind
-        self.index = index
-        self.beltDirection = beltDirection
-        let imageName = switch kind {
-        case .normal, .spring: "platform_grass"
-        case .spike: "tile_spikes"
-        case .conveyor: "platform_sand"
-        case .fragile: "platform_snow"
-        }
-        super.init(texture: SKTexture(imageNamed: imageName), color: .white, size: size)
-        if kind == .spring {
-            let spring = SKSpriteNode(texture: SKTexture(imageNamed: "tile_spring"),
-                                      size: CGSize(width: 22, height: 22))
-            spring.position = CGPoint(x: 0, y: size.height / 2 + 10)
-            addChild(spring)
-        }
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-}
-
 /// "Down We Go" — descend as far as possible. Platforms scroll upward;
 /// ceiling spikes hurt, falling off the bottom ends the run.
 final class ShaftScene: MiniGameScene {
@@ -39,25 +8,38 @@ final class ShaftScene: MiniGameScene {
         static let maxFallSpeed: CGFloat = -900
         static let moveSpeed: CGFloat = 240
         static let baseScrollSpeed: CGFloat = 85
-        static let platformSize = CGSize(width: 88, height: 16)
-        static let playerSize = CGSize(width: 26, height: 34)
+        static let platformSize = ShaftRules.platformSize
+        static let playerSize = ShaftRules.playerSize
         static let verticalGap: CGFloat = 95
         static let springVelocity: CGFloat = 780
         static let beltSpeed: CGFloat = 95
-        static let ceilingHeight: CGFloat = 90
+        static let ceilingLine = CGFloat(ShaftRules.ceilingLine)
+        static let platformCeiling = CGFloat(ShaftRules.platformCeiling)
         static let hurtCooldown: TimeInterval = 0.8
         static let fragileLifetime: TimeInterval = 0.35
+        /// The rock walls rise past at this fraction of the platforms' speed.
+        static let parallax: CGFloat = 0.35
+        static let backdropDim: CGFloat = 0.4
+        static let wallStagger: CGFloat = 0.23
+        static let hurtPose: TimeInterval = 0.5
     }
 
     private enum Tex {
         static let stand = SKTexture(imageNamed: "player_stand")
         static let jump = SKTexture(imageNamed: "player_jump")
+        static let hurt = SKTexture(imageNamed: "player_hurt")
+        static let ceiling = SKTexture(imageNamed: "shaft_ceiling")
     }
 
     private let player = SKSpriteNode(texture: Tex.stand, size: T.playerSize)
-    private let ceiling = SKSpriteNode(texture: SKTexture(imageNamed: "tile_spikes"), size: .zero)
-    private let depthLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-    private let hpLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let world = SKNode()
+    private var backdrop: ClimbArt.Backdrop?
+    private var backdropOffset: CGFloat = 0
+    private var lastRise: CGFloat = 0
+    private let depthPlate = ChromePlate(icon: .layers, fill: GameID.shaft.plateColor, height: 40, minWidth: 96)
+    private let hpPlate = ChromePlate(icon: .heart, fill: GameID.shaft.plateColor, height: 40, minWidth: 76)
+    private var shownHP = -1
+    private var hurtUntil: TimeInterval = 0
 
     private var platforms: [PlatformNode] = []
     private var currentPlatform: PlatformNode?
@@ -83,6 +65,14 @@ final class ShaftScene: MiniGameScene {
 
     override func restart() {
         removeAllChildren()
+        world.removeAllChildren()
+        world.removeAllActions()
+        world.position = .zero
+        backdropOffset = 0
+        shownHP = -1
+        hurtUntil = 0
+        player.removeAllActions()
+        player.colorBlendFactor = 0
         platforms = []
         currentPlatform = nil
         velocityY = 0
@@ -101,23 +91,19 @@ final class ShaftScene: MiniGameScene {
     }
 
     private func setUp() {
-        addBackdrop("bg_shaft.jpg")
-        ceiling.size = CGSize(width: size.width, height: T.ceilingHeight)
-        ceiling.position = CGPoint(x: size.width / 2, y: size.height - T.ceilingHeight / 2)
-        ceiling.zRotation = .pi // spikes point downward
-        addChild(ceiling)
+        addChild(world)
+        let backdrop = ClimbArt.Backdrop(imageNamed: "bg_shaft.jpg", size: size, dim: T.backdropDim,
+                                         stagger: T.wallStagger)
+        world.addChild(backdrop)
+        self.backdrop = backdrop
+        addCeiling()
 
-        depthLabel.fontSize = 20
-        depthLabel.horizontalAlignmentMode = .left
-        depthLabel.position = CGPoint(x: 16, y: size.height - T.ceilingHeight + 20)
-        depthLabel.zPosition = 10
-        addChild(depthLabel)
-
-        hpLabel.fontSize = 20
-        hpLabel.horizontalAlignmentMode = .right
-        hpLabel.position = CGPoint(x: size.width - 16, y: size.height - T.ceilingHeight + 20)
-        hpLabel.zPosition = 10
-        addChild(hpLabel)
+        depthPlate.position = CGPoint(x: 16, y: size.height - 90)
+        depthPlate.zPosition = 50
+        addChild(depthPlate)
+        hpPlate.position = CGPoint(x: 120, y: size.height - 90)
+        hpPlate.zPosition = 50
+        addChild(hpPlate)
 
         // Opening layout: player standing on a safe platform, more below.
         depth = startFloor
@@ -131,7 +117,10 @@ final class ShaftScene: MiniGameScene {
             y -= T.verticalGap
         }
         player.position = CGPoint(x: first.position.x, y: first.position.y + platformTopOffset)
-        addChild(player)
+        player.zPosition = 5
+        player.texture = Tex.stand
+        player.addContactShadow(width: T.playerSize.width * 0.72, below: T.playerSize.height / 2 - 2, alpha: 0.4)
+        world.addChild(player)
         currentPlatform = first
         updateHUD()
     }
@@ -145,14 +134,34 @@ final class ShaftScene: MiniGameScene {
     }
 
     private func showHint(_ text: String) {
-        let hint = SKLabelNode(fontNamed: "Menlo")
-        hint.text = text
-        hint.fontSize = 16
-        hint.fontColor = .lightGray
-        hint.position = CGPoint(x: size.width / 2, y: size.height * 0.78)
-        hint.zPosition = 10
-        addChild(hint)
-        hint.run(.sequence([.wait(forDuration: 2.5), .fadeOut(withDuration: 0.5), .removeFromParent()]))
+        addChild(ClimbArt.hint(text, fill: GameID.shaft.plateColor,
+                               at: CGPoint(x: size.width / 2, y: size.height * 0.74), duration: 2.5))
+    }
+
+    /// A row of hanging spikes across the top, tips on the line that hurts;
+    /// every other copy mirrored so neighbours meet edge to edge.
+    private func addCeiling() {
+        let tile = SKSpriteNode(texture: Tex.ceiling)
+        let width = size.width / 3
+        let height = width * Tex.ceiling.size().height / Tex.ceiling.size().width
+        let band = SKNode()
+        band.zPosition = 30
+        for index in 0..<3 {
+            let copy = tile.copy() as? SKSpriteNode ?? tile
+            copy.size = CGSize(width: width, height: height)
+            copy.anchorPoint = CGPoint(x: 0.5, y: 0)
+            copy.xScale = index == 1 ? -1 : 1
+            copy.position = CGPoint(x: width * (CGFloat(index) + 0.5), y: size.height - T.ceilingLine - 4)
+            band.addChild(copy)
+        }
+        // Rock above the art, should the strip be shorter than the band.
+        let cap = SKSpriteNode(color: UIColor(red: 0.14, green: 0.15, blue: 0.18, alpha: 1),
+                               size: CGSize(width: size.width, height: T.ceilingLine))
+        cap.anchorPoint = CGPoint(x: 0.5, y: 0)
+        cap.position = CGPoint(x: size.width / 2, y: size.height - T.ceilingLine + height - 8)
+        cap.zPosition = -1
+        band.addChild(cap)
+        addChild(band)
     }
 
     @discardableResult
@@ -160,7 +169,7 @@ final class ShaftScene: MiniGameScene {
         let belt: CGFloat = kind == .conveyor ? (Bool.random() ? 1 : -1) : 0
         let node = PlatformNode(kind: kind, index: spawnedCount, size: T.platformSize, beltDirection: belt)
         node.position = CGPoint(x: size.width * xRatio, y: y)
-        addChild(node)
+        world.addChild(node)
         platforms.append(node)
         spawnedCount += 1
         return node
@@ -184,29 +193,49 @@ final class ShaftScene: MiniGameScene {
         movePlayer(dt: dt)
         resolveVertical(dt: dt, now: currentTime)
         checkBounds(now: currentTime)
-        updateAppearance()
+        updateAppearance(now: currentTime)
         updateHUD()
     }
 
-    private func updateAppearance() {
-        player.texture = currentPlatform == nil ? Tex.jump : Tex.stand
+    private func updateAppearance(now: TimeInterval) {
+        if now < hurtUntil {
+            player.texture = Tex.hurt
+        } else {
+            player.texture = currentPlatform == nil ? Tex.jump : Tex.stand
+        }
         if moveDirection != 0 {
             player.xScale = moveDirection < 0 ? -1 : 1
         }
+        player.childNode(withName: "contactShadow")?.isHidden = currentPlatform == nil
+    }
+
+    /// Spikes or the ceiling: the hurt pose, three red flashes, a jolt.
+    private func showHurt(now: TimeInterval) {
+        hurtUntil = now + T.hurtPose
+        player.removeAction(forKey: "flash")
+        let flash = SKAction.sequence([
+            .colorize(with: UIColor(red: 1, green: 0.2, blue: 0.2, alpha: 1), colorBlendFactor: 0.7, duration: 0.05),
+            .colorize(withColorBlendFactor: 0, duration: 0.1)
+        ])
+        player.run(.repeat(flash, count: 3), withKey: "flash")
+        ClimbArt.jolt(world, scene: self)
     }
 
     private func scrollPlatforms(dt: TimeInterval, now: TimeInterval) {
         let speed = T.baseScrollSpeed * ShaftRules.scrollMultiplier(depth: depth)
+        lastRise = speed * dt
         for platform in platforms {
-            platform.position.y += speed * dt
+            platform.position.y += lastRise
         }
+        backdropOffset += speed * dt * T.parallax
+        backdrop?.scroll(to: backdropOffset)
         // Spawn below once the lowest platform has risen a full gap.
         if let lowest = platforms.map(\.position.y).min(), lowest > -T.platformSize.height + T.verticalGap {
             let next = generator.next(depth: spawnedCount)
             _ = makePlatform(kind: next.kind, xRatio: next.xRatio, y: lowest - T.verticalGap)
         }
         // Drop platforms that scrolled into the ceiling.
-        for platform in platforms where platform.position.y > size.height - T.ceilingHeight + 10 {
+        for platform in platforms where platform.position.y > size.height - T.platformCeiling {
             if currentPlatform === platform { currentPlatform = nil }
             platform.removeFromParent()
         }
@@ -246,7 +275,7 @@ final class ShaftScene: MiniGameScene {
         for platform in platforms {
             let top = platform.position.y + T.platformSize.height / 2
             let halfSpan = (T.platformSize.width + T.playerSize.width) / 2
-            guard previousBottom >= top, newBottom <= top,
+            guard previousBottom >= top - lastRise, newBottom <= top,
                   abs(player.position.x - platform.position.x) < halfSpan else { continue }
             land(on: platform, now: now)
             break
@@ -262,8 +291,11 @@ final class ShaftScene: MiniGameScene {
             depth = platform.index
         }
 
+        ClimbArt.dust(at: CGPoint(x: player.position.x, y: platform.position.y + T.platformSize.height / 2),
+                      in: world)
         switch platform.kind {
         case .spring:
+            platform.bounce()
             velocityY = T.springVelocity
             Haptics.impact(.light)
             AudioManager.shared.play("sfx_spring")
@@ -271,16 +303,13 @@ final class ShaftScene: MiniGameScene {
         case .spike:
             Haptics.impact(.heavy)
             AudioManager.shared.play("sfx_hurt")
+            showHurt(now: now)
             if hp <= 0 {
                 endGame()
                 return
             }
         case .fragile:
-            platform.run(.sequence([
-                .wait(forDuration: T.fragileLifetime),
-                .fadeOut(withDuration: 0.1),
-                .removeFromParent()
-            ]))
+            ClimbArt.crumble(platform, art: platform.art, warning: T.fragileLifetime)
             Haptics.impact(.soft)
         case .normal, .conveyor:
             Haptics.impact(.soft)
@@ -291,11 +320,12 @@ final class ShaftScene: MiniGameScene {
     private func checkBounds(now: TimeInterval) {
         // Ceiling spikes: damage with cooldown, then shove downward.
         let playerTop = player.position.y + T.playerSize.height / 2
-        if playerTop >= size.height - T.ceilingHeight, now - lastHurt > T.hurtCooldown {
+        if playerTop >= size.height - T.ceilingLine, now - lastHurt > T.hurtCooldown {
             lastHurt = now
             hp = max(0, hp - ShaftRules.ceilingDamage)
             Haptics.impact(.heavy)
             AudioManager.shared.play("sfx_hurt")
+            showHurt(now: now)
             currentPlatform = nil
             velocityY = -350
             if hp <= 0 {
@@ -303,7 +333,7 @@ final class ShaftScene: MiniGameScene {
                 return
             }
         }
-        if playerTop < 0 {
+        if player.position.y - T.playerSize.height / 2 < -CGFloat(ShaftRules.fallMargin) {
             endGame()
         }
     }
@@ -313,15 +343,28 @@ final class ShaftScene: MiniGameScene {
         gameEnded = true
         Haptics.notify(.error)
         AudioManager.shared.play("sfx_gameover")
-        onGameOver?(depth)
+        let score = depth
+        ClimbArt.knockOut(player, hurt: Tex.hurt, world: world, scene: self) { [weak self] in
+            self?.onGameOver?(score)
+        }
     }
 
     private func updateHUD() {
-        depthLabel.text = "\(depth) F"
-        hpLabel.text = String(repeating: "♥", count: max(0, hp))
-        hpLabel.fontColor = hp <= 3 ? .systemRed : .white
+        depthPlate.text = "\(depth) F"
+        hpPlate.position.x = depthPlate.position.x + depthPlate.size.width + 12
+        guard hp != shownHP else { return }
+        let lost = shownHP >= 0 && hp < shownHP
+        shownHP = hp
+        hpPlate.text = "\(max(0, hp))"
+        hpPlate.textColor = hp <= 3 ? UIColor(red: 1, green: 0.55, blue: 0.5, alpha: 1) : .white
+        if lost, !ClimbArt.calm {
+            hpPlate.removeAction(forKey: "pop")
+            hpPlate.run(.sequence([.scale(to: 1.18, duration: 0.06), .scale(to: 1, duration: 0.14)]), withKey: "pop")
+        }
     }
+}
 
+extension ShaftScene {
     // MARK: - Touch: where the finger lands is the origin; slide to steer.
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {

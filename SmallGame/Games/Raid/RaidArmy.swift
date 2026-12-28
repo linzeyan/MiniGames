@@ -172,12 +172,12 @@ final class RaidArmy: SKNode {
         toys.removeAll { $0.hp <= 0 || $0.parent == nil }
     }
 
-    /// Copters spin on their stick, cranes face the way they fly (the art
+    /// Copters spin like rotors, cranes face the way they fly (the art
     /// faces left), kites and balloons rock in the wind.
     private func pose(_ toy: RaidToyNode, heading: CGVector) {
         switch toy.kind {
         case .copter:
-            toy.xScale = cos(16 * toy.age)
+            toy.zRotation = 20 * toy.age
         case .crane:
             guard heading.dx != 0 else { return }
             toy.xScale = heading.dx > 0 ? -1 : 1

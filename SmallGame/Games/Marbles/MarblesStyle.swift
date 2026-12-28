@@ -13,6 +13,7 @@ enum MarblesStyle {
     static let amber = UIColor(red: 0.98, green: 0.77, blue: 0.38, alpha: 1)
     static let rim = UIColor(red: 0.62, green: 0.62, blue: 0.64, alpha: 1)
     static let night = UIColor(red: 0.13, green: 0.08, blue: 0.06, alpha: 1)
+    static let cleared = UIColor(red: 0.12, green: 0.5, blue: 0.62, alpha: 1)
 
     static let glass: [UIColor] = [
         UIColor(red: 0.92, green: 0.2, blue: 0.24, alpha: 1),
@@ -69,13 +70,13 @@ enum MarblesStyle {
                                       endCenter: CGPoint(x: side / 2, y: side / 2), endRadius: side / 2,
                                       options: [.drawsAfterEndLocation])
             }
-            if !fixed {
+            do {
                 let swirl = UIBezierPath()
                 swirl.move(to: CGPoint(x: side * 0.28, y: side * 0.62))
                 swirl.addCurve(to: CGPoint(x: side * 0.74, y: side * 0.5),
                                controlPoint1: CGPoint(x: side * 0.4, y: side * 0.36),
                                controlPoint2: CGPoint(x: side * 0.6, y: side * 0.78))
-                UIColor(white: 1, alpha: 0.45).setStroke()
+                UIColor(white: 1, alpha: fixed ? 0.2 : 0.45).setStroke()
                 swirl.lineWidth = side * 0.07
                 swirl.lineCapStyle = .round
                 swirl.stroke()
@@ -110,10 +111,10 @@ enum MarblesStyle {
             ball.position = spot
             node.addChild(ball)
             if fixed {
-                let ring = SKShapeNode(circleOfRadius: diameter * 0.47)
+                let ring = SKShapeNode(circleOfRadius: diameter * 0.48)
                 ring.position = spot
-                ring.strokeColor = rim
-                ring.lineWidth = 2
+                ring.strokeColor = mix(wood, .black, 0.35)
+                ring.lineWidth = max(2, diameter * 0.08)
                 ring.fillColor = .clear
                 node.addChild(ring)
             }
@@ -158,7 +159,7 @@ enum MarblesStyle {
         sphere.firstMaterial = material(piece, fixed: fixed)
         let node = SCNNode(geometry: sphere)
         for offset in neighbors {
-            let bond = SCNCylinder(radius: 0.13, height: CGFloat(simd_length(offset) / 2))
+            let bond = SCNCylinder(radius: 0.1, height: CGFloat(simd_length(offset) / 2))
             bond.firstMaterial = material(piece, fixed: true)
             let stick = SCNNode(geometry: bond)
             stick.simdPosition = offset / 4
@@ -168,86 +169,101 @@ enum MarblesStyle {
         return node
     }
 
-    /// An empty spot in the pyramid: a small pale bead, so the shape reads
-    /// and the spot can be aimed at.
+    /// An empty spot in the pyramid: a faint glass shell the size of a
+    /// marble, so the whole pyramid's shape reads and the spot can be aimed at.
     static func slot3D() -> SCNNode {
-        let sphere = SCNSphere(radius: 0.12)
+        let sphere = SCNSphere(radius: 0.4)
+        sphere.segmentCount = 24
+        sphere.firstMaterial = shell
+        let node = SCNNode(geometry: sphere)
+        node.castsShadow = false
+        return node
+    }
+
+    private static let shell: SCNMaterial = {
         let material = SCNMaterial()
         material.lightingModel = .constant
-        material.diffuse.contents = paper.withAlphaComponent(0.55)
-        sphere.firstMaterial = material
-        return SCNNode(geometry: sphere)
+        material.diffuse.contents = paper
+        material.writesToDepthBuffer = false
+        material.shaderModifiers = [.fragment: """
+            #pragma transparent
+            #pragma body
+            float rim = pow(1.0 - saturate(abs(dot(_surface.normal, _surface.view))), 2.0);
+            _output.color = float4(_output.color.rgb, 1.0) * (0.05 + 0.55 * rim);
+            """]
+        return material
+    }()
+
+    /// Plank grain for the wooden bases: long streaks over warm brown.
+    static let woodGrain = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256)).image { context in
+        let cg = context.cgContext
+        woodLight.setFill()
+        cg.fill(CGRect(x: 0, y: 0, width: 256, height: 256))
+        var rng = SeededRandom(seed: 5)
+        for _ in 0..<40 {
+            let y = CGFloat(rng.unit()) * 256
+            let grain = mix(woodLight, rng.unit() < 0.6 ? wood : .white, 0.25 + 0.2 * CGFloat(rng.unit()))
+            cg.setStrokeColor(grain.cgColor)
+            cg.setLineWidth(1 + CGFloat(rng.unit()) * 3)
+            cg.move(to: CGPoint(x: 0, y: y))
+            cg.addCurve(to: CGPoint(x: 256, y: y), control1: CGPoint(x: 90, y: y + CGFloat(rng.unit() - 0.5) * 14),
+                        control2: CGPoint(x: 170, y: y + CGFloat(rng.unit() - 0.5) * 14))
+            cg.strokePath()
+        }
+    }
+
+    /// A dimple in the wooden board: dark, shadowed under its top lip and
+    /// catching the lamp on its bottom one.
+    static func dimple(square: Bool, side: CGFloat) -> SKTexture {
+        let key = "dimple-\(square)-\(side)"
+        if let made = balls[key] { return made }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+            let cg = context.cgContext
+            let rect = CGRect(x: 1, y: 1, width: side - 2, height: side - 2)
+            let shape = square ? UIBezierPath(roundedRect: rect, cornerRadius: side * 0.23)
+                               : UIBezierPath(ovalIn: rect)
+            shape.addClip()
+            dimple.setFill()
+            cg.fill(rect)
+            let colors = [UIColor(white: 0, alpha: 0.55).cgColor, UIColor(white: 0, alpha: 0).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors,
+                                         locations: [0, 1]) {
+                cg.drawLinearGradient(gradient, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: side * 0.45),
+                                      options: [])
+            }
+            cg.setStrokeColor(mix(woodLight, .white, 0.3).withAlphaComponent(0.5).cgColor)
+            cg.setLineWidth(side * 0.06)
+            cg.addArc(center: CGPoint(x: side / 2, y: side / 2), radius: side * 0.46, startAngle: .pi * 0.15,
+                      endAngle: .pi * 0.85, clockwise: false)
+            cg.strokePath()
+        }
+        let made = SKTexture(image: image)
+        balls[key] = made
+        return made
     }
 
     // MARK: - HUD
 
-    /// A cream price tag with a dark ink label.
+    /// A kraft-paper price tag, a dark ink label; the chosen
+    /// one is cream and sits a little proud.
     static func tag(_ text: String, width: CGFloat, height: CGFloat = 44, fontSize: CGFloat = 17,
-                    active: Bool = true) -> SKShapeNode {
-        let tag = SKShapeNode(rect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
-                              cornerRadius: 10)
-        tag.fillColor = active ? paper : paper.withAlphaComponent(0.4)
-        tag.strokeColor = amber
-        tag.lineWidth = active ? 2 : 1
+                    active: Bool = true) -> SKNode {
+        let tag = Chrome.plateNode(size: CGSize(width: width, height: height), fill: active ? paper : kraft, radius: 9)
         tag.zPosition = 12
-        let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        label.text = text
-        label.fontSize = fontSize
-        label.fontColor = ink
+        let label = SKLabelNode()
+        label.attributedText = NSAttributedString(string: text, attributes: [
+            .font: Chrome.textFont(size: fontSize), .foregroundColor: ink
+        ])
         label.verticalAlignmentMode = .center
         label.name = "label"
+        label.zPosition = 1
         tag.addChild(label)
         return tag
     }
 
+    static let kraft = UIColor(red: 0.78, green: 0.62, blue: 0.43, alpha: 1)
+
     static func textWidth(_ text: String, fontSize: CGFloat) -> CGFloat {
-        let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        label.fontSize = fontSize
-        label.text = text
-        return label.frame.width
-    }
-
-    static func pill(_ rect: CGRect) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: rect.height / 2)
-        pill.fillColor = UIColor(red: 0.12, green: 0.07, blue: 0.04, alpha: 0.62)
-        pill.strokeColor = UIColor(white: 1, alpha: 0.12)
-        pill.lineWidth = 1
-        pill.zPosition = 10
-        return pill
-    }
-
-    /// Centered announcement on a pill.
-    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval) -> SKNode {
-        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        label.text = text
-        label.fontSize = 19
-        label.fontColor = amber
-        label.verticalAlignmentMode = .center
-        let width = label.frame.width + 44
-        let banner = pill(CGRect(x: -width / 2, y: -23, width: width, height: 46))
-        banner.strokeColor = amber.withAlphaComponent(0.45)
-        banner.addChild(label)
-        banner.position = position
-        banner.zPosition = 30
-        banner.alpha = 0
-        banner.run(.sequence([.fadeIn(withDuration: 0.2), .wait(forDuration: duration),
-                              .fadeOut(withDuration: 0.3), .removeFromParent()]))
-        return banner
-    }
-
-    /// A round HUD button showing an SF Symbol.
-    static func button(_ symbol: String) -> SKShapeNode {
-        let disc = SKShapeNode(circleOfRadius: 28)
-        disc.fillColor = UIColor(red: 0.12, green: 0.07, blue: 0.04, alpha: 0.55)
-        disc.strokeColor = UIColor(white: 1, alpha: 0.25)
-        disc.lineWidth = 1
-        disc.zPosition = 10
-        let config = UIImage.SymbolConfiguration(pointSize: 21, weight: .bold)
-        if let symbol = UIImage(systemName: symbol, withConfiguration: config)?
-            .withTintColor(.white, renderingMode: .alwaysOriginal) {
-            let image = UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }
-            disc.addChild(SKSpriteNode(texture: SKTexture(image: image), size: symbol.size))
-        }
-        return disc
+        (text as NSString).size(withAttributes: [.font: Chrome.textFont(size: fontSize)]).width
     }
 }

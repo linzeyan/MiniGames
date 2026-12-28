@@ -27,6 +27,9 @@ final class EnvelopesScene: MiniGameScene {
         static let popTime: TimeInterval = 0.1
         static let growTime: TimeInterval = 0.1
         static let popScale: CGFloat = 1.16
+        /// From this amount on a merge throws a ring of gold glints; the
+        /// small, constant merges stay quiet.
+        static let glintFrom = 128
         /// Faster than the animations, so the demo exercises the snap too.
         static let demoInterval: TimeInterval = 0.15
         static let stuckDelay: TimeInterval = 0.3
@@ -146,7 +149,10 @@ final class EnvelopesScene: MiniGameScene {
         for merge in turn.slide.merges {
             guard let node = next[merge.cell] else { continue }
             node.run(.sequence([.wait(forDuration: T.slideTime),
-                                .run { [weak node] in node?.show(merge.value) },
+                                .run { [weak self, weak node] in
+                                    node?.show(merge.value)
+                                    self?.glint(merge)
+                                },
                                 .scale(to: T.popScale, duration: T.popTime / 2),
                                 .scale(to: 1, duration: T.popTime / 2)]))
         }
@@ -170,6 +176,12 @@ final class EnvelopesScene: MiniGameScene {
         }
     }
 
+    /// A big merge throws gold glints; Reduce Motion keeps the pop alone.
+    private func glint(_ merge: Rules.Merge) {
+        guard merge.value >= T.glintFrom, !UIAccessibility.isReduceMotionEnabled else { return }
+        addChild(EnvelopesStyle.glint(at: point(merge.cell)))
+    }
+
     /// Ends every envelope's animation where the rules already have it.
     private func finishAnimations() {
         leaving.forEach { $0.removeFromParent() }
@@ -189,13 +201,16 @@ final class EnvelopesScene: MiniGameScene {
         Haptics.notify(.success)
         AudioManager.shared.play("sfx_frenzy")
         AudioManager.shared.play("sfx_firecracker")
-        let length = min(220, boardRect.height * 0.7)
-        for x in [boardRect.minX - 4, boardRect.maxX + 4] {
-            addChild(EnvelopesStyle.firecrackers(hangingFrom: CGPoint(x: x, y: boardRect.maxY + 30), length: length))
+        // Between the HUD and the tray, so the strings never cover the board.
+        let top = size.height - 128
+        let length = min(190, top - boardRect.maxY - 24)
+        if !UIAccessibility.isReduceMotionEnabled {
+            for x in [boardRect.minX + 34, boardRect.maxX - 34] {
+                addChild(EnvelopesStyle.firecrackers(hangingFrom: CGPoint(x: x, y: top), length: length))
+            }
         }
         addChild(EnvelopesStyle.banner(String(localized: "envelopes.fortune"),
-                                       at: CGPoint(x: size.width / 2, y: boardRect.maxY + 44), duration: 1.6,
-                                       fontSize: 30))
+                                       at: CGPoint(x: size.width / 2, y: boardRect.maxY + 56), duration: 1.6))
     }
 
     private func endGame() {
@@ -209,7 +224,7 @@ final class EnvelopesScene: MiniGameScene {
             AudioManager.shared.play("sfx_gameover")
             addChild(EnvelopesStyle.banner(String(localized: "envelopes.stuck"),
                                            at: CGPoint(x: boardRect.midX, y: boardRect.midY),
-                                           duration: T.endDelay - 0.4, fontSize: 22))
+                                           duration: T.endDelay - 0.4))
         }, .wait(forDuration: T.endDelay), .run { [weak self] in
             self?.onGameOver?(score)
         }]), withKey: "end")

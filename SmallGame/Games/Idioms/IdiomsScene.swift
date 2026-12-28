@@ -27,8 +27,9 @@ final class IdiomsScene: MiniGameScene {
 
     private var level: Int
     private var board: CrossFillBoard?
-    private let levelLabel = SKLabelNode(fontNamed: IdiomsStyle.hudFont)
-    private let hintButton = IdiomsStyle.button("lightbulb.fill", radius: T.hintRadius)
+    private let levelPlate = ChromePlate(icon: .flag, fill: IdiomsStyle.plate, height: T.pillHeight + 6,
+                                         minWidth: T.pillWidth, fontSize: 19)
+    private let hintButton = IdiomsStyle.hintButton(radius: T.hintRadius)
     /// Cleared: the celebration plays, then any tap deals the next level.
     private var isClearing = false
     private var awaitsNext = false
@@ -67,16 +68,9 @@ final class IdiomsScene: MiniGameScene {
     override func didMove(to view: SKView) {
         backgroundColor = UIColor(red: 0.36, green: 0.27, blue: 0.2, alpha: 1)
         addBackdrop("bg_idioms.jpg")
-        let pill = IdiomsStyle.pill(CGRect(x: T.hudInset, y: hudY - T.pillHeight / 2,
-                                           width: T.pillWidth, height: T.pillHeight))
-        levelLabel.fontSize = 17
-        levelLabel.fontColor = .white
-        levelLabel.verticalAlignmentMode = .center
-        levelLabel.position = CGPoint(x: T.hudInset + T.pillWidth / 2, y: hudY)
-        levelLabel.zPosition = 11
-        addChild(pill)
-        addChild(levelLabel)
-        hintButton.position = CGPoint(x: T.hudInset + T.pillWidth + 16 + T.hintRadius, y: hudY)
+        levelPlate.position = CGPoint(x: T.hudInset, y: hudY)
+        levelPlate.zPosition = 10
+        addChild(levelPlate)
         addChild(hintButton)
         deal()
     }
@@ -100,7 +94,8 @@ final class IdiomsScene: MiniGameScene {
         board.onEvent = { [weak self] event in self?.handle(event) }
         addChild(board)
         self.board = board
-        levelLabel.text = String(localized: "idioms.level \(level)")
+        levelPlate.text = String(localized: "idioms.level \(level)")
+        hintButton.position = CGPoint(x: T.hudInset + levelPlate.size.width + 14 + T.hintRadius, y: hudY)
     }
 
     private func handle(_ event: CrossFillBoard.Event) {
@@ -171,6 +166,7 @@ final class IdiomsScene: MiniGameScene {
         } else if isClearing {
             return
         } else if hypot(point.x - hintButton.position.x, point.y - hintButton.position.y) < T.hintRadius + 10 {
+            hintButton.run(.sequence([.scale(to: 0.96, duration: 0.05), .scale(to: 1, duration: 0.1)]))
             board?.hint()
         } else {
             board?.touch(at: point)
@@ -191,11 +187,13 @@ enum IdiomsStyle {
     /// The board's and the cards' characters, givens and written-in alike;
     /// their colors tell them apart.
     static let fontName = "PingFangTC-Semibold"
-    static let hudFont = "PingFangTC-Semibold"
     private static let ink = UIColor(red: 0.13, green: 0.12, blue: 0.11, alpha: 1)
     private static let pencil = UIColor(red: 0.1, green: 0.3, blue: 0.62, alpha: 1)
     private static let gridGreen = UIColor(red: 0.3, green: 0.58, blue: 0.4, alpha: 1)
     private static let cardRed = UIColor(red: 0.82, green: 0.24, blue: 0.2, alpha: 1)
+    /// The HUD's cinnabar, a seal's red.
+    static let plate = UIColor(red: 0.72, green: 0.2, blue: 0.16, alpha: 1)
+    static let cleared = UIColor(red: 0.72, green: 0.2, blue: 0.16, alpha: 1)
 
     static let board = CrossFillBoard.Style(
         fontName: fontName, fontScale: 0.6, baseline: -0.21,
@@ -206,90 +204,104 @@ enum IdiomsStyle {
         cursorTint: UIColor(red: 1, green: 0.9, blue: 0.5, alpha: 1),
         lockedTint: UIColor(red: 0.72, green: 0.9, blue: 0.66, alpha: 1),
         wrongTint: UIColor(red: 1, green: 0.62, blue: 0.6, alpha: 1),
-        minCell: 36, tileOffset: 0) // the card's guide square is centered
+        minCell: 36, tileOffset: 0, // the card's guide square is centered
+        dust: UIColor(red: 0.12, green: 0.11, blue: 0.1, alpha: 0.85))
 
-    /// One square of composition paper: cream, ruled in green.
+    /// One square of composition paper: cream, ruled in green, with a faint
+    /// tooth, a lighter top and the ink outline every sprite on the desk has.
     private static func paper(_ side: CGFloat) -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+        UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
             let rect = CGRect(x: 0, y: 0, width: side, height: side)
-            UIColor(red: 1, green: 0.99, blue: 0.96, alpha: 1).setFill()
-            UIBezierPath(roundedRect: rect, cornerRadius: side * 0.06).fill()
-            gridGreen.withAlphaComponent(0.85).setStroke()
-            let edge = UIBezierPath(rect: rect.insetBy(dx: 1.25, dy: 1.25))
-            edge.lineWidth = 1.5
-            edge.stroke()
+            let shape = UIBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), cornerRadius: side * 0.07)
+            UIColor(red: 1, green: 0.985, blue: 0.94, alpha: 1).setFill()
+            shape.fill()
+            context.cgContext.saveGState()
+            shape.addClip()
+            UIColor(red: 0.6, green: 0.5, blue: 0.35, alpha: 0.1).setFill()
+            UIRectFill(CGRect(x: 0, y: side * 0.78, width: side, height: side * 0.22))
+            grain(in: rect, context: context.cgContext)
+            context.cgContext.restoreGState()
+            gridGreen.withAlphaComponent(0.9).setStroke()
+            let frame = UIBezierPath(rect: rect.insetBy(dx: side * 0.08, dy: side * 0.08))
+            frame.lineWidth = 1.5
+            frame.stroke()
+            Chrome.ink.withAlphaComponent(0.85).setStroke()
+            shape.lineWidth = 1.75
+            shape.stroke()
         }
     }
 
-    /// A character card: white card stock with the red dashed guide cross
-    /// (田字格) children write their characters on.
+    /// Paper tooth: a scatter of faint specks, the same every time.
+    private static func grain(in rect: CGRect, context: CGContext) {
+        var seed: UInt64 = 0x9E37_79B9
+        for _ in 0..<Int(rect.width * rect.height / 40) {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let x = CGFloat(seed >> 40 & 0xFFFF) / 65_535 * rect.width
+            let y = CGFloat(seed >> 20 & 0xFFFF) / 65_535 * rect.height
+            context.setFillColor(UIColor(white: seed & 1 == 0 ? 0.55 : 1, alpha: 0.12).cgColor)
+            context.fill(CGRect(x: x, y: y, width: 1, height: 1))
+        }
+    }
+
+    /// A character card: cream card stock with the red dashed guide cross
+    /// (田字格) children write their characters on, and an ink outline.
     private static func card(_ size: CGSize) -> UIImage {
-        UIGraphicsImageRenderer(size: size).image { _ in
+        UIGraphicsImageRenderer(size: size).image { context in
             let rect = CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1)
-            let shape = UIBezierPath(roundedRect: rect, cornerRadius: 6)
-            UIColor(red: 0.99, green: 0.98, blue: 0.95, alpha: 1).setFill()
+            let shape = UIBezierPath(roundedRect: rect, cornerRadius: 7)
+            UIColor(red: 0.995, green: 0.98, blue: 0.94, alpha: 1).setFill()
             shape.fill()
-            let square = rect.insetBy(dx: 4, dy: (rect.height - rect.width + 8) / 2)
-            cardRed.withAlphaComponent(0.55).setStroke()
+            context.cgContext.saveGState()
+            shape.addClip()
+            UIColor(red: 0.6, green: 0.5, blue: 0.35, alpha: 0.12).setFill()
+            UIRectFill(CGRect(x: 0, y: size.height * 0.82, width: size.width, height: size.height * 0.18))
+            grain(in: rect, context: context.cgContext)
+            context.cgContext.restoreGState()
+            let square = rect.insetBy(dx: 5, dy: (rect.height - rect.width + 10) / 2)
+            cardRed.withAlphaComponent(0.7).setStroke()
             let frame = UIBezierPath(rect: square)
-            frame.lineWidth = 1
+            frame.lineWidth = 1.25
             frame.stroke()
             let cross = UIBezierPath()
             cross.move(to: CGPoint(x: square.midX, y: square.minY))
             cross.addLine(to: CGPoint(x: square.midX, y: square.maxY))
             cross.move(to: CGPoint(x: square.minX, y: square.midY))
             cross.addLine(to: CGPoint(x: square.maxX, y: square.midY))
-            cross.lineWidth = 0.75
-            cross.setLineDash([2, 2], count: 2, phase: 0)
-            cardRed.withAlphaComponent(0.4).setStroke()
+            cross.lineWidth = 1
+            cross.setLineDash([3, 2], count: 2, phase: 0)
+            cardRed.withAlphaComponent(0.6).setStroke()
             cross.stroke()
-            UIColor(white: 0, alpha: 0.25).setStroke()
-            shape.lineWidth = 1.5
+            Chrome.ink.setStroke()
+            shape.lineWidth = 2
             shape.stroke()
         }
     }
 
-    static func pill(_ rect: CGRect) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: rect.height / 2)
-        pill.fillColor = UIColor(white: 0, alpha: 0.35)
-        pill.strokeColor = .clear
-        pill.zPosition = 10
-        return pill
-    }
-
-    /// Centered announcement on a pill; it stays until the next level is dealt.
+    /// A banner on a plate; it stays until the next level is dealt.
     static func banner(_ text: String, at position: CGPoint) -> SKNode {
-        let label = SKLabelNode(fontNamed: hudFont)
-        label.text = text
-        label.fontSize = 17
-        label.fontColor = .white
-        label.verticalAlignmentMode = .center
-        let width = label.frame.width + 32
-        let banner = pill(CGRect(x: -width / 2, y: -22, width: width, height: 44))
-        banner.fillColor = UIColor(white: 0, alpha: 0.6)
+        let label = Chrome.label(text, font: Chrome.textFont(size: 20))
+        let banner = Chrome.plateNode(size: CGSize(width: label.frame.width + 44, height: 50), fill: cleared)
+        label.zPosition = 1
         banner.addChild(label)
         banner.position = position
         banner.zPosition = 20
         banner.name = "banner"
-        banner.setScale(0.6)
-        banner.run(.scale(to: 1, duration: 0.15))
+        banner.alpha = 0
+        banner.setScale(0.96)
+        let enter = SKAction.group([.fadeIn(withDuration: 0.18), .scale(to: 1, duration: 0.18)])
+        enter.timingMode = .easeOut
+        banner.run(enter)
         return banner
     }
 
-    /// A round HUD button showing an SF Symbol.
-    static func button(_ symbol: String, radius: CGFloat) -> SKShapeNode {
-        let disc = SKShapeNode(circleOfRadius: radius)
-        disc.fillColor = UIColor(white: 0, alpha: 0.35)
-        disc.strokeColor = UIColor(white: 1, alpha: 0.3)
-        disc.lineWidth = 1
-        disc.zPosition = 10
-        let config = UIImage.SymbolConfiguration(pointSize: radius * 0.8, weight: .bold)
-        if let symbol = UIImage(systemName: symbol, withConfiguration: config)?
-            .withTintColor(UIColor(red: 1, green: 0.86, blue: 0.4, alpha: 1), renderingMode: .alwaysOriginal) {
-            // Redrawn at screen scale; a symbol's own image can come out soft as a texture.
-            let image = UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }
-            disc.addChild(SKSpriteNode(texture: SKTexture(image: image), size: symbol.size))
-        }
-        return disc
+    /// The hint: a light bulb on a round HUD plate.
+    static func hintButton(radius: CGFloat) -> SKNode {
+        let button = Chrome.plateNode(size: CGSize(width: radius * 2, height: radius * 2), fill: plate, radius: radius)
+        button.zPosition = 10
+        let bulb = SKSpriteNode(imageNamed: "words_bulb")
+        bulb.size = CGSize(width: radius * 1.35, height: radius * 1.35)
+        bulb.zPosition = 1
+        button.addChild(bulb)
+        return button
     }
 }

@@ -23,8 +23,8 @@ final class GalleryPuzzleNode: SKNode {
     private let back: GalleryButton
     private let borders: GalleryButton
     private let ghostSwitch: GalleryButton
-    private let counter = GalleryStyle.label("", size: 15, color: GalleryStyle.cream, font: GalleryStyle.body)
-    private let counterPill = SKShapeNode()
+    private let counter = ChromePlate(icon: .layers, fill: GalleryStyle.walnut, height: 40, fontSize: 17,
+                                      align: .right)
 
     private enum Grab {
         case tray(piece: Int, start: CGPoint)
@@ -47,9 +47,9 @@ final class GalleryPuzzleNode: SKNode {
         let ceiling = size.height - max(insets.top, 20) - T.hudHeight
         let floor = toolbarY + T.toolbarHeight / 2
         area = CGRect(x: 0, y: floor, width: size.width, height: ceiling - floor)
-        back = GalleryButton(symbol: "chevron.left", title: String(localized: "gallery.back"))
-        borders = GalleryButton(symbol: "square.dashed", title: String(localized: "gallery.borders"))
-        ghostSwitch = GalleryButton(symbol: "photo", title: String(localized: "gallery.ghost"))
+        back = GalleryButton(glyph: .back, title: String(localized: "gallery.back"))
+        borders = GalleryButton(glyph: .border, title: String(localized: "gallery.borders"))
+        ghostSwitch = GalleryButton(glyph: .picture, title: String(localized: "gallery.ghost"))
         super.init()
         tray.position = CGPoint(x: 0, y: trayY)
         tray.zPosition = 10
@@ -86,23 +86,15 @@ final class GalleryPuzzleNode: SKNode {
             button.zPosition = 20
             addChild(button)
         }
-        counterPill.zPosition = 20
-        counterPill.position = CGPoint(x: size.width - 16, y: toolbarY)
-        addChild(counterPill)
-        counter.zPosition = 21
+        counter.zPosition = 20
+        counter.position = CGPoint(x: size.width - 16, y: toolbarY)
         addChild(counter)
     }
 
     var bordersOnly: Bool { borders.isOn }
 
     func setCount(placed: Int, of total: Int) {
-        counter.attributedText = GalleryStyle.tabular("\(placed) / \(total)", size: 16, color: GalleryStyle.cream)
-        let width = counter.frame.width + 28
-        counterPill.path = CGPath(roundedRect: CGRect(x: -width, y: -18, width: width, height: 36),
-                                  cornerWidth: 18, cornerHeight: 18, transform: nil)
-        counterPill.fillColor = UIColor(white: 0, alpha: 0.45)
-        counterPill.strokeColor = GalleryStyle.gilt.withAlphaComponent(0.4)
-        counter.position = CGPoint(x: counterPill.position.x - width / 2, y: counterPill.position.y)
+        counter.text = "\(placed)/\(total)"
     }
 
     func setBordersOnly(_ isOn: Bool) {
@@ -184,8 +176,8 @@ final class GalleryPuzzleNode: SKNode {
         let shadow = SKSpriteNode(texture: node.texture, size: node.size)
         shadow.color = .black
         shadow.colorBlendFactor = 1
-        shadow.alpha = 0.35
-        shadow.position = CGPoint(x: 3, y: -5)
+        shadow.alpha = 0.25
+        shadow.position = CGPoint(x: 6, y: -10)
         shadow.zPosition = -1
         node.addChild(shadow)
         addChild(node)

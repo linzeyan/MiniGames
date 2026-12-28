@@ -65,9 +65,9 @@ extension BeetlesScene {
         let width = size.width - 32
         let card = SKShapeNode(rect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
                                cornerRadius: 20)
-        card.fillColor = BeetlesStyle.bark
-        card.strokeColor = BeetlesStyle.gold
-        card.lineWidth = 2
+        card.fillColor = BeetlesStyle.plate
+        card.strokeColor = Chrome.ink
+        card.lineWidth = Chrome.outline
         card.position = CGPoint(x: size.width / 2, y: size.height / 2)
         layer.addChild(card)
         return (layer, card)

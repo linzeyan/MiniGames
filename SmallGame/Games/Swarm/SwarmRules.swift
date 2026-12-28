@@ -48,6 +48,42 @@ enum SwarmRules {
         case bun
     }
 
+    /// Body sizes and every reach measured from a body, in points: round 1's
+    /// numbers times `scale`. The art pass draws the kid and the bugs 1.6x;
+    /// `pace` is the bugs' speed against round 1 (SwarmSimulationTests).
+    struct Field {
+        var scale: CGFloat
+        var pace: CGFloat
+        var contactScale: CGFloat = 1
+
+        static let current = Field(scale: 1.6, pace: 0.9, contactScale: 0.8)
+
+        var playerSize: CGSize { CGSize(width: 30 * scale, height: 40 * scale) }
+        /// Kid-to-bug-center distance that hurts.
+        var contact: CGFloat { 22 * scale * contactScale }
+        var marbleHit: CGFloat { 16 * scale }
+        var topHit: CGFloat { 22 * scale }
+        /// How far around the kid each bug aims, so the swarm surrounds.
+        var spread: CGFloat { 36 * scale }
+        var topOrbit: CGFloat { 64 * scale }
+        var candyMagnet: CGFloat { 70 * scale }
+        var candyPickUp: CGFloat { 16 * scale }
+        var marbleSide: CGFloat { 14 * scale }
+        var topSide: CGFloat { 28 * scale }
+
+        func side(of bug: Bug) -> CGFloat {
+            switch bug {
+            case .ant: 30 * scale
+            case .mosquito: 28 * scale
+            case .beetle: 46 * scale
+            }
+        }
+
+        func swatterReach(level: Int) -> CGFloat {
+            SwarmRules.swatterReach(level: level) * scale
+        }
+    }
+
     // MARK: - Difficulty
 
     /// A survival run has no levels, so every five seconds survived counts
@@ -146,7 +182,6 @@ enum SwarmRules {
     }
 
     static let topDamage: Double = 1
-    static let topOrbit: CGFloat = 64
     /// Radians per second.
     static let topSpin: CGFloat = 3.2
     /// A bug a top just hit is immune to tops this long, or one pass would

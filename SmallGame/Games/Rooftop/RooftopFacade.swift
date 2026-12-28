@@ -15,6 +15,11 @@ enum RooftopFacade {
         sprite(parent, color: color.mixed(with: .white, by: 0.35), parapet, depth: 0.2)
         sprite(parent, color: UIColor(white: 0, alpha: 0.14), CGRect(x: x0, y: top - 0.55, width: width, height: 0.1),
                depth: 0.2)
+        // The sprites' dark outline: the coping on top and both side edges.
+        let line = 0.07
+        sprite(parent, color: Chrome.ink, CGRect(x: x0, y: top - line, width: width, height: line), depth: 0.25)
+        sprite(parent, color: Chrome.ink, CGRect(x: x0, y: top - 40, width: line, height: 40), depth: 0.25)
+        sprite(parent, color: Chrome.ink, CGRect(x: x1 - line, y: top - 40, width: line, height: 40), depth: 0.25)
         guard width > 2 else { return }
         let sign = width > 7 && rng.unit() < 0.55
         let signLeft = rng.unit() < 0.5

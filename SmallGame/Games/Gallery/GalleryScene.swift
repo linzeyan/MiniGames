@@ -11,7 +11,8 @@ final class GalleryScene: MiniGameScene {
         static let demoStep: TimeInterval = 0.32
         static let demoFlight: TimeInterval = 0.24
         static let demoRest: TimeInterval = 2.4
-        static let cardDelay: TimeInterval = 1.3
+        static let cardDelay: TimeInterval = 2.2
+        static let wallBeat: TimeInterval = 0.9
     }
 
     private enum Mode {
@@ -64,8 +65,7 @@ final class GalleryScene: MiniGameScene {
 
     override func didMove(to view: SKView) {
         backgroundColor = GalleryStyle.wall
-        addBackdrop("bg_gallery.jpg", in: CGRect(x: 0, y: -size.height * 0.16, width: size.width,
-                                                 height: size.height * 1.16))
+        addBackdrop("bg_gallery.jpg")
         view.addGestureRecognizer(pinch)
         if let id = pinnedPainting, let painting = GalleryCatalog.painting(id) {
             if GalleryRules.tiers.contains(pinnedPieces) {
@@ -145,10 +145,11 @@ final class GalleryScene: MiniGameScene {
         clearMode()
         self.session = session
         let width = GalleryPuzzleNode.boardWidth(aspect: CGFloat(painting.aspect), size: size, insets: insets)
-        let board = GalleryBoardNode(pieces: pieces, textures: textures, ghost: easel.ghost, cut: session.cut,
-                                     width: width, placed: session.placed)
+        let board = GalleryBoardNode(pieces: pieces, easel: easel, cut: session.cut, width: width,
+                                     placed: session.placed)
         let box = CGSize(width: pieces.cell.width + 2 * pieces.pad, height: pieces.cell.height + 2 * pieces.pad)
-        let tray = GalleryTrayNode(width: size.width, textures: textures, pieceBox: box)
+        let tray = GalleryTrayNode(width: size.width, textures: textures, pieceBox: box,
+                                   brightness: easel.brightness)
         let puzzle = GalleryPuzzleNode(board: board, tray: tray, size: size, insets: insets)
         puzzle.onPlaced = { [weak self] piece in self?.placed(piece) }
         puzzle.onBack = { [weak self] in self?.showWall(revealing: painting.id) }
@@ -194,15 +195,15 @@ final class GalleryScene: MiniGameScene {
         save.collect(session)
         saves.save(save, for: .gallery)
         onRecord?(save.record)
-        puzzle.board.glow(reduceMotion: UIAccessibility.isReduceMotionEnabled)
+        puzzle.board.finish(reduceMotion: UIAccessibility.isReduceMotionEnabled)
         AudioManager.shared.play("sfx_gallery_done")
         Haptics.notify(.success)
         let stopsOnCard = !isDemo || pinnedPainting != nil
         run(.sequence([.wait(forDuration: stopsOnCard ? T.cardDelay : T.demoRest), .run { [weak self] in
             guard let self else { return }
             if stopsOnCard {
-                showCard(for: painting)
                 showWall(revealing: painting.id)
+                run(.wait(forDuration: T.wallBeat)) { [weak self] in self?.showCard(for: painting) }
             } else if let next = nextDemoPainting() {
                 open(next, tier: GalleryRules.tiers[0])
             }

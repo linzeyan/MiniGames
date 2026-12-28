@@ -35,12 +35,28 @@ nonisolated enum GalleryCutter {
         let pieces: Pieces
         let textures: [SKTexture]
         let ghost: SKTexture?
+        let picture: SKTexture
+        /// The painting's mean luminance, 0...1.
+        let brightness: CGFloat
     }
 
     static func easel(for name: String, by cut: GalleryRules.Cut) -> Easel? {
         guard let picture = image(named: name), let pieces = Self.cut(picture, by: cut) else { return nil }
+        let ghost = image(named: name, maxPixels: 1024)
         return Easel(pieces: pieces, textures: pieces.images.map { SKTexture(cgImage: $0) },
-                     ghost: image(named: name, maxPixels: 1024).map { SKTexture(cgImage: $0) })
+                     ghost: ghost.map { SKTexture(cgImage: $0) }, picture: SKTexture(cgImage: picture),
+                     brightness: ghost.map { brightness(of: $0) } ?? 0.5)
+    }
+
+    /// Mean luminance, from the picture drawn down to one pixel.
+    static func brightness(of picture: CGImage) -> CGFloat {
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0.5 }
+        context.interpolationQuality = .medium
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return (0.2126 * CGFloat(pixel[0]) + 0.7152 * CGFloat(pixel[1]) + 0.0722 * CGFloat(pixel[2])) / 255
     }
 
     static func cut(_ picture: CGImage, by cut: GalleryRules.Cut) -> Pieces? {
@@ -81,14 +97,20 @@ nonisolated enum GalleryCutter {
         context.interpolationQuality = .high
         context.draw(picture, in: CGRect(x: -box.minX, y: box.maxY - size.height, width: size.width,
                                          height: size.height))
-        // Clipped, so only the inner half of each stroke shows: a dark rim
-        // with a lighter line inside it reads as a cut edge.
+        // Clipped, so only the inner half of each stroke shows. Shifted down
+        // right, the light stroke shows along the top left edges; shifted up
+        // left, the dark one along the bottom right: a raised, cut piece.
+        for (shift, gray, alpha) in [(CGFloat(1), CGFloat(1), CGFloat(0.5)), (-1, 0, 0.45)] {
+            context.saveGState()
+            context.translateBy(x: shift * bevel, y: -shift * bevel)
+            context.addPath(path)
+            context.setStrokeColor(CGColor(gray: gray, alpha: alpha))
+            context.setLineWidth(bevel * 4)
+            context.strokePath()
+            context.restoreGState()
+        }
         context.addPath(path)
-        context.setStrokeColor(CGColor(gray: 1, alpha: 0.22))
-        context.setLineWidth(bevel * 3)
-        context.strokePath()
-        context.addPath(path)
-        context.setStrokeColor(CGColor(gray: 0, alpha: 0.55))
+        context.setStrokeColor(CGColor(gray: 0, alpha: 0.6))
         context.setLineWidth(bevel)
         context.strokePath()
         return context.makeImage()

@@ -174,90 +174,15 @@ struct MenuView: View {
     }
 }
 
-/// One tappable game tile: sprite, name, and personal best.
-private struct GameCard: View {
-    let game: GameID
-    let best: Int
-
-    @Environment(\.displayScale) private var displayScale
-
-    var body: some View {
-        VStack(spacing: 12) {
-            // UIImage(named:) resolves loose bundle PNGs (the SpriteKit
-            // textures); SwiftUI's Image(_:) only searches asset catalogs.
-            Image(uiImage: UIImage(named: game.menuSprite) ?? UIImage())
-                .resizable()
-                .scaledToFit()
-                .frame(height: 56)
-                .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
-            Text(game.displayNameKey)
-                .font(.system(.headline, design: .rounded))
-                .foregroundStyle(.white)
-            Text(game.recordLine(best))
-                .font(.system(.caption, design: .rounded))
-                .foregroundStyle(.white.opacity(0.75))
-        }
-        .frame(maxWidth: .infinity, minHeight: 220)
-        .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
-        // The game's own backdrop previews the scene. Top-aligned: backdrops
-        // keep their centers empty for gameplay, so the moon / cave mouth /
-        // water surface / tree line all sit at the top. The accent wash plus
-        // the text shadow keep white text legible on the pale snow art.
-        .background(alignment: .top) {
-            Image(uiImage: MenuArt.card(game.backdrop, scale: displayScale))
-                .resizable()
-                .scaledToFill()
-                .overlay(LinearGradient(colors: game.accentColors.map { $0.opacity(0.7) },
-                                        startPoint: .topLeading, endPoint: .bottomTrailing))
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 22))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22)
-                .stroke(.white.opacity(0.18), lineWidth: 1)
-        )
-    }
-}
-
-/// Placeholder tile promising more games, always the last in the grid.
-/// Deliberately inert — it matches the game cards in size, but nothing
-/// happens on tap.
-private struct ComingSoonCard: View {
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "hammer.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(.white.opacity(0.45))
-                .frame(height: 56)
-            Text("menu.coming_soon")
-                .font(.system(.headline, design: .rounded))
-                .foregroundStyle(.white.opacity(0.7))
-            Text("menu.coming_soon.note")
-                .font(.system(.caption, design: .rounded))
-                .foregroundStyle(.white.opacity(0.5))
-        }
-        .frame(maxWidth: .infinity, minHeight: 220)
-        .background(
-            RoundedRectangle(cornerRadius: 22)
-                .fill(LinearGradient(colors: [.white.opacity(0.16), .white.opacity(0.07)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22)
-                .strokeBorder(.white.opacity(0.15), style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
-        )
-        .allowsHitTesting(false)
-    }
-}
-
 extension GameID {
     /// Bundled sprite shown on the menu card.
     var menuSprite: String {
         switch self {
         case .tower: "player_jump"
-        case .shaft: "tile_spikes"
-        case .fishing: "octopus"
+        case .shaft: "shaft_icon"
+        case .fishing: "fishing_icon"
         case .snowball: "enemy_stand"
-        case .defense: "def_slingshot"
+        case .defense: "def_menu"
         case .swarm: "item_swatter"
         case .raid: "toy_plane"
         case .lab: "lab_rack"

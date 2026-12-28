@@ -19,6 +19,20 @@ enum ShaftRules {
     static let ceilingDamage = 4
     static let spikeDamage = 4
 
+    /// Points. The hero grew from 26 x 34 to carry the screen; the platform
+    /// narrowed by the same amount so the landing span, half of (platform +
+    /// hero) width, stays 57 pt (docs/games/shaft.md, "Scale").
+    static let playerSize = CGSize(width: 47, height: 61)
+    static let platformSize = CGSize(width: 67, height: 16)
+    /// The ceiling hurts when the hero's head reaches this far below the
+    /// screen's top: 90 for the old 34 pt hero, so the feet meet it at the
+    /// same height as before.
+    static let ceilingLine: Double = 90 - (61 - 34)
+    /// Platforms vanish into the ceiling this far below the top, as before.
+    static let platformCeiling: Double = 80
+    /// The run ends when the feet drop this far below the screen's bottom.
+    static let fallMargin: Double = 34
+
     static func hpAfterLanding(_ hp: Int, on kind: PlatformKind) -> Int {
         switch kind {
         case .normal, .conveyor, .fragile:

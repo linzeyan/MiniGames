@@ -56,7 +56,8 @@ targets:
         CFBundleLocalizations:
           - zh-Hant
           - en
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false

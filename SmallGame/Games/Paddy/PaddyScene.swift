@@ -202,7 +202,7 @@ final class PaddyScene: MiniGameScene {
             case .spawned(let id) where game.foes.first(where: { $0.id == id })?.critter.isBoss == true:
                 AudioManager.shared.play("sfx_snort")
                 Haptics.notify(.warning)
-                announce(PaddyStyle.localized("paddy.boss"), color: PaddyStyle.barnRed)
+                announce(PaddyStyle.localized("paddy.boss"), fill: PaddyStyle.barnRed)
             case .leaked:
                 AudioManager.shared.play("sfx_hurt", volume: 0.6)
                 Haptics.impact(.heavy)
@@ -228,9 +228,9 @@ final class PaddyScene: MiniGameScene {
         let opened = save.unlocked.subtracting(before)
         if let map = opened.first {
             Haptics.notify(.success)
-            announce(String(localized: "paddy.unlocked \(PaddyStyle.name(map: map))"), color: PaddyStyle.straw)
+            announce(String(localized: "paddy.unlocked \(PaddyStyle.name(map: map))"), fill: PaddyStyle.straw)
         } else if PaddyRules.isBossWave(wave) {
-            announce(String(localized: "paddy.boss_wave \(wave)"), color: PaddyStyle.barnRed)
+            announce(String(localized: "paddy.boss_wave \(wave)"), fill: PaddyStyle.barnRed)
         } else {
             announce(String(localized: "paddy.wave \(wave)"))
         }
@@ -246,9 +246,9 @@ final class PaddyScene: MiniGameScene {
         onGameOver?(game.wave)
     }
 
-    func announce(_ text: String, color: UIColor = PaddyStyle.cream) {
+    func announce(_ text: String, fill: UIColor = PaddyStyle.plate) {
         children.filter { $0.name == "banner" }.forEach { $0.removeFromParent() }
-        let banner = PaddyStyle.banner(text, at: CGPoint(x: size.width / 2, y: size.height * 0.64), color: color)
+        let banner = PaddyStyle.banner(text, at: CGPoint(x: size.width / 2, y: size.height * 0.64), fill: fill)
         banner.name = "banner"
         addChild(banner)
     }

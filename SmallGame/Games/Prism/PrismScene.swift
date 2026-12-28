@@ -40,10 +40,10 @@ final class PrismScene: MiniGameScene {
     private var selectedSlot: Int?
     private var isClearing = false
 
-    private let levelLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let levelPlate = ChromePlate(fill: GameID.prism.plateColor)
     private let status = SKNode()
-    private let undoButton = PrismStyle.button("arrow.uturn.backward")
-    private let restartButton = PrismStyle.button("arrow.counterclockwise")
+    private let undoButton = PrismStyle.button(.undo)
+    private let restartButton = PrismStyle.button(.restart)
 
     // Debug/automation hook: `simctl launch ... -prism.demo YES` plays each
     // level's own solution — without touch input, the only way to watch the
@@ -71,13 +71,9 @@ final class PrismScene: MiniGameScene {
         dusk.position = CGPoint(x: size.width / 2, y: size.height / 2)
         dusk.zPosition = -9
         addChild(dusk)
-        addChild(PrismStyle.pill(CGRect(x: 16, y: size.height - 98, width: 128, height: 36)))
-        levelLabel.fontSize = 17
-        levelLabel.fontColor = .white
-        levelLabel.verticalAlignmentMode = .center
-        levelLabel.position = CGPoint(x: 80, y: size.height - 80)
-        levelLabel.zPosition = 11
-        addChild(levelLabel)
+        levelPlate.position = CGPoint(x: 16, y: size.height - 80)
+        levelPlate.zPosition = 11
+        addChild(levelPlate)
         status.position = CGPoint(x: 152, y: size.height - 80)
         status.zPosition = 10
         addChild(status)
@@ -106,7 +102,8 @@ final class PrismScene: MiniGameScene {
         selectedSlot = nil
         isClearing = false
         demoIndex = 0
-        levelLabel.text = String(localized: "prism.level \(level)")
+        levelPlate.text = String(localized: "prism.level \(level)")
+        status.position.x = 16 + levelPlate.size.width + 8
         refresh(animated: false)
     }
 
@@ -145,7 +142,7 @@ final class PrismScene: MiniGameScene {
         }
         let text = now == .trayLeft ? String(localized: "prism.needs.tray") : String(localized: "prism.needs.light")
         needBanner?.removeFromParent()
-        let banner = PrismStyle.banner(text, at: table.middle, duration: T.needHold, size: 15)
+        let banner = PrismStyle.banner(text, at: table.middle, duration: T.needHold)
         addChild(banner)
         needBanner = banner
         Haptics.notify(.warning)
@@ -180,6 +177,7 @@ final class PrismScene: MiniGameScene {
         isClearing = true
         onRecord?(level)
         AudioManager.shared.play("sfx_prism_clear")
+        table.celebrate(board)
         Haptics.notify(.success)
         addChild(PrismStyle.banner(String(localized: "prism.cleared"), at: table.middle, duration: T.clearDelay - 0.4))
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in

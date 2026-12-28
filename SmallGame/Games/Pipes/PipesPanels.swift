@@ -12,32 +12,32 @@ extension PipesStyle {
         return label
     }
 
-    static func pill(_ rect: CGRect, fill: UIColor = ink) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: rect.height / 2)
-        pill.fillColor = fill
-        pill.strokeColor = UIColor(white: 1, alpha: 0.12)
-        pill.lineWidth = 1
-        pill.zPosition = 10
-        return pill
+    /// Kit text: rounded type in the ink outline.
+    static func outlined(_ text: String, size: CGFloat, color: UIColor = .white, digits: Bool = false)
+        -> SKLabelNode {
+        Chrome.label(text, font: digits ? Chrome.numberFont(size: size) : Chrome.textFont(size: size), color: color)
     }
 
-    /// A round HUD button showing an SF Symbol, 56 points across.
-    static func button(_ symbol: String) -> SKShapeNode {
-        let disc = SKShapeNode(circleOfRadius: 28)
-        disc.fillColor = ink
-        disc.strokeColor = UIColor(white: 1, alpha: 0.22)
-        disc.lineWidth = 1
-        disc.zPosition = 10
-        disc.addChild(self.symbol(symbol, size: 21))
-        return disc
+    /// A painted sheet-metal plate in the kit's outline, centered on `rect`.
+    static func pill(_ rect: CGRect, fill: UIColor = steel) -> SKSpriteNode {
+        let plate = Chrome.plateNode(size: rect.size, fill: fill)
+        plate.position = CGPoint(x: rect.midX, y: rect.midY)
+        plate.zPosition = 10
+        return plate
     }
 
-    /// A text button; the main one brass with dark text.
-    static func textButton(_ text: String, width: CGFloat, height: CGFloat = 48, primary: Bool) -> SKShapeNode {
-        let rect = CGRect(x: -width / 2, y: -height / 2, width: width, height: height)
-        let button = pill(rect, fill: primary ? brass : UIColor(white: 1, alpha: 0.12))
-        button.strokeColor = primary ? .clear : UIColor(white: 1, alpha: 0.3)
-        button.addChild(label(text, size: 17, color: primary ? outline : paper))
+    /// A round HUD button: a steel plate with a white glyph, 56 points across.
+    static func button(_ glyph: Chrome.Glyph) -> SKNode {
+        Chrome.roundButton(glyph, fill: steel, diameter: 56)
+    }
+
+    /// A text button; the main one brass.
+    static func textButton(_ text: String, width: CGFloat, height: CGFloat = 48, primary: Bool) -> SKNode {
+        let button = pill(CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
+                          fill: primary ? brass : steel)
+        let label = outlined(text, size: 18)
+        label.zPosition = 1
+        button.addChild(label)
         return button
     }
 
@@ -45,26 +45,16 @@ extension PipesStyle {
         node.run(.sequence([.scale(to: 0.96, duration: 0.06), .scale(to: 1, duration: 0.1)]))
     }
 
-    /// A short line over the roof that fades on its own.
-    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval, size: CGFloat = 19) -> SKNode {
-        let text = label(text, size: size, color: brass)
-        let width = text.frame.width + 44
-        let banner = pill(CGRect(x: -width / 2, y: -24, width: width, height: 48))
-        banner.strokeColor = brass.withAlphaComponent(0.45)
-        banner.addChild(text)
-        banner.position = position
+    /// A short line over the roof that fades on its own; brass for a job done.
+    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval, done: Bool = false) -> SKNode {
+        let banner = Chrome.banner(text, fill: done ? brassDeep : steel, at: position, duration: duration)
         banner.zPosition = 40
-        banner.alpha = 0
-        banner.setScale(0.92)
-        let appear = SKAction.group([.fadeIn(withDuration: 0.18), .scale(to: 1, duration: 0.18)])
-        appear.timingMode = .easeOut
-        banner.run(.sequence([appear, .wait(forDuration: duration), .fadeOut(withDuration: 0.25), .removeFromParent()]))
         return banner
     }
 
     /// A number floating up off a cell: points won or lost.
     static func float(_ text: String, at position: CGPoint, color: UIColor) -> SKNode {
-        let node = label(text, size: 18, color: color, font: digits)
+        let node = outlined(text, size: 20, color: color, digits: true)
         node.position = position
         node.zPosition = 45
         let drift = PipesStyle.reduceMotion ? SKAction.wait(forDuration: 0.6) : .moveBy(x: 0, y: 34, duration: 0.6)
@@ -80,18 +70,15 @@ final class PipesPicker: SKNode {
 
     init(size: CGSize, cleared: Int, best: Int) {
         super.init()
-        let title = PipesStyle.label(String(localized: "game.pipes.name"), size: 34)
+        let title = PipesStyle.outlined(String(localized: "game.pipes.name"), size: 34)
         title.position = CGPoint(x: size.width / 2, y: size.height / 2 + 170)
-        let ask = PipesStyle.label(String(localized: "pipes.pick"), size: 17,
-                                   color: PipesStyle.paper.withAlphaComponent(0.85))
+        title.zPosition = 11
+        let ask = PipesStyle.outlined(String(localized: "pipes.pick"), size: 17, color: PipesStyle.paper)
         ask.position = CGPoint(x: size.width / 2, y: title.position.y - 40)
+        ask.zPosition = 11
         let plateWidth = max(title.frame.width, ask.frame.width) + 56
-        let plate = SKShapeNode(rect: CGRect(x: (size.width - plateWidth) / 2, y: ask.position.y - 24,
-                                             width: plateWidth, height: 92), cornerRadius: 22)
-        plate.fillColor = PipesStyle.ink
-        plate.strokeColor = UIColor(white: 1, alpha: 0.12)
-        plate.lineWidth = 1
-        addChild(plate)
+        addChild(PipesStyle.pill(CGRect(x: (size.width - plateWidth) / 2, y: ask.position.y - 24,
+                                        width: plateWidth, height: 92)))
         addChild(title)
         addChild(ask)
         let width = min(size.width - 40, 360)
@@ -137,21 +124,15 @@ final class PipesPicker: SKNode {
         let node = SKNode()
         node.position = CGPoint(x: frame.midX, y: frame.midY)
         let local = CGRect(x: -frame.width / 2, y: -frame.height / 2, width: frame.width, height: frame.height)
-        let shadow = SKShapeNode(rect: local.offsetBy(dx: 0, dy: -4), cornerRadius: 22)
-        shadow.fillColor = UIColor(white: 0, alpha: 0.3)
-        shadow.strokeColor = .clear
-        node.addChild(shadow)
-        let face = SKShapeNode(rect: local, cornerRadius: 22)
-        face.fillColor = PipesStyle.ink
-        face.strokeColor = PipesStyle.brass.withAlphaComponent(0.5)
-        face.lineWidth = 1.5
+        let face = Chrome.plateNode(size: frame.size, fill: PipesStyle.steel, radius: 22)
+        face.zPosition = -1
         node.addChild(face)
         let icon = row.mode == .puzzle ? puzzleIcon() : rushIcon()
         icon.position = CGPoint(x: local.minX + 62, y: 0)
         node.addChild(icon)
         let textX = local.minX + 124
         let textWidth = local.maxX - 20 - textX
-        let title = PipesStyle.label(row.title, size: 24)
+        let title = PipesStyle.outlined(row.title, size: 24)
         title.horizontalAlignmentMode = .left
         title.position = CGPoint(x: textX, y: 38)
         node.addChild(title)
@@ -162,7 +143,7 @@ final class PipesPicker: SKNode {
         note.preferredMaxLayoutWidth = textWidth
         note.position = CGPoint(x: textX, y: 20)
         node.addChild(note)
-        let record = PipesStyle.label(row.record, size: 16, color: PipesStyle.brass)
+        let record = PipesStyle.outlined(row.record, size: 17, color: PipesStyle.brass)
         record.horizontalAlignmentMode = .left
         record.position = CGPoint(x: textX, y: -46)
         node.addChild(record)
@@ -198,12 +179,9 @@ final class PipesPicker: SKNode {
         let node = SKNode()
         let tank = PipesStyle.sprite("pipes_tank_a", side: 76)
         node.addChild(tank)
-        let badge = SKShapeNode(circleOfRadius: 19)
-        badge.fillColor = PipesStyle.brass
-        badge.strokeColor = PipesStyle.outline
-        badge.lineWidth = 2
+        let badge = Chrome.iconNode(.clock, size: 30)
         badge.position = CGPoint(x: 26, y: -24)
-        badge.addChild(PipesStyle.symbol("stopwatch.fill", size: 18, color: PipesStyle.outline))
+        badge.zPosition = 1
         node.addChild(badge)
         return node
     }
@@ -221,21 +199,19 @@ final class PipesPanel: SKNode {
         addChild(scrim)
         let width = min(size.width - 56, 320)
         let height = 120 + CGFloat(lines.count) * 30 + CGFloat(actions.count) * 60
-        let card = SKShapeNode(rect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
-                               cornerRadius: 24)
-        card.fillColor = UIColor(red: 0.11, green: 0.15, blue: 0.2, alpha: 0.97)
-        card.strokeColor = PipesStyle.brass.withAlphaComponent(0.5)
-        card.lineWidth = 1.5
+        let card = Chrome.plateNode(size: CGSize(width: width, height: height), fill: PipesStyle.steel, radius: 24)
         card.position = CGPoint(x: size.width / 2, y: size.height / 2)
         addChild(card)
         var y = height / 2 - 44
-        let heading = PipesStyle.label(title, size: 26)
+        let heading = PipesStyle.outlined(title, size: 26)
         heading.position = CGPoint(x: 0, y: y)
+        heading.zPosition = 1
         card.addChild(heading)
         y -= 46
         for (line, color) in lines {
-            let label = PipesStyle.label(line, size: 17, color: color)
+            let label = PipesStyle.outlined(line, size: 17, color: color)
             label.position = CGPoint(x: 0, y: y)
+            label.zPosition = 1
             card.addChild(label)
             y -= 30
         }
@@ -243,6 +219,7 @@ final class PipesPanel: SKNode {
         for (index, action) in actions.enumerated() {
             let button = PipesStyle.textButton(action.title, width: width - 64, primary: index == 0)
             button.position = CGPoint(x: 0, y: y)
+            button.zPosition = 1
             card.addChild(button)
             let frame = CGRect(x: card.position.x - (width - 64) / 2, y: card.position.y + y - 24,
                                width: width - 64, height: 48)

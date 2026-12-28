@@ -52,13 +52,10 @@ final class CampWorldNode: SKNode {
                 addChild(grass)
             }
         }
-        let radius = CGFloat(CampRules.campRadius) + 0.5
-        let clearing = SKShapeNode(rect: CGRect(x: -radius * Self.cell, y: -radius * Self.cell,
-                                                width: 2 * radius * Self.cell, height: 2 * radius * Self.cell),
-                                   cornerRadius: Self.cell * 1.2)
-        clearing.fillColor = UIColor(red: 0.78, green: 0.66, blue: 0.45, alpha: 0.55)
-        clearing.strokeColor = UIColor(red: 0.6, green: 0.48, blue: 0.3, alpha: 0.5)
-        clearing.lineWidth = 2
+        // Trampled earth a little wider than the camp, its ragged edge
+        // fading into the grass.
+        let across = (2 * CGFloat(CampRules.campRadius) + 2.2) * Self.cell
+        let clearing = SKSpriteNode(texture: CampStyle.clearing, size: CGSize(width: across, height: across))
         clearing.position = Self.point(CampRules.center)
         clearing.zPosition = 1
         addChild(clearing)
@@ -110,8 +107,17 @@ final class CampWorldNode: SKNode {
                 }
             }
         }
-        tent.isHidden = game.levels[.tent, default: 0] == 0
-        workbench.isHidden = game.levels[.workbench, default: 0] == 0
+        for (building, sprite) in [(CampRules.Building.tent, tent), (.workbench, workbench)] {
+            let level = game.levels[building, default: 0]
+            sprite.isHidden = level == 0
+            guard level > 0 else { continue }
+            let (texture, side) = CampStyle.look(building, level: level)
+            if sprite.texture !== texture {
+                sprite.texture = texture
+                sprite.size = CGSize(width: side, height: side)
+                sprite.addContactShadow(width: side * 0.8, below: side * 0.12, alpha: 0.3)
+            }
+        }
         updateLanterns(game)
     }
 
@@ -138,15 +144,21 @@ final class CampWorldNode: SKNode {
         sprite.removeAllActions()
         sprite.zRotation = 0
         sprite.alpha = 1
+        sprite.setScale(1)
         sprite.position = Self.point(cell)
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0.2)
         sprite.zPosition = Self.depth(Double(cell.y))
+        // The same few drawings, each cell's own variant, size, facing and
+        // nudge off the grid's center, so the forest doesn't read as a stamp.
+        let roll = Self.roll(cell)
         switch look {
         case .water:
             sprite.texture = CampStyle.waterTiles[cell.y % 4 * 4 + cell.x % 4]
             sprite.size = CGSize(width: Self.cell + 0.5, height: Self.cell + 0.5)
             sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)
             sprite.zPosition = 2
+            sprite.childNode(withName: "contactShadow")?.removeFromParent()
+            return
         case .boulder:
             sprite.texture = CampStyle.boulder
             sprite.size = CGSize(width: 44, height: 44)
@@ -155,9 +167,23 @@ final class CampWorldNode: SKNode {
             sprite.size = CGSize(width: 40, height: 40)
         case let .node(kind, ready):
             let (texture, side) = CampStyle.node(kind, ready: ready)
-            sprite.texture = texture
+            sprite.texture = kind == .tree && ready ? CampStyle.trees[roll % CampStyle.trees.count] : texture
             sprite.size = CGSize(width: side, height: side)
+            sprite.xScale = roll / 3 % 2 == 0 ? 1 : -1
+            sprite.yScale = 0.9 + CGFloat(roll / 6 % 5) * 0.05
+            sprite.xScale *= sprite.yScale
+            sprite.position.x += CGFloat(roll / 30 % 9) - 4
+            sprite.position.y += CGFloat(roll / 270 % 5) - 2
         }
+        sprite.addContactShadow(width: sprite.size.width * 0.72, below: sprite.size.height * 0.1, alpha: 0.28)
+    }
+
+    /// A fixed number per cell, the same every visit.
+    private static func roll(_ cell: CampRules.Cell) -> Int {
+        var mix = UInt64(cell.index) &* 0x9E37_79B9_7F4A_7C15
+        mix ^= mix >> 29
+        mix = mix &* 0xBF58_476D_1CE4_E5B9
+        return Int(truncatingIfNeeded: (mix ^ (mix >> 32)) & 0x7FFF_FFFF)
     }
 
     private func updateLanterns(_ game: CampGame) {

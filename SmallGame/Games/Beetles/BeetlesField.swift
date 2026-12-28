@@ -4,12 +4,14 @@ import SpriteKit
 /// ticks, plus the bites, acid, heals and honey the tick's events call for.
 /// Never decides anything; it only mirrors `BeetlesRules.Game`.
 final class BeetlesFieldNode: SKNode {
-    private enum T {
-        static let beetleBase: CGFloat = 30
-        static let beetleGrowth: CGFloat = 5
-        static let foe: CGFloat = 40
-        static let ant: CGFloat = 28
-        static let boss: CGFloat = 128
+    enum T {
+        static let beetleBase: CGFloat = 48
+        static let beetleGrowth: CGFloat = 8
+        static let foe: CGFloat = 64
+        static let ant: CGFloat = 44
+        static let boss: CGFloat = 200
+        /// How far a lane reaches either side of the trunk's middle.
+        static let laneSpread: CGFloat = 0.36
         /// Sprites fade in over this much of the field's top edge.
         static let fadeBand: CGFloat = 36
         static let shot: TimeInterval = 0.16
@@ -23,7 +25,7 @@ final class BeetlesFieldNode: SKNode {
     private var from: [Int: CGFloat] = [:]
     private var to: [Int: CGFloat] = [:]
     private var gaits: [Int: Gait] = [:]
-    /// The turn each sprite rests at: beetles climb head-up.
+    /// The turn each sprite rests at.
     private var angles: [Int: CGFloat] = [:]
     private var lastBite: TimeInterval = 0
     private var bossID: Int?
@@ -43,7 +45,7 @@ final class BeetlesFieldNode: SKNode {
     }
 
     private func screenX(_ unit: BeetlesRules.Unit) -> CGFloat {
-        rect.midX + CGFloat(unit.lane) * (unit.isBoss ? 0 : rect.width * 0.3)
+        rect.midX + CGFloat(unit.lane) * (unit.isBoss ? 0 : rect.width * T.laneSpread)
     }
 
     /// After a tick: adds sprites for new units, drops the gone, and sets
@@ -107,19 +109,19 @@ final class BeetlesFieldNode: SKNode {
         let sprite: SKSpriteNode
         switch unit.kind {
         case let .beetle(line, tier):
-            let side = T.beetleBase + T.beetleGrowth * CGFloat(tier)
-            sprite = SKSpriteNode(texture: BeetlesStyle.texture(species: BeetlesRules.species(line, tier: tier)),
+            let side = Self.side(tier: tier)
+            sprite = SKSpriteNode(texture: BeetlesStyle.climber(species: BeetlesRules.species(line, tier: tier)),
                                   size: CGSize(width: side, height: side))
-            // Drawn in profile facing right: turned, it climbs head first.
-            sprite.zRotation = .pi / 2
             sprite.zPosition = 5 + CGFloat(tier) * 0.1
             sprite.color = BeetlesStyle.gold
+            BeetlesStyle.addDropShadow(to: sprite)
             sprite.setScale(0.2)
             sprite.run(.scale(to: 1, duration: 0.15))
         case let .foe(foe):
-            let side = foe.isBoss ? T.boss : foe == .ant ? T.ant : T.foe
+            let side = Self.side(foe)
             sprite = SKSpriteNode(texture: BeetlesStyle.texture(foe), size: CGSize(width: side, height: side))
             sprite.zPosition = foe.isBoss ? 7 : 6
+            BeetlesStyle.addDropShadow(to: sprite)
             if foe.isBoss {
                 bossID = unit.id
                 sprite.run(.repeatForever(.sequence([.scaleX(to: 1.04, y: 0.97, duration: 0.5),
@@ -128,6 +130,10 @@ final class BeetlesFieldNode: SKNode {
         }
         return sprite
     }
+
+    static func side(tier: Int) -> CGFloat { T.beetleBase + T.beetleGrowth * CGFloat(tier) }
+
+    static func side(_ foe: BeetlesRules.Foe) -> CGFloat { foe.isBoss ? T.boss : foe == .ant ? T.ant : T.foe }
 
     // MARK: - Events
 
@@ -177,20 +183,21 @@ final class BeetlesFieldNode: SKNode {
     }
 
     private func sparkle(at point: CGPoint, color: UIColor) {
-        let dot = SKSpriteNode(texture: BeetlesStyle.dot, size: CGSize(width: 14, height: 14))
-        dot.color = color
-        dot.colorBlendFactor = 1
-        dot.position = point
-        dot.zPosition = 9
-        dot.alpha = 0.9
-        addChild(dot)
-        dot.run(.sequence([.group([.moveBy(x: 0, y: 18, duration: 0.4), .fadeOut(withDuration: 0.4)]),
-                           .removeFromParent()]))
+        for index in 0..<3 {
+            let star = Chrome.iconNode(.star, size: 14)
+            star.color = color
+            star.colorBlendFactor = 0.5
+            star.position = CGPoint(x: point.x + CGFloat(index - 1) * 14, y: point.y + CGFloat(index % 2) * 10)
+            star.zPosition = 9
+            addChild(star)
+            star.run(.sequence([.group([.moveBy(x: 0, y: 18, duration: 0.45), .fadeOut(withDuration: 0.45)]),
+                                .removeFromParent()]))
+        }
     }
 
     private func payout(_ honey: Double, at point: CGPoint) {
-        let label = BeetlesStyle.label(14, color: BeetlesStyle.gold, font: BeetlesStyle.numberFont)
-        label.text = "+" + IdleNumber.format(honey)
+        let label = Chrome.label("+" + IdleNumber.format(honey), font: Chrome.numberFont(size: 17),
+                                 color: BeetlesStyle.gold)
         label.position = point
         label.zPosition = 9
         addChild(label)

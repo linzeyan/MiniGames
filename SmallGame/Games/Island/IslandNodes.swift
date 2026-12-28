@@ -4,33 +4,63 @@ import UIKit
 /// A player's piece: their character on a disk in their seat color.
 final class IslandToken: SKNode {
     let seat: Int
-    private let disk: SKShapeNode
+    let figure = SKNode()
 
+    /// A pawn standing up off the board: a seat-colored base disc with an ink
+    /// edge, the character's bust on it, a contact shadow under it.
     init(seat: Int, character: IslandContent.Character, radius: CGFloat) {
         self.seat = seat
-        disk = SKShapeNode(circleOfRadius: radius)
         super.init()
         let color = IslandStyle.seatColors[seat % IslandStyle.seatColors.count]
-        disk.fillColor = color
-        disk.strokeColor = .white
-        disk.lineWidth = 2
-        addChild(disk)
+        addContactShadow(width: radius * 2.2, below: radius * 0.1, alpha: 0.35)
+        addChild(figure)
+        let base = SKShapeNode(ellipseOf: CGSize(width: radius * 1.9, height: radius * 0.9))
+        base.fillColor = color
+        base.strokeColor = Chrome.ink
+        base.lineWidth = 2
+        figure.addChild(base)
         if let texture = IslandStyle.pieceTexture(character) {
-            let figure = SKSpriteNode(texture: texture)
+            let bust = SKSpriteNode(texture: texture)
             let aspect = texture.size().width / max(1, texture.size().height)
-            figure.size = CGSize(width: radius * 2.1 * aspect, height: radius * 2.1)
-            figure.position = CGPoint(x: 0, y: radius * 0.25)
-            addChild(figure)
+            bust.size = CGSize(width: radius * 2.2 * aspect, height: radius * 2.2)
+            bust.anchorPoint = CGPoint(x: 0.5, y: 0.08)
+            bust.position = CGPoint(x: 0, y: -radius * 0.1)
+            figure.addChild(bust)
         } else {
-            let initial = IslandStyle.label(String(IslandStyle.name(of: character).prefix(1)), size: radius * 1.1,
-                                            color: .white)
-            addChild(initial)
+            let initial = Chrome.label(String(IslandStyle.name(of: character).prefix(1)),
+                                       font: Chrome.numberFont(size: radius * 1.1))
+            initial.position = CGPoint(x: 0, y: radius * 0.6)
+            figure.addChild(initial)
         }
     }
 
     @available(*, unavailable)
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// A person's own pawn: a white ring round its base that breathes, so a
+    /// player finds theirs among the computers' at a glance.
+    func markPerson(radius: CGFloat) {
+        let ring = SKShapeNode(ellipseOf: CGSize(width: radius * 2.5, height: radius * 1.25))
+        ring.strokeColor = .white
+        ring.lineWidth = 2.5
+        ring.glowWidth = 1
+        ring.zPosition = -1
+        addChild(ring)
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        let grow = SKAction.group([.scale(to: 1.15, duration: 0.7), .fadeAlpha(to: 0.45, duration: 0.7)])
+        grow.timingMode = .easeInEaseOut
+        let back = SKAction.group([.scale(to: 1, duration: 0.7), .fadeAlpha(to: 1, duration: 0.7)])
+        back.timingMode = .easeInEaseOut
+        ring.run(.repeatForever(.sequence([grow, back])))
+    }
+
+    /// One hop's landing: a squash and spring back.
+    func land() {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        figure.run(.sequence([.scaleX(to: 1.14, y: 0.84, duration: 0.05), .scaleX(to: 0.96, y: 1.06, duration: 0.06),
+                              .scale(to: 1, duration: 0.05)]))
     }
 }
 
@@ -42,6 +72,7 @@ final class IslandBoard: SKNode {
     typealias Game = IslandRules.Game
 
     let tileSize: CGFloat
+    let tileHeight: CGFloat
     let rect: CGRect
     /// The square inside the ring, for the dice and the standings.
     let middle: CGRect
@@ -51,11 +82,12 @@ final class IslandBoard: SKNode {
     private var tokens: [IslandToken] = []
     private let tokenLayer = SKNode()
 
-    init(origin: CGPoint, tileSize: CGFloat, map: Int) {
+    init(origin: CGPoint, tileSize: CGFloat, tileHeight: CGFloat, map: Int) {
         self.tileSize = tileSize
+        self.tileHeight = tileHeight
         self.map = map
-        rect = CGRect(x: origin.x, y: origin.y, width: tileSize * 8, height: tileSize * 8)
-        middle = rect.insetBy(dx: tileSize, dy: tileSize)
+        rect = CGRect(x: origin.x, y: origin.y, width: tileSize * 8, height: tileHeight * 8)
+        middle = rect.insetBy(dx: tileSize, dy: tileHeight)
         super.init()
         let sea = SKShapeNode(rect: middle.insetBy(dx: 2, dy: 2), cornerRadius: 10)
         sea.fillColor = UIColor(white: 1, alpha: 0.5)
@@ -82,15 +114,15 @@ final class IslandBoard: SKNode {
 
     func frame(of tile: Int) -> CGRect {
         let cell = Self.cell(of: tile)
-        return CGRect(x: rect.minX + CGFloat(cell.column) * tileSize, y: rect.minY + CGFloat(cell.row) * tileSize,
-                      width: tileSize, height: tileSize)
+        return CGRect(x: rect.minX + CGFloat(cell.column) * tileSize, y: rect.minY + CGFloat(cell.row) * tileHeight,
+                      width: tileSize, height: tileHeight)
     }
 
     /// Where a token stands on a tile: low, over the price, so the place
     /// name above it stays readable.
     func spot(of tile: Int) -> CGPoint {
         let frame = frame(of: tile)
-        return CGPoint(x: frame.midX, y: frame.midY - tileSize * 0.24)
+        return CGPoint(x: frame.midX, y: frame.minY + tileSize * 0.2)
     }
 
     // MARK: - Tiles
@@ -127,88 +159,82 @@ final class IslandBoard: SKNode {
         }
     }
 
-    /// A tile's paper square; lands carry their group strip on the inner
-    /// edge, where the eye reads the ring from the middle.
+    /// A tile's paper square with the kit's ink edge; lands carry their
+    /// group strip on the inner edge, where the eye reads the ring from the
+    /// middle, and their place's landmark picture.
     private func makeTile(_ tile: Int, game: Game) -> SKNode {
         let frame = frame(of: tile).insetBy(dx: 1, dy: 1)
         let node = SKNode()
-        let base = SKShapeNode(rect: frame, cornerRadius: 5)
+        let base = SKShapeNode(rect: frame, cornerRadius: 6)
         base.fillColor = IslandStyle.paper
-        base.strokeColor = IslandStyle.ink.withAlphaComponent(0.25)
-        base.lineWidth = 1
+        base.strokeColor = Chrome.ink
+        base.lineWidth = 1.5
         node.addChild(base)
         switch IslandRules.tiles[tile] {
         case .land(let land): drawLand(land, tile: tile, in: frame, on: node, game: game)
-        case .chance: drawCorner(symbol: "questionmark.circle.fill", key: "island.chance", color: IslandStyle.accent,
-                                 in: frame, on: node, small: true)
-        case .start: drawCorner(symbol: "flag.checkered", key: "island.corner.start",
-                                color: UIColor(red: 0.2, green: 0.55, blue: 0.3, alpha: 1), in: frame, on: node)
-        case .rest: drawCorner(symbol: "cup.and.saucer.fill", key: "island.corner.rest",
-                               color: UIColor(red: 0.5, green: 0.36, blue: 0.22, alpha: 1), in: frame, on: node)
-        case .typhoon: drawCorner(symbol: "hurricane", key: "island.corner.typhoon",
-                                  color: UIColor(red: 0.3, green: 0.42, blue: 0.62, alpha: 1), in: frame, on: node)
-        case .rail: drawCorner(symbol: "tram.fill", key: "island.corner.rail",
-                               color: UIColor(red: 0.85, green: 0.45, blue: 0.15, alpha: 1), in: frame, on: node)
+        case .chance: drawCorner("island_chance", key: "island.chance", in: frame, on: node)
+        case .start: drawCorner("island_corner_start", key: "island.corner.start", in: frame, on: node)
+        case .rest: drawCorner("island_corner_rest", key: "island.corner.rest", in: frame, on: node)
+        case .typhoon: drawCorner("island_corner_typhoon", key: "island.corner.typhoon", in: frame, on: node)
+        case .rail: drawCorner("island_corner_rail", key: "island.corner.rail", in: frame, on: node)
         }
         return node
     }
 
-    private func drawCorner(symbol: String, key: String, color: UIColor, in frame: CGRect, on node: SKNode,
-                            small: Bool = false) {
-        if let texture = IslandStyle.symbol(symbol, size: small ? 15 : 18, color: color) {
-            let icon = SKSpriteNode(texture: texture)
-            let scale = (small ? 18 : 22) / max(texture.size().width, texture.size().height)
-            icon.size = CGSize(width: texture.size().width * scale, height: texture.size().height * scale)
-            icon.position = CGPoint(x: frame.midX, y: frame.midY + frame.height * 0.14)
-            node.addChild(icon)
-        }
-        let name = IslandStyle.label(IslandStyle.localized(key), size: small ? 10 : 11, color: color)
-        name.position = CGPoint(x: frame.midX, y: frame.minY + frame.height * 0.24)
-        IslandStyle.fit(name, width: frame.width - 4)
+    private func drawCorner(_ picture: String, key: String, in frame: CGRect, on node: SKNode) {
+        let art = SKSpriteNode(texture: IslandStyle.picture(picture))
+        let side = min(frame.width - 4, frame.height - 18)
+        art.size = CGSize(width: side, height: side)
+        art.position = CGPoint(x: frame.midX, y: frame.maxY - 2 - side / 2)
+        node.addChild(art)
+        let name = IslandStyle.label(IslandStyle.localized(key), size: 11)
+        name.position = CGPoint(x: frame.midX, y: frame.minY + 8)
+        IslandStyle.fit(name, width: frame.width - 2)
         node.addChild(name)
     }
 
     private func drawLand(_ land: Int, tile: Int, in frame: CGRect, on node: SKNode, game: Game) {
         let color = IslandStyle.groupColors[IslandRules.group(of: land)]
         let holding = game.holdings[land]
-        if let holding {
-            let tint = SKShapeNode(rect: frame, cornerRadius: 5)
-            tint.fillColor = IslandStyle.seatColors[holding.owner].withAlphaComponent(0.22)
-            tint.strokeColor = .clear
-            node.addChild(tint)
-        }
         let (strip, area) = Self.split(frame, tile: tile)
+        if let holding {
+            let ring = SKShapeNode(rect: frame.insetBy(dx: 1.5, dy: 1.5), cornerRadius: 5)
+            ring.fillColor = IslandStyle.seatColors[holding.owner].withAlphaComponent(0.18)
+            ring.strokeColor = IslandStyle.seatColors[holding.owner]
+            ring.lineWidth = 3
+            node.addChild(ring)
+        }
         let bar = SKShapeNode(rect: strip, cornerRadius: 2)
         bar.fillColor = color
-        bar.strokeColor = .clear
+        bar.strokeColor = Chrome.ink
+        bar.lineWidth = 1
         node.addChild(bar)
-        if let holding {
-            addLevelDots(holding.level, on: strip, to: node)
-            addFlag(holding.owner, in: area, to: node)
-        }
+        let art = SKSpriteNode(texture: IslandStyle.picture(IslandStyle.landPictureName(land, map: map)))
+        let side = min(area.width - 2, area.height - 26)
+        art.size = CGSize(width: side, height: side)
+        art.position = CGPoint(x: area.midX, y: area.maxY - side / 2)
+        node.addChild(art)
         let name = IslandStyle.label(IslandStyle.name(ofLand: land, map: map), size: 11)
-        name.numberOfLines = 2
-        name.preferredMaxLayoutWidth = area.width - 3
-        name.lineBreakMode = .byWordWrapping
-        name.position = CGPoint(x: area.midX, y: area.midY + area.height * 0.12)
-        IslandStyle.fit(name, width: area.width - 3)
-        if name.frame.height > area.height * 0.62 {
-            name.setScale(name.xScale * area.height * 0.62 / name.frame.height)
-        }
+        name.position = CGPoint(x: area.midX, y: area.minY + 17)
+        IslandStyle.fit(name, width: area.width - 2)
         node.addChild(name)
         let amount = holding == nil ? game.price(of: land) : game.rent(of: land)
         let price = IslandStyle.label(IslandStyle.money(amount), size: 9,
-                                      color: holding == nil ? IslandStyle.ink.withAlphaComponent(0.6)
+                                      color: holding == nil ? IslandStyle.ink.withAlphaComponent(0.7)
                                           : IslandStyle.seatColors[holding?.owner ?? 0].darkened)
-        price.position = CGPoint(x: area.midX, y: area.minY + 7)
+        price.position = CGPoint(x: area.midX, y: area.minY + 6)
         IslandStyle.fit(price, width: area.width - 3)
         node.addChild(price)
+        if let holding {
+            addHouses(holding.level, on: strip, to: node)
+            addFlag(holding.owner, in: area, to: node)
+        }
     }
 
-    /// A land tile's group strip, on the edge facing the middle, and the
-    /// room left for its name and price.
+    /// A tile's group strip, on the edge facing the middle, and the room
+    /// left for its picture, name and price.
     private static func split(_ frame: CGRect, tile: Int) -> (strip: CGRect, area: CGRect) {
-        let band: CGFloat = 8
+        let band: CGFloat = 6
         let cell = cell(of: tile)
         var area = frame
         let strip: CGRect
@@ -231,32 +257,35 @@ final class IslandBoard: SKNode {
         return (strip, area)
     }
 
-    /// Upgrade level as white dots along the strip.
-    private func addLevelDots(_ level: Int, on strip: CGRect, to node: SKNode) {
+    /// Upgrade level as little houses standing on the strip.
+    private func addHouses(_ level: Int, on strip: CGRect, to node: SKNode) {
         let isRow = strip.width > strip.height
+        let side: CGFloat = 13
         for index in 0..<level {
-            let dot = SKShapeNode(circleOfRadius: 2.2)
-            dot.fillColor = .white
-            dot.strokeColor = .clear
-            let offset = (CGFloat(index) - CGFloat(level - 1) / 2) * 7
-            dot.position = isRow ? CGPoint(x: strip.midX + offset, y: strip.midY)
+            let house = SKSpriteNode(texture: IslandStyle.picture("island_house"),
+                                     size: CGSize(width: side, height: side))
+            let offset = (CGFloat(index) - CGFloat(level - 1) / 2) * 12
+            house.position = isRow ? CGPoint(x: strip.midX + offset, y: strip.midY)
                 : CGPoint(x: strip.midX, y: strip.midY + offset)
-            node.addChild(dot)
+            house.zPosition = 2
+            node.addChild(house)
         }
     }
 
-    /// The owner's small pennant in the tile's top corner.
+    /// The owner's pennant in the tile's top corner, edged in ink.
     private func addFlag(_ owner: Int, in area: CGRect, to node: SKNode) {
         let path = CGMutablePath()
-        let pole = CGPoint(x: area.minX + 4, y: area.maxY - 3)
-        path.move(to: CGPoint(x: pole.x, y: pole.y - 11))
+        let pole = CGPoint(x: area.minX + 5, y: area.maxY - 2)
+        path.move(to: CGPoint(x: pole.x, y: pole.y - 15))
         path.addLine(to: pole)
-        path.addLine(to: CGPoint(x: pole.x + 8, y: pole.y - 2.5))
-        path.addLine(to: CGPoint(x: pole.x, y: pole.y - 5))
+        path.addLine(to: CGPoint(x: pole.x + 11, y: pole.y - 3.5))
+        path.addLine(to: CGPoint(x: pole.x, y: pole.y - 7))
         let flag = SKShapeNode(path: path)
         flag.fillColor = IslandStyle.seatColors[owner]
-        flag.strokeColor = IslandStyle.seatColors[owner].darkened
-        flag.lineWidth = 1
+        flag.strokeColor = Chrome.ink
+        flag.lineWidth = 1.5
+        flag.lineJoin = .round
+        flag.zPosition = 2
         node.addChild(flag)
     }
 
@@ -264,11 +293,12 @@ final class IslandBoard: SKNode {
 
     func placeTokens(_ game: Game) {
         tokenLayer.removeAllChildren()
-        let radius = min(11, tileSize * 0.22)
+        let radius = tileSize * 0.3
         tokens = game.players.indices.map { seat in
             IslandToken(seat: seat, character: game.players[seat].character, radius: radius)
         }
         for token in tokens {
+            if game.players[token.seat].isHuman { token.markPerson(radius: radius) }
             tokenLayer.addChild(token)
         }
         arrange(game)
@@ -325,7 +355,7 @@ final class IslandBoard: SKNode {
             let move = SKAction.move(to: spot(of: tile), duration: hop)
             move.timingMode = .easeInEaseOut
             let lift = SKAction.sequence([.scale(to: 1.18, duration: hop / 2), .scale(to: 1, duration: hop / 2)])
-            hops.append(.group([move, lift]))
+            hops.append(.sequence([.group([move, lift]), .run { token.land() }]))
         }
         // Run on the token itself; the caller only waits it out.
         let start = SKAction.run {

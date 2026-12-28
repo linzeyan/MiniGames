@@ -94,8 +94,7 @@ extension MarblesScene {
     /// The bar's turn and flip act on the chosen tray piece.
     private func reshapeSelected(with change: (Rules.Shape) -> Rules.Shape) {
         guard let selected else {
-            addChild(MarblesStyle.banner(String(localized: "marbles.pick"), at: CGPoint(x: size.width / 2, y: barY),
-                                         duration: 1))
+            say(String(localized: "marbles.pick"), at: CGPoint(x: size.width / 2, y: barY), duration: 1)
             return
         }
         shapes[selected] = shapes[selected].map(change)
@@ -343,8 +342,7 @@ extension MarblesScene {
             return
         }
         guard let selected else {
-            addChild(MarblesStyle.banner(String(localized: "marbles.pick"), at: CGPoint(x: size.width / 2, y: barY),
-                                         duration: 1))
+            say(String(localized: "marbles.pick"), at: CGPoint(x: size.width / 2, y: barY), duration: 1)
             return
         }
         let narrower = candidates.filter { $0.contains(cell) }
@@ -353,8 +351,7 @@ extension MarblesScene {
         } else {
             let options = placements(of: selected, covering: cell)
             guard !options.isEmpty else {
-                addChild(MarblesStyle.banner(String(localized: "marbles.nofit"),
-                                             at: CGPoint(x: size.width / 2, y: barY), duration: 1))
+                say(String(localized: "marbles.nofit"), at: CGPoint(x: size.width / 2, y: barY), duration: 1)
                 return clearPreview()
             }
             candidates = options

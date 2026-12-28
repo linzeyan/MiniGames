@@ -33,6 +33,11 @@ final class RaidGuns: SKNode {
         moveShots(dt: dt, at: targets)
     }
 
+    /// The plane is down: the jet stops at once instead of hanging in the air.
+    func ceaseFire() {
+        jet.isHidden = true
+    }
+
     /// Pellets and darts on the gun's beat; the jet sprays every frame instead.
     private func fire(from nose: CGPoint, loadout: RaidRules.Loadout, now: Double) {
         let power = loadout.power

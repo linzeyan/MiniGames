@@ -12,7 +12,7 @@ final class GalleryChooserNode: SKNode {
     }
 
     let painting: Painting
-    private var buttons: [(tier: Int, node: SKShapeNode, size: CGSize)] = []
+    private var buttons: [(tier: Int, node: SKNode, size: CGSize)] = []
     private let card: SKShapeNode
     private let close = SKNode()
 
@@ -85,15 +85,14 @@ final class GalleryChooserNode: SKNode {
         let board = save.board(painting: painting.id, tier: tier)
         let isResume = board.map { !$0.placed.isEmpty } ?? false
         let size = CGSize(width: width, height: T.buttonHeight)
-        let button = SKShapeNode(rect: CGRect(x: -width / 2, y: -size.height / 2, width: width, height: size.height),
-                                 cornerRadius: 14)
-        button.fillColor = isResume ? GalleryStyle.rope : UIColor(white: 0, alpha: 0.32)
-        button.strokeColor = GalleryStyle.gilt.withAlphaComponent(isResume ? 0.9 : 0.5)
-        button.lineWidth = 1
+        let button = SKNode()
+        button.addChild(Chrome.plateNode(size: size, fill: isResume ? GalleryStyle.rope : GalleryStyle.walnut,
+                                         radius: 14))
         button.position = center
         let title = GalleryStyle.label(String(localized: "gallery.pieces \(count)"), size: 18,
                                        color: GalleryStyle.cream, font: GalleryStyle.body)
         title.position = CGPoint(x: 0, y: 9)
+        title.zPosition = 1
         button.addChild(title)
         let note = isResume
             ? String(localized: "gallery.resume \(board?.placed.count ?? 0) \(count)")
@@ -101,6 +100,7 @@ final class GalleryChooserNode: SKNode {
         let detail = GalleryStyle.label(note, size: 12, color: GalleryStyle.cream.withAlphaComponent(0.8),
                                         font: GalleryStyle.caption)
         detail.position = CGPoint(x: 0, y: -13)
+        detail.zPosition = 1
         button.addChild(detail)
         card.addChild(button)
         buttons.append((tier, button, size))
@@ -108,11 +108,7 @@ final class GalleryChooserNode: SKNode {
 
     private func addClose(at point: CGPoint) {
         close.position = point
-        let disc = SKShapeNode(circleOfRadius: 16)
-        disc.fillColor = UIColor(white: 0, alpha: 0.35)
-        disc.strokeColor = .clear
-        close.addChild(disc)
-        close.addChild(GalleryStyle.symbol("xmark", size: 13, color: GalleryStyle.cream))
+        close.addChild(Chrome.roundButton(.close, fill: GalleryStyle.walnut, diameter: 36))
         card.addChild(close)
     }
 

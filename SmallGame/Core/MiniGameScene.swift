@@ -21,6 +21,14 @@ class MiniGameScene: SKScene {
     /// paused before its first frame shows nothing but gray.
     var isHeld = false
 
+    /// What the run gathered, listed on the over card (Gone Fishing's catch).
+    /// GameHostView reads it when the scene reports game over.
+    var overTally: [TallyItem] { [] }
+
+    /// One already-localized line under the score on the over card
+    /// (Lunchbox Defense's waves held).
+    var overNote: String? { nil }
+
     /// Subclasses reset all gameplay state for a fresh run.
     func restart() {
         // Default: no-op; concrete scenes override.
@@ -60,6 +68,13 @@ class MiniGameScene: SKScene {
 
 /// What a scene asks GameHostView to show over it: a title, a body that
 /// scrolls when long, and a source line under it. Already localized.
+struct TallyItem: Equatable {
+    let sprite: String
+    /// Already localized; read out by VoiceOver.
+    let name: String
+    let count: Int
+}
+
 struct TextCard: Equatable {
     let title: String
     let body: String

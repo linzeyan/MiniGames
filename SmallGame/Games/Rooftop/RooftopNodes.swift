@@ -66,6 +66,11 @@ final class RooftopBuildingNode: SKNode {
             color: UIColor(white: 0, alpha: 0.12), depth: 0.55)
         let door = CGRect(x: block.x1 - 1.6, y: floor, width: 0.9, height: min(1.9, rect.height - 0.45))
         box(door, color: color.mixed(with: .black, by: 0.3), depth: 0.55)
+        let line = 0.07
+        box(CGRect(x: block.x0 - 0.15, y: block.top - line, width: rect.width + 0.3, height: line),
+            color: Chrome.ink, depth: 0.65)
+        box(CGRect(x: block.x0, y: floor, width: line, height: rect.height), color: Chrome.ink, depth: 0.65)
+        box(CGRect(x: block.x1 - line, y: floor, width: line, height: rect.height), color: Chrome.ink, depth: 0.65)
         if rect.width > 4, rect.height > 1.5 {
             let window = SKSpriteNode(texture: RooftopArt.cageWindow, size: CGSize(width: 0.9, height: 0.9))
             window.anchorPoint = .zero
@@ -92,8 +97,8 @@ final class RooftopBuildingNode: SKNode {
             line.addLine(to: CGPoint(x: block.x1, y: block.end))
             return line
         }())
-        edge.strokeColor = color.mixed(with: .black, by: 0.35)
-        edge.lineWidth = 0.16
+        edge.strokeColor = Chrome.ink
+        edge.lineWidth = 0.12
         edge.zPosition = 0.5
         addChild(edge)
     }
@@ -229,11 +234,41 @@ final class RooftopSkyline: SKNode {
                 tank.anchorPoint = .zero
                 tank.position = CGPoint(x: 6 + (size.width - 20) * rng.unit(), y: size.height)
                 block.addChild(tank)
+                let legs = SKSpriteNode(color: color, size: CGSize(width: 8, height: 4))
+                legs.anchorPoint = .zero
+                legs.position = CGPoint(x: tank.position.x + 1, y: size.height - 1)
+                block.addChild(legs)
+            } else if rng.unit() < 0.3 {
+                let mast = SKSpriteNode(color: color, size: CGSize(width: 1.5, height: 14))
+                mast.anchorPoint = .zero
+                mast.position = CGPoint(x: size.width * rng.unit(), y: size.height)
+                block.addChild(mast)
             }
+            windows(on: block, height: size.height)
             addChild(block)
             blocks.append(block)
             edge += size.width + (rng.unit() < 0.3 ? 6 : 0)
         }
         position.x = -offset
+    }
+
+    /// A few lit and dark windows near the top of a block, where it shows.
+    private func windows(on block: SKSpriteNode, height: CGFloat) {
+        let lit = UIColor(red: 1, green: 0.86, blue: 0.55, alpha: depth > 0.2 ? 0.9 : 0.6)
+        let dark = color.mixed(with: .black, by: 0.18)
+        var row = height - 10
+        while row > height - 70 {
+            var column: CGFloat = 5
+            while column + 4 < block.size.width - 4 {
+                if rng.unit() < 0.55 {
+                    let pane = SKSpriteNode(color: rng.unit() < 0.35 ? lit : dark, size: CGSize(width: 4, height: 5))
+                    pane.anchorPoint = .zero
+                    pane.position = CGPoint(x: column, y: row)
+                    block.addChild(pane)
+                }
+                column += 9
+            }
+            row -= 12
+        }
     }
 }

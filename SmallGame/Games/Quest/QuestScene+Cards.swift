@@ -32,16 +32,15 @@ extension QuestScene {
         let width = size.width - 24
         let card = SKShapeNode(rect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
                                cornerRadius: 20)
-        card.fillColor = QuestStyle.night.withAlphaComponent(0.97)
-        card.strokeColor = QuestStyle.gold
-        card.lineWidth = 2
+        card.fillColor = QuestStyle.board
+        card.strokeColor = QuestStyle.wood
+        card.lineWidth = 7
         card.position = CGPoint(x: size.width / 2, y: size.height / 2)
         layer.addChild(card)
-        let heading = QuestStyle.label(20)
-        heading.text = title
+        let heading = Chrome.label(title, font: Chrome.textFont(size: 21))
         heading.position = CGPoint(x: 0, y: height / 2 - 28)
         card.addChild(heading)
-        let close = QuestStyle.label(13, color: UIColor(white: 1, alpha: 0.65))
+        let close = QuestStyle.label(13, color: UIColor(white: 1, alpha: 0.8))
         close.text = String(localized: "quest.tap_close")
         close.position = CGPoint(x: 0, y: -height / 2 + 18)
         card.addChild(close)
@@ -50,12 +49,11 @@ extension QuestScene {
 
     private func button(_ text: String, name: String, size: CGSize, on: Bool) -> SKShapeNode {
         let button = SKShapeNode(rectOf: size, cornerRadius: 10)
-        button.fillColor = on ? QuestStyle.ready : UIColor(white: 0, alpha: 0.35)
-        button.strokeColor = on ? QuestStyle.gold : UIColor(white: 1, alpha: 0.25)
-        button.lineWidth = 1.5
+        button.fillColor = on ? QuestStyle.lit : QuestStyle.slate
+        button.strokeColor = Chrome.ink
+        button.lineWidth = Chrome.outline
         button.name = name
-        let label = QuestStyle.label(13)
-        label.text = text
+        let label = Chrome.label(text, font: Chrome.textFont(size: 14))
         button.addChild(label)
         return button
     }

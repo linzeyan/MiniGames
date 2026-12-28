@@ -3,64 +3,72 @@ import SceneKit
 import SpriteKit
 import UIKit
 
-/// The HUD in SpriteKit: ride tickets for the tray, round buttons, the
-/// red-awning Go button, pills and banners.
+/// The HUD in SpriteKit, in the shared `Chrome` look: ride tickets for the
+/// tray, the red-awning Go button and the move bar's tags.
 enum RailsHUD {
-    static let font = "AvenirNext-Bold"
-    static let heavy = "AvenirNext-Heavy"
 
-    /// A ride ticket: a rounded card with a half-circle notch in each side.
+    /// A ride ticket: a rounded card with a half-circle bite out of each side.
     static func ticketPath(_ size: CGSize) -> CGPath {
-        let path = UIBezierPath(roundedRect: CGRect(x: -size.width / 2, y: -size.height / 2,
-                                                    width: size.width, height: size.height), cornerRadius: 10)
-        for x in [-size.width / 2, size.width / 2] {
-            path.append(UIBezierPath(arcCenter: CGPoint(x: x, y: 0), radius: 7, startAngle: 0, endAngle: 2 * .pi,
-                                     clockwise: true))
-        }
-        path.usesEvenOddFillRule = true
-        return path.cgPath
+        let rect = CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height)
+        let corner: CGFloat = 10, notch: CGFloat = 7
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: rect.minX + corner, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - corner, y: rect.minY))
+        path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY), tangent2End: CGPoint(x: rect.maxX, y: 0),
+                    radius: corner)
+        path.addLine(to: CGPoint(x: rect.maxX, y: -notch))
+        path.addArc(center: CGPoint(x: rect.maxX, y: 0), radius: notch, startAngle: -.pi / 2, endAngle: .pi / 2,
+                    clockwise: true)
+        path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: CGPoint(x: 0, y: rect.maxY),
+                    radius: corner)
+        path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: 0),
+                    radius: corner)
+        path.addLine(to: CGPoint(x: rect.minX, y: notch))
+        path.addArc(center: CGPoint(x: rect.minX, y: 0), radius: notch, startAngle: .pi / 2, endAngle: -.pi / 2,
+                    clockwise: true)
+        path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY), tangent2End: CGPoint(x: 0, y: rect.minY),
+                    radius: corner)
+        path.closeSubpath()
+        return path
     }
 
     /// One kind in the tray: its block drawn, its name, how many are left.
     static func ticket(_ kind: RailsRules.Kind, count: Int, size: CGSize, selected: Bool) -> SKNode {
         let node = SKNode()
         let shadow = SKShapeNode(path: ticketPath(size))
-        shadow.fillColor = RailsStyle.ink.withAlphaComponent(selected ? 0.28 : 0.18)
-        shadow.strokeColor = .clear
-        shadow.position = CGPoint(x: 0, y: selected ? -6 : -3)
+        shadow.fillColor = Chrome.ink
+        shadow.strokeColor = Chrome.ink
+        shadow.lineWidth = Chrome.outline
+        shadow.position = CGPoint(x: 0, y: selected ? -6 : -Chrome.drop)
         node.addChild(shadow)
         let card = SKShapeNode(path: ticketPath(size))
-        card.fillColor = selected ? RailsStyle.cream : RailsStyle.cream.withAlphaComponent(0.9)
-        card.strokeColor = selected ? RailsStyle.awning : RailsStyle.ink.withAlphaComponent(0.18)
-        card.lineWidth = selected ? 3 : 1
+        card.fillColor = selected ? RailsStyle.bunting : RailsStyle.cream
+        card.strokeColor = Chrome.ink
+        card.lineWidth = Chrome.outline
         node.addChild(card)
         let tear = SKShapeNode(rect: CGRect(x: -size.width / 2 + 10, y: -size.height / 2 + 30, width: size.width - 20,
-                                            height: 1))
+                                            height: 1.5))
         tear.strokeColor = .clear
-        tear.fillColor = RailsStyle.ink.withAlphaComponent(0.15)
+        tear.fillColor = Chrome.ink.withAlphaComponent(0.3)
         node.addChild(tear)
-        let art = SKSpriteNode(texture: icon(kind), size: CGSize(width: 50, height: 50))
+        let art = SKSpriteNode(texture: icon(kind), size: CGSize(width: 56, height: 56))
         art.position = CGPoint(x: 0, y: 10)
         node.addChild(art)
-        let name = SKLabelNode(fontNamed: font)
-        name.text = RailsStyle.name(kind)
-        name.fontSize = 14
+        var fontSize: CGFloat = 15
         let room = size.width - 12
-        if name.frame.width > room { name.fontSize = max(10, (14 * room / name.frame.width).rounded(.down)) }
-        name.fontColor = RailsStyle.ink
+        let probe = Chrome.label(RailsStyle.name(kind), font: Chrome.textFont(size: fontSize), color: RailsStyle.ink)
+        if probe.frame.width > room { fontSize = max(10, (fontSize * room / probe.frame.width).rounded(.down)) }
+        let name = SKLabelNode()
+        name.attributedText = NSAttributedString(string: RailsStyle.name(kind), attributes: [
+            .font: Chrome.textFont(size: fontSize), .foregroundColor: RailsStyle.ink
+        ])
         name.verticalAlignmentMode = .center
         name.position = CGPoint(x: 0, y: -size.height / 2 + 16)
         node.addChild(name)
-        let badge = SKShapeNode(circleOfRadius: 13)
-        badge.fillColor = RailsStyle.ink
-        badge.strokeColor = RailsStyle.cream
-        badge.lineWidth = 2
-        badge.position = CGPoint(x: size.width / 2 - 14, y: size.height / 2 - 14)
-        let number = SKLabelNode(fontNamed: heavy)
-        number.text = "\(count)"
-        number.fontSize = 14
-        number.fontColor = .white
-        number.verticalAlignmentMode = .center
+        let badge = Chrome.plateNode(size: CGSize(width: 26, height: 26), fill: RailsStyle.awning, radius: 13)
+        badge.position = CGPoint(x: size.width / 2 - 13, y: size.height / 2 - 13)
+        let number = Chrome.label("\(count)", font: Chrome.numberFont(size: 15))
+        number.zPosition = 1
         badge.addChild(number)
         node.addChild(badge)
         return node
@@ -84,95 +92,41 @@ enum RailsHUD {
         return icons[kind] ?? SKTexture()
     }
 
-    static func pill(_ rect: CGRect) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: rect.height / 2)
-        pill.fillColor = RailsStyle.ink.withAlphaComponent(0.72)
-        pill.strokeColor = UIColor(white: 1, alpha: 0.18)
-        pill.lineWidth = 1
-        pill.zPosition = 10
-        return pill
-    }
-
-    /// A cream tag for the move bar.
+    /// A tag for the move bar: cream, or awning red for the main action.
     static func tag(_ text: String, width: CGFloat, height: CGFloat = 44, active: Bool = true,
-                    primary: Bool = false) -> SKShapeNode {
-        let tag = SKShapeNode(rect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
-                              cornerRadius: 12)
-        tag.fillColor = primary ? RailsStyle.awning : RailsStyle.cream.withAlphaComponent(active ? 1 : 0.5)
-        tag.strokeColor = primary ? RailsStyle.mix(RailsStyle.awning, .black, 0.2)
-            : RailsStyle.ink.withAlphaComponent(0.2)
-        tag.lineWidth = 1.5
+                    primary: Bool = false) -> SKNode {
+        let tag = Chrome.plateNode(size: CGSize(width: width, height: height),
+                                   fill: primary ? RailsStyle.awning : RailsStyle.cream, radius: 14)
+        tag.alpha = active ? 1 : 0.55
         tag.zPosition = 12
-        let label = SKLabelNode(fontNamed: font)
-        label.text = text
-        label.fontSize = 17
-        label.fontColor = primary ? .white : RailsStyle.ink.withAlphaComponent(active ? 1 : 0.5)
-        label.verticalAlignmentMode = .center
+        let label: SKLabelNode
+        if primary {
+            label = Chrome.label(text, font: Chrome.textFont(size: 17))
+        } else {
+            label = SKLabelNode()
+            label.attributedText = NSAttributedString(string: text, attributes: [
+                .font: Chrome.textFont(size: 17), .foregroundColor: RailsStyle.ink
+            ])
+            label.verticalAlignmentMode = .center
+        }
+        label.zPosition = 1
         tag.addChild(label)
         return tag
     }
 
-    /// Centered announcement on a pill.
-    static func banner(_ text: String, at position: CGPoint, duration: TimeInterval) -> SKNode {
-        let label = SKLabelNode(fontNamed: heavy)
-        label.text = text
-        label.fontSize = 19
-        label.fontColor = RailsStyle.bunting
-        label.verticalAlignmentMode = .center
-        let width = label.frame.width + 44
-        let banner = pill(CGRect(x: -width / 2, y: -23, width: width, height: 46))
-        banner.addChild(label)
-        banner.position = position
-        banner.zPosition = 30
-        banner.alpha = 0
-        banner.run(.sequence([.fadeIn(withDuration: 0.2), .wait(forDuration: duration),
-                              .fadeOut(withDuration: 0.3), .removeFromParent()]))
-        return banner
-    }
-
-    /// A round HUD button showing an SF Symbol.
-    static func button(_ symbol: String, radius: CGFloat = 26) -> SKShapeNode {
-        let disc = SKShapeNode(circleOfRadius: radius)
-        disc.fillColor = RailsStyle.ink.withAlphaComponent(0.7)
-        disc.strokeColor = UIColor(white: 1, alpha: 0.25)
-        disc.lineWidth = 1
-        disc.zPosition = 10
-        disc.addChild(symbolSprite(symbol, size: radius * 0.77, color: .white))
-        return disc
-    }
-
-    static func symbolSprite(_ name: String, size: CGFloat, color: UIColor) -> SKSpriteNode {
-        let config = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
-        guard let symbol = UIImage(systemName: name, withConfiguration: config)?
-            .withTintColor(color, renderingMode: .alwaysOriginal) else { return SKSpriteNode() }
-        let image = UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }
-        return SKSpriteNode(texture: SKTexture(image: image), size: symbol.size)
-    }
-
-    /// The Go button: a red pill with a striped awning edge on top.
+    /// The Go button: an awning-red plate with a checkered flag.
     static func goButton(width: CGFloat, height: CGFloat, enabled: Bool) -> SKNode {
         let node = SKNode()
         node.zPosition = 10
-        let shadow = SKShapeNode(rect: CGRect(x: -width / 2, y: -height / 2 - 4, width: width, height: height),
-                                 cornerRadius: height / 2)
-        shadow.fillColor = RailsStyle.mix(RailsStyle.awning, .black, 0.4)
-        shadow.strokeColor = .clear
-        node.addChild(shadow)
-        let body = SKShapeNode(rect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
-                               cornerRadius: height / 2)
-        body.fillColor = enabled ? RailsStyle.awning : RailsStyle.mix(RailsStyle.awning, RailsStyle.ink, 0.5)
-        body.strokeColor = UIColor(white: 1, alpha: 0.35)
-        body.lineWidth = 2
-        node.addChild(body)
-        let icon = symbolSprite("flag.checkered", size: 18, color: .white)
-        let label = SKLabelNode(fontNamed: heavy)
-        label.text = String(localized: "rails.go")
-        label.fontSize = 22
-        label.fontColor = .white
-        label.verticalAlignmentMode = .center
-        let total = icon.size.width + 8 + label.frame.width
-        icon.position = CGPoint(x: -total / 2 + icon.size.width / 2, y: 0)
-        label.position = CGPoint(x: -total / 2 + icon.size.width + 8 + label.frame.width / 2, y: 0)
+        let fill = enabled ? RailsStyle.awning : RailsStyle.mix(RailsStyle.awning, RailsStyle.ink, 0.5)
+        node.addChild(Chrome.plateNode(size: CGSize(width: width, height: height), fill: fill))
+        let icon = Chrome.iconNode(.flag, size: 22)
+        let label = Chrome.label(String(localized: "rails.go"), font: Chrome.textFont(size: 24))
+        let total = icon.size.width + 6 + label.frame.width
+        icon.position = CGPoint(x: -total / 2 + icon.size.width / 2, y: 1)
+        label.position = CGPoint(x: -total / 2 + icon.size.width + 6 + label.frame.width / 2, y: 0)
+        icon.zPosition = 1
+        label.zPosition = 1
         node.addChild(icon)
         node.addChild(label)
         return node

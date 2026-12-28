@@ -9,6 +9,7 @@ final class MarblesPyramidNode: SKNode {
         static let squareYaw: Float = 0.22
         static let stackYaw: Float = 0.22 + .pi * 5 / 4
         static let largestBall: CGFloat = 36
+        static let fitMargin: CGFloat = 10
     }
 
     let board: Board3D
@@ -18,6 +19,9 @@ final class MarblesPyramidNode: SKNode {
 
     let points: [MarblesRules.Point]
     let lattice: MarblesRules.Lattice
+    /// The base's corners and the balls' tops, in world space: what the
+    /// opening view keeps on screen.
+    private(set) var footprint: [SIMD3<Float>] = []
 
     init(size: CGSize, board pyramid: MarblesRules.Board) {
         points = pyramid.cells
@@ -27,16 +31,30 @@ final class MarblesPyramidNode: SKNode {
         super.init()
         addChild(board)
         var view = board.view
+        let base: SCNNode
         if lattice == .square {
             let side = (pyramid.cells.map(\.c0).max() ?? 8) / 2
             let isSquare = pyramid.cells.filter { $0.c3 == 0 }.count == (side + 1) * (side + 1)
-            board.world.addChildNode(isSquare ? Self.squareBase(side: side) : Self.squareTriangleBase(side: side))
+            base = isSquare ? Self.squareBase(side: side) : Self.squareTriangleBase(side: side)
             view.yaw = isSquare ? T.squareYaw : T.stackYaw
         } else {
-            board.world.addChildNode(Self.base(side: pyramid.cells.map(\.c0).max() ?? 4))
+            base = Self.base(side: pyramid.cells.map(\.c0).max() ?? 4)
         }
-        view.distance *= Float(max(1, board.project(board.center).scale * 0.84 / T.largestBall))
+        board.world.addChildNode(base)
         board.setView(view)
+        let (low, high) = base.boundingBox
+        let corners = (0..<8).map { corner in
+            base.simdConvertPosition(SIMD3(Float(corner & 1 == 0 ? low.x : high.x),
+                                           Float(corner & 2 == 0 ? low.y : high.y),
+                                           Float(corner & 4 == 0 ? low.z : high.z)), to: nil)
+        }
+        footprint = corners + board.cells.map { $0 + SIMD3(0, 0.45, 0) }
+        let grow = Float(board.project(board.center).scale * 0.84 / T.largestBall)
+        board.center(on: footprint)
+        view.distance = min(view.distance * max(1, grow),
+                            max(board.distance(fitting: footprint, margin: T.fitMargin), view.distance * grow))
+        board.setView(view)
+        board.center(on: footprint)
         marker.strokeColor = MarblesStyle.amber
         marker.lineWidth = 3
         marker.fillColor = .clear
@@ -74,13 +92,16 @@ final class MarblesPyramidNode: SKNode {
     }
 
     /// A low wooden right triangle under a stack of square-grid triangles,
-    /// its legs along the floor's x and z.
+    /// its legs along the floor's x and z and its two sharp tips cut off
+    /// square just past the corner marbles.
     private static func squareTriangleBase(side: Int) -> SCNNode {
-        let edge: CGFloat = 0.55, reach = CGFloat(side) + edge + edge * sqrt(2)
+        let edge: CGFloat = 0.55, end = CGFloat(side) + edge, cut = edge - edge * sqrt(2)
         let path = UIBezierPath()
         path.move(to: CGPoint(x: -edge, y: edge))
-        path.addLine(to: CGPoint(x: reach, y: edge))
-        path.addLine(to: CGPoint(x: -edge, y: -reach))
+        path.addLine(to: CGPoint(x: end, y: edge))
+        path.addLine(to: CGPoint(x: end, y: cut))
+        path.addLine(to: CGPoint(x: -cut, y: -end))
+        path.addLine(to: CGPoint(x: -edge, y: -end))
         path.close()
         return plank(path)
     }
@@ -89,10 +110,16 @@ final class MarblesPyramidNode: SKNode {
     private static func plank(_ path: UIBezierPath) -> SCNNode {
         let shape = SCNShape(path: path, extrusionDepth: 0.25)
         shape.chamferRadius = 0.08
-        let material = SCNMaterial()
-        material.diffuse.contents = MarblesStyle.woodLight
-        material.specular.contents = UIColor(white: 1, alpha: 0.15)
-        shape.materials = [material]
+        let top = SCNMaterial()
+        top.diffuse.contents = MarblesStyle.woodGrain
+        top.diffuse.wrapS = .repeat
+        top.diffuse.wrapT = .repeat
+        top.diffuse.contentsTransform = SCNMatrix4MakeScale(0.25, 0.25, 1)
+        top.specular.contents = UIColor(white: 1, alpha: 0.12)
+        let edge = SCNMaterial()
+        edge.diffuse.contents = MarblesStyle.wood
+        edge.specular.contents = UIColor.black
+        shape.materials = [top, edge, edge, top, edge]
         let node = SCNNode(geometry: shape)
         node.simdEulerAngles = SIMD3(-.pi / 2, 0, 0)
         node.simdPosition = SIMD3(0, -0.42 - 0.125, 0)
@@ -149,6 +176,19 @@ final class MarblesPyramidNode: SKNode {
         marker.isHidden = false
         marker.position = seen.point
         marker.setScale(seen.scale * 0.55 / 10)
+    }
+
+    /// The level is full: every ball hops in turn, front to back.
+    func celebrate() {
+        guard !board.isCalm else { return }
+        let order = board.cells.indices.sorted { board.cells[$0].y < board.cells[$1].y }
+        for (step, cell) in order.enumerated() {
+            guard let node = board.content(at: cell) else { continue }
+            let hop = SCNAction.sequence([.wait(duration: 0.02 * Double(step)),
+                                          .moveBy(x: 0, y: 0.25, z: 0, duration: 0.1),
+                                          .moveBy(x: 0, y: -0.25, z: 0, duration: 0.14)])
+            node.runAction(hop)
+        }
     }
 
     /// The balls of `piece` blink: take this one out.

@@ -43,6 +43,7 @@ extension PuppetsScene {
         let hero = PuppetsStyle.picture(PuppetsStyle.puppet(run.hero), fitting: CGSize(width: 44, height: 52))
         hero.position = CGPoint(x: heroPoint.x + (run.layer < 0 ? 0 : 30), y: heroPoint.y + (run.layer < 0 ? 0 : 10))
         hero.zPosition = 5
+        hero.addContactShadow(width: 34, below: hero.size.height / 2 - 2, alpha: 0.4)
         add(hero)
         button(String(localized: "puppets.deck \(run.deck.count)"),
                CGRect(x: width / 2 - 80, y: bottomButtonY, width: 160, height: 46), .deck, primary: false)
@@ -71,46 +72,46 @@ extension PuppetsScene {
                 lit.addLine(to: nodePoint(0, index, count: layers[0].count, low: low, high: high))
             }
         }
-        lines.path = path
-        lines.strokeColor = UIColor(white: 1, alpha: 0.28)
-        lines.lineWidth = 2
+        lines.path = path.copy(dashingWithPhase: 0, lengths: [2, 9])
+        lines.strokeColor = PuppetsStyle.paper.withAlphaComponent(0.55)
+        lines.lineWidth = 4
+        lines.lineCap = .round
         add(lines)
-        let litLines = SKShapeNode(path: lit)
+        let litLines = SKShapeNode(path: lit.copy(dashingWithPhase: 0, lengths: [2, 10]))
         litLines.strokeColor = PuppetsStyle.gold
-        litLines.lineWidth = 3
+        litLines.lineWidth = 6
+        litLines.lineCap = .round
         add(litLines)
     }
 
     func drawStop(_ node: PuppetsNode, at point: CGPoint, choice: Bool, here: Bool, passed: Bool) {
         let isBoss = node.kind == .boss
         let radius = isBoss ? T.bossRadius : T.nodeRadius
-        let disc = SKShapeNode(circleOfRadius: radius)
-        disc.position = point
-        disc.fillColor = switch node.kind {
-        case .battle: PuppetsStyle.lacquer
-        case .boss: UIColor(red: 0.3, green: 0.04, blue: 0.06, alpha: 1)
-        case .event: PuppetsStyle.steel
-        case .temple: PuppetsStyle.jade
-        case .shop: PuppetsStyle.coin
+        let stop = SKNode()
+        stop.position = point
+        if choice || here {
+            let ring = SKShapeNode(circleOfRadius: radius + 5)
+            ring.fillColor = PuppetsStyle.gold.withAlphaComponent(0.25)
+            ring.strokeColor = PuppetsStyle.gold
+            ring.lineWidth = 3
+            stop.addChild(ring)
         }
-        disc.strokeColor = choice || here ? PuppetsStyle.gold : UIColor(white: 1, alpha: 0.45)
-        disc.lineWidth = choice ? 4 : 2
-        disc.alpha = passed ? 0.45 : (choice || here || isBoss ? 1 : 0.75)
+        let token = switch node.kind {
+        case .battle, .boss: "puppets_node_fight"
+        case .event: "puppets_node_event"
+        case .temple: "puppets_node_temple"
+        case .shop: "puppets_node_shop"
+        }
+        stop.addChild(PuppetsStyle.picture(token, fitting: CGSize(width: radius * 2 + 6, height: radius * 2 + 6)))
         if isBoss, let boss = node.cards?.first(where: \.isBoss) {
-            let picture = PuppetsStyle.picture(PuppetsStyle.puppet(boss.id), fitting: CGSize(width: 58, height: 58))
-            disc.addChild(picture)
-        } else {
-            let symbol = switch node.kind {
-            case .battle, .boss: "figure.fencing"
-            case .event: "questionmark"
-            case .temple: "flame.fill"
-            case .shop: "bag.fill"
-            }
-            disc.addChild(PuppetsStyle.symbolSprite(symbol, size: 19, color: .white))
+            let picture = PuppetsStyle.picture(PuppetsStyle.puppet(boss.id), fitting: CGSize(width: 64, height: 72))
+            picture.position = CGPoint(x: 0, y: 10)
+            stop.addChild(picture)
         }
-        if choice {
-            disc.run(.repeatForever(.sequence([.scale(to: 1.1, duration: 0.5), .scale(to: 1, duration: 0.5)])))
+        stop.alpha = passed ? 0.45 : (choice || here || isBoss ? 1 : 0.85)
+        if choice, !calm {
+            stop.run(.repeatForever(.sequence([.scale(to: 1.1, duration: 0.5), .scale(to: 1, duration: 0.5)])))
         }
-        add(disc)
+        add(stop)
     }
 }

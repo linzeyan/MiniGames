@@ -20,7 +20,7 @@ ICON = pathlib.Path.home() / "git/linzeyan/assets/icons/minigames.svg"
 
 MENU_SPRITES = {
     "tower": "player_jump", "shaft": "tile_spikes", "fishing": "octopus",
-    "snowball": "enemy_stand", "defense": "def_slingshot", "swarm": "item_swatter",
+    "snowball": "enemy_stand", "defense": "def_menu", "swarm": "item_swatter",
     "raid": "toy_plane", "lab": "lab_rack", "train": "train_engine",
     "sweets": "sweet_jar", "fruit": "fruit_11", "dash": "dash_truck",
     "boxes": "boxes_pencil", "words": "words_cards", "idioms": "idioms_brush",

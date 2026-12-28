@@ -14,7 +14,7 @@ final class MagnetsTable: SKNode {
     private var bellNodes: [SKNode] = []
     private var holeNodes: [SKNode] = []
     private let cup = SKSpriteNode(imageNamed: "magnets_cup")
-    let ball = SKSpriteNode(texture: MagnetsStyle.ball)
+    let ball = SKSpriteNode(imageNamed: "magnets_ball")
     private var hold: SKNode?
     private var ghost: SKNode?
     private(set) var magnetNodes: [SKNode] = []
@@ -32,6 +32,7 @@ final class MagnetsTable: SKNode {
         addChild(magnetLayer)
         ball.size = CGSize(width: Rules.ballRadius * 2 * scale, height: Rules.ballRadius * 2 * scale)
         ball.zPosition = 6
+        MagnetsStyle.dropShadow(under: ball, size: ball.size, round: true)
         addChild(ball)
         park()
     }
@@ -66,7 +67,10 @@ final class MagnetsTable: SKNode {
         fixtures.zPosition = 1
         addChild(fixtures)
         for book in board.books {
-            let node = MagnetsStyle.book(size: CGSize(width: length(book.size.x), height: length(book.size.y)))
+            let size = CGSize(width: length(book.size.x), height: length(book.size.y))
+            let node = MagnetsStyle.book(size: size)
+            MagnetsStyle.dropShadow(under: node, size: CGSize(width: size.width + 8, height: size.height + 8),
+                                    round: false)
             node.position = point(book.center)
             fixtures.addChild(node)
         }
@@ -80,31 +84,30 @@ final class MagnetsTable: SKNode {
         for bell in board.bells {
             let side = length(Rules.bellRadius * 2.3)
             let node = sprite("magnets_bell", width: side, height: side)
+            MagnetsStyle.dropShadow(under: node, size: CGSize(width: side * 0.8, height: side * 0.8), round: true)
             node.position = point(bell)
             fixtures.addChild(node)
             bellNodes.append(node)
         }
         cup.size = CGSize(width: length(board.cup.radius * 2), height: length(board.cup.radius * 2))
         cup.zPosition = 2
+        MagnetsStyle.dropShadow(under: cup, size: CGSize(width: cup.size.width * 0.92, height: cup.size.height * 0.92),
+                                round: true)
         addChild(cup)
         moveCup(to: 0)
     }
 
-    /// A wooden lazy Susan: the groove the cup rides round, a pin at its middle.
+    /// A wooden lazy Susan; the cup rides round its groove.
     private func turntable() -> SKNode {
-        let disc = SKShapeNode(circleOfRadius: length(board.cup.reach + 6))
-        disc.fillColor = UIColor(red: 0.72, green: 0.52, blue: 0.32, alpha: 0.55)
-        disc.strokeColor = UIColor(red: 0.45, green: 0.3, blue: 0.16, alpha: 0.6)
-        disc.lineWidth = 1.5
+        let side = length(board.cup.reach + 6) * 2
+        let disc = sprite("magnets_turntable", width: side, height: side)
         disc.position = point(board.cup.center)
+        MagnetsStyle.dropShadow(under: disc, size: CGSize(width: side * 0.96, height: side * 0.96), round: true)
         let groove = SKShapeNode(circleOfRadius: length(board.cup.orbit))
-        groove.strokeColor = UIColor(white: 1, alpha: 0.35)
-        groove.lineWidth = 1
+        groove.strokeColor = MagnetsStyle.pencil.withAlphaComponent(0.4)
+        groove.lineWidth = 1.5
+        groove.zPosition = 1
         disc.addChild(groove)
-        let pin = SKShapeNode(circleOfRadius: 3)
-        pin.fillColor = MagnetsStyle.pencil
-        pin.strokeColor = .clear
-        disc.addChild(pin)
         return disc
     }
 
@@ -136,8 +139,16 @@ final class MagnetsTable: SKNode {
         }
         let node = sprite(name, width: long, height: long)
         node.position = point(obstacle.center)
-        node.zRotation = obstacle.size.y > obstacle.size.x ? .pi / 2 : 0
-        return node
+        let turned = obstacle.size.y > obstacle.size.x
+        node.zRotation = turned ? .pi / 2 : 0
+        let short = length(min(obstacle.size.x, obstacle.size.y))
+        let holder = SKNode()
+        holder.position = node.position
+        node.position = .zero
+        let shadowSize = turned ? CGSize(width: short, height: long * 0.96) : CGSize(width: long * 0.96, height: short)
+        MagnetsStyle.dropShadow(under: holder, size: shadowSize, round: obstacle.prop == .glue)
+        holder.addChild(node)
+        return holder
     }
 
     private func dashed(from start: CGPoint, to end: CGPoint) -> CGPath {
@@ -162,23 +173,11 @@ final class MagnetsTable: SKNode {
         let plunger = SKNode()
         plunger.position = point(launch.position)
         plunger.zRotation = CGFloat(heading)
-        let back = length(Rules.ballRadius * 3.2)
-        let coil = CGMutablePath()
-        coil.move(to: CGPoint(x: -back, y: 0))
-        for turn in 0..<7 {
-            let x = -back + CGFloat(turn + 1) * back * 0.11
-            coil.addLine(to: CGPoint(x: x, y: turn % 2 == 0 ? 6 : -6))
-        }
-        let spring = SKShapeNode(path: coil)
-        spring.strokeColor = MagnetsStyle.pencil
-        spring.lineWidth = 2
-        spring.lineJoin = .round
+        let back = length(Rules.ballRadius * 3.6)
+        let spring = sprite("magnets_launcher", width: back * 1.15, height: back * 1.15)
+        spring.position = CGPoint(x: -back / 2 - length(Rules.ballRadius) * 0.4, y: 0)
+        MagnetsStyle.dropShadow(under: spring, size: CGSize(width: back, height: back * 0.3), round: false)
         plunger.addChild(spring)
-        let block = SKShapeNode(rectOf: CGSize(width: 8, height: 22), cornerRadius: 3)
-        block.fillColor = MagnetsStyle.push
-        block.strokeColor = .clear
-        block.position = CGPoint(x: -back - 4, y: 0)
-        plunger.addChild(block)
         for step in 0..<3 {
             let chevron = CGMutablePath()
             let x = length(Rules.ballRadius * 2.2) + CGFloat(step) * 9
@@ -200,24 +199,23 @@ final class MagnetsTable: SKNode {
         switch body.kind {
         case .teacher:
             node.addChild(MagnetsStyle.field(radius: radius, color: MagnetsStyle.pull, strength: 1))
-            node.addChild(sprite("magnets_teacher", width: radius * 2, height: radius * 2))
+            node.addChild(MagnetsStyle.castShadow(sprite("magnets_teacher", width: radius * 2, height: radius * 2)))
         case .iron:
             node.addChild(MagnetsStyle.field(radius: radius * 0.8, color: MagnetsStyle.pencil, strength: 0.5))
-            node.addChild(sprite("magnets_iron", width: radius * 2, height: radius * 2))
+            node.addChild(MagnetsStyle.castShadow(sprite("magnets_iron", width: radius * 2, height: radius * 2)))
         case .pusher:
             node.addChild(MagnetsStyle.field(radius: radius, color: MagnetsStyle.push, strength: 0.9))
-            node.addChild(disc(radius: radius, color: MagnetsStyle.push))
-            let pole = MagnetsStyle.label("N", size: max(11, radius * 0.9), weight: .heavy)
+            node.addChild(disc("magnets_pusher", radius: radius))
+            let pole = Chrome.label("N", font: Chrome.numberFont(size: max(12, radius * 0.95)))
+            pole.zPosition = 1
             node.addChild(pole)
+            MagnetsStyle.dropShadow(under: node, size: CGSize(width: radius * 1.9, height: radius * 1.9), round: true)
         }
         return node
     }
 
-    private func disc(radius: CGFloat, color: UIColor) -> SKSpriteNode {
-        let disc = sprite("magnets_disc", width: radius * 2, height: radius * 2)
-        disc.color = color
-        disc.colorBlendFactor = 0.72
-        return disc
+    private func disc(_ name: String, radius: CGFloat) -> SKSpriteNode {
+        sprite(name, width: radius * 2, height: radius * 2)
     }
 
     // MARK: - The player's magnets
@@ -227,7 +225,8 @@ final class MagnetsTable: SKNode {
         let radius = length(Rules.radius(power: power))
         node.addChild(MagnetsStyle.field(radius: radius, color: MagnetsStyle.pull,
                                          strength: CGFloat(power / Rules.maxPower)))
-        node.addChild(disc(radius: radius, color: MagnetsStyle.pull))
+        MagnetsStyle.dropShadow(under: node, size: CGSize(width: radius * 1.9, height: radius * 1.9), round: true)
+        node.addChild(disc("magnets_player", radius: radius))
         node.alpha = alpha
         return node
     }
@@ -354,5 +353,26 @@ final class MagnetsTable: SKNode {
         mark.lineWidth = 2
         mark.lineCap = .round
         trailLayer.addChild(mark)
+    }
+}
+
+extension MagnetsTable {
+    func celebrate() {
+        cup.run(.sequence([.colorize(with: MagnetsStyle.brass, colorBlendFactor: 0.5, duration: 0.1),
+                           .colorize(withColorBlendFactor: 0, duration: 0.4)]))
+        guard !MagnetsStyle.calm else { return }
+        for index in 0..<8 {
+            let star = Chrome.iconNode(.star, size: 16)
+            star.position = cup.position
+            star.zPosition = 8
+            addChild(star)
+            let angle = CGFloat(index) / 8 * 2 * .pi + 0.2
+            let reach = cup.size.width * (0.9 + CGFloat(index % 2) * 0.35)
+            let fly = SKAction.moveBy(x: cos(angle) * reach, y: sin(angle) * reach, duration: 0.5)
+            fly.timingMode = .easeOut
+            star.run(.sequence([.group([fly, .rotate(byAngle: 1.2, duration: 0.5),
+                                        .sequence([.wait(forDuration: 0.25), .fadeOut(withDuration: 0.25)])]),
+                                .removeFromParent()]))
+        }
     }
 }

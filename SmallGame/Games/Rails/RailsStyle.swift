@@ -12,7 +12,10 @@ enum RailsStyle {
     static let sky = UIColor(red: 0.39, green: 0.66, blue: 0.93, alpha: 1)
     static let lilac = UIColor(red: 0.66, green: 0.55, blue: 0.88, alpha: 1)
     static let ink = UIColor(red: 0.14, green: 0.2, blue: 0.31, alpha: 1)
-    static let grass = UIColor(red: 0.62, green: 0.82, blue: 0.5, alpha: 1)
+    static let grass = UIColor(red: 0.55, green: 0.74, blue: 0.47, alpha: 1)
+    static let soil = UIColor(red: 0.62, green: 0.45, blue: 0.32, alpha: 1)
+    static let stone = UIColor(red: 0.72, green: 0.7, blue: 0.66, alpha: 1)
+    static let skin = UIColor(red: 1, green: 0.82, blue: 0.68, alpha: 1)
 
     static func color(_ kind: RailsRules.Kind) -> UIColor {
         switch kind {
@@ -52,7 +55,7 @@ enum RailsStyle {
         let material = SCNMaterial()
         material.lightingModel = .blinn
         material.diffuse.contents = color
-        material.specular.contents = UIColor(white: 1, alpha: shine < 10 ? 0 : 0.35)
+        material.specular.contents = shine < 10 ? UIColor.black : UIColor(white: 1, alpha: 0.35)
         material.shininess = shine
         materials[key] = material
         return material
@@ -109,26 +112,53 @@ enum RailsStyle {
             roof.simdPosition = SIMD3(0, 0.52, 0)
             node.addChildNode(roof)
         case .tunnel:
-            let arch = SCNNode(geometry: SCNTube(innerRadius: 0.36, outerRadius: 0.46, height: 0.5))
-            arch.geometry?.firstMaterial = material(mix(grass, ink, 0.15), key: "tunnel", shine: 6)
-            arch.simdEulerAngles = SIMD3(.pi / 2, 0, 0)
+            let arch = SCNNode(geometry: archGeometry())
+            arch.simdPosition = SIMD3(0, -0.02, 0)
             node.addChildNode(arch)
         case .photo:
-            let post = SCNNode(geometry: SCNCylinder(radius: 0.025, height: 0.54))
-            post.geometry?.firstMaterial = material(ink, key: "camera-post")
-            post.simdPosition = SIMD3(0.4, 0.23, -0.3)
-            node.addChildNode(post)
-            let camera = SCNNode(geometry: SCNBox(width: 0.2, height: 0.14, length: 0.12, chamferRadius: 0.03))
+            let stand = SCNNode()
+            stand.simdPosition = SIMD3(0.44, 0, -0.18)
+            for angle in [0, 2.1, 4.2] as [Float] {
+                let leg = SCNNode(geometry: SCNCylinder(radius: 0.022, height: 0.62))
+                leg.geometry?.firstMaterial = material(ink, key: "camera-post")
+                leg.simdPosition = SIMD3(sin(angle) * 0.09, 0.29, cos(angle) * 0.09)
+                leg.simdEulerAngles = SIMD3(cos(angle) * -0.28, 0, sin(angle) * 0.28)
+                stand.addChildNode(leg)
+            }
+            let camera = SCNNode(geometry: SCNBox(width: 0.34, height: 0.24, length: 0.2, chamferRadius: 0.04))
             camera.geometry?.firstMaterial = material(bunting, key: "camera")
-            camera.simdPosition = SIMD3(0.4, 0.54, -0.3)
-            let lens = SCNNode(geometry: SCNCylinder(radius: 0.045, height: 0.08))
+            camera.simdPosition = SIMD3(0, 0.66, 0)
+            camera.simdEulerAngles = SIMD3(0, -0.5, 0)
+            let lens = SCNNode(geometry: SCNCylinder(radius: 0.08, height: 0.12))
             lens.geometry?.firstMaterial = material(ink, key: "lens", shine: 90)
             lens.simdEulerAngles = SIMD3(.pi / 2, 0, 0)
-            lens.simdPosition = SIMD3(0, 0, 0.08)
+            lens.simdPosition = SIMD3(0, 0, 0.14)
             camera.addChildNode(lens)
-            node.addChildNode(camera)
+            let flash = SCNNode(geometry: SCNBox(width: 0.12, height: 0.07, length: 0.08, chamferRadius: 0.02))
+            flash.geometry?.firstMaterial = material(cream, key: "flash")
+            flash.simdPosition = SIMD3(0.08, 0.15, 0)
+            camera.addChildNode(flash)
+            stand.addChildNode(camera)
+            node.addChildNode(stand)
         }
         return node
+    }
+
+    /// The tunnel's stone arch: a block of stone with a round-topped way
+    /// through it, standing over the track.
+    private static func archGeometry() -> SCNGeometry {
+        let outer = UIBezierPath(roundedRect: CGRect(x: -0.5, y: 0, width: 1, height: 0.82), cornerRadius: 0.16)
+        let hole = UIBezierPath()
+        hole.move(to: CGPoint(x: -0.31, y: -0.01))
+        hole.addLine(to: CGPoint(x: -0.31, y: 0.34))
+        hole.addArc(withCenter: CGPoint(x: 0, y: 0.34), radius: 0.31, startAngle: .pi, endAngle: 0, clockwise: false)
+        hole.addLine(to: CGPoint(x: 0.31, y: -0.01))
+        hole.close()
+        outer.append(hole.reversing())
+        let shape = SCNShape(path: outer, extrusionDepth: 0.6)
+        shape.chamferRadius = 0.04
+        shape.firstMaterial = material(stone, key: "tunnel", shine: 4)
+        return shape
     }
 
     private static let stripes = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 8)).image { context in
@@ -143,40 +173,92 @@ enum RailsStyle {
     /// The car: a red tub with a yellow stripe and two riders, nose toward +z.
     static func car() -> SCNNode {
         let node = SCNNode()
-        let tub = SCNNode(geometry: SCNBox(width: 0.32, height: 0.16, length: 0.44, chamferRadius: 0.06))
+        let tub = SCNNode(geometry: SCNBox(width: 0.42, height: 0.2, length: 0.58, chamferRadius: 0.08))
         tub.geometry?.firstMaterial = material(awning, key: "car", shine: 70)
         node.addChildNode(tub)
-        let stripe = SCNNode(geometry: SCNBox(width: 0.34, height: 0.04, length: 0.46, chamferRadius: 0.02))
+        let stripe = SCNNode(geometry: SCNBox(width: 0.44, height: 0.05, length: 0.6, chamferRadius: 0.025))
         stripe.geometry?.firstMaterial = material(bunting, key: "car-stripe")
-        stripe.simdPosition = SIMD3(0, 0.02, 0)
+        stripe.simdPosition = SIMD3(0, 0.03, 0)
         node.addChildNode(stripe)
-        for seat in [-0.1, 0.1] {
-            let head = SCNNode(geometry: SCNSphere(radius: 0.06))
-            head.geometry?.firstMaterial = material(cream, key: "rider")
-            head.simdPosition = SIMD3(0, 0.13, Float(seat))
+        for seat in [-0.13, 0.13] {
+            let head = SCNNode(geometry: SCNSphere(radius: 0.085))
+            head.geometry?.firstMaterial = material(skin, key: "rider")
+            head.simdPosition = SIMD3(0, 0.2, Float(seat))
+            let cap = SCNNode(geometry: SCNSphere(radius: 0.088))
+            cap.geometry?.firstMaterial = material(seat < 0 ? bunting : sky, key: seat < 0 ? "cap-a" : "cap-b")
+            cap.simdScale = SIMD3(1, 0.55, 1)
+            cap.simdPosition = SIMD3(0, 0.035, 0)
+            head.addChildNode(cap)
             node.addChildNode(head)
         }
         return node
     }
 
-    /// The park's lawn under the grid.
+    /// The park's lawn under the grid: a grass island with a layer of earth.
     static func lawn(_ size: RailsRules.Cell) -> SCNNode {
         let width = CGFloat(size.x) + 1.2, length = CGFloat(size.z) + 1.2
-        let slab = SCNBox(width: width, height: 0.2, length: length, chamferRadius: 0.1)
-        slab.firstMaterial = material(grass, key: "lawn", shine: 4)
-        let node = SCNNode(geometry: slab)
+        let node = SCNNode()
         node.simdPosition = SIMD3(Float(size.x - 1) / 2, -0.6, Float(size.z - 1) / 2)
+        let turf = SCNBox(width: width, height: 0.2, length: length, chamferRadius: 0.1)
+        let top = material(grass, key: "lawn", shine: 4)
+        top.diffuse.contents = turfTexture
+        top.diffuse.wrapS = .repeat
+        top.diffuse.wrapT = .repeat
+        top.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(width) / 2, Float(length) / 2, 1)
+        let side = material(mix(grass, ink, 0.18), key: "lawn-side", shine: 4)
+        turf.materials = [side, side, side, side, top, side]
+        node.addChildNode(SCNNode(geometry: turf))
+        let earth = SCNNode(geometry: SCNBox(width: width - 0.16, height: 0.5, length: length - 0.16,
+                                             chamferRadius: 0.12))
+        earth.geometry?.firstMaterial = material(soil, key: "soil", shine: 4)
+        earth.simdPosition = SIMD3(0, -0.3, 0)
+        node.addChildNode(earth)
         return node
     }
 
-    /// An empty spot where a block would join the track: a small glowing bead.
+    /// Mown grass in two greens with short blade strokes, tiled over the lawn.
+    private static let turfTexture = UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128)).image { context in
+        let cg = context.cgContext
+        grass.setFill()
+        cg.fill(CGRect(x: 0, y: 0, width: 128, height: 128))
+        mix(grass, .white, 0.08).setFill()
+        cg.fill(CGRect(x: 0, y: 0, width: 64, height: 128))
+        var rng = SeededRandom(seed: 11)
+        cg.setLineCap(.round)
+        cg.setLineWidth(2)
+        for _ in 0..<90 {
+            let x = CGFloat(rng.unit()) * 128, y = CGFloat(rng.unit()) * 128
+            cg.setStrokeColor(mix(grass, rng.unit() < 0.5 ? ink : .white, 0.16).cgColor)
+            cg.move(to: CGPoint(x: x, y: y))
+            cg.addLine(to: CGPoint(x: x + CGFloat(rng.unit() - 0.5) * 3, y: y - 5))
+            cg.strokePath()
+        }
+    }
+
+    /// An empty spot where a block would join the track: a see-through
+    /// block outline in bunting yellow, breathing unless motion is reduced.
     static func spot() -> SCNNode {
-        let sphere = SCNSphere(radius: 0.13)
+        let box = SCNBox(width: 0.86, height: 0.86, length: 0.86, chamferRadius: 0.08)
         let material = SCNMaterial()
         material.lightingModel = .constant
-        material.diffuse.contents = bunting.withAlphaComponent(0.85)
-        sphere.firstMaterial = material
-        return SCNNode(geometry: sphere)
+        material.diffuse.contents = bunting
+        material.transparency = 0.32
+        material.writesToDepthBuffer = false
+        box.firstMaterial = material
+        let node = SCNNode(geometry: box)
+        let core = SCNNode(geometry: SCNSphere(radius: 0.12))
+        let glow = SCNMaterial()
+        glow.lightingModel = .constant
+        glow.diffuse.contents = bunting
+        core.geometry?.firstMaterial = glow
+        node.addChildNode(core)
+        if !UIAccessibility.isReduceMotionEnabled {
+            let breathe = SCNAction.sequence([.fadeOpacity(to: 0.55, duration: 0.6),
+                                              .fadeOpacity(to: 1, duration: 0.6)])
+            breathe.timingMode = .easeInEaseOut
+            node.runAction(.repeatForever(breathe))
+        }
+        return node
     }
 
     // MARK: - Ticket art

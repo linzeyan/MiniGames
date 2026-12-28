@@ -92,6 +92,12 @@ nonisolated extension PaddyRules {
         // MARK: - Waves
 
         /// Sends the next wave now, for the seconds left on the clock as coins.
+        /// How much of the current wave has left the field edge, 0...1.
+        var waveProgress: Double {
+            let total = spawned + pending.count
+            return total == 0 ? 1 : Double(spawned) / Double(total)
+        }
+
         @discardableResult
         mutating func callWave() -> Int {
             guard !isOver, let countdown else { return 0 }

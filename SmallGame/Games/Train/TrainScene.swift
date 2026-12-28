@@ -41,7 +41,12 @@ final class TrainScene: MiniGameScene {
     private var angles: [CGFloat] = []
     private var caneNode: SKSpriteNode?
     private var popsicleNode: SKSpriteNode?
-    private let scoreLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let score = ChromePlate(icon: .star, fill: GameID.train.plateColor, height: 40, minWidth: 112)
+    /// Track under the train: laid ahead of the engine as it rolls on, lifted
+    /// behind the last car.
+    private let track = SKNode()
+    private var lastPuff: TimeInterval = 0
+    private let calm = UIAccessibility.isReduceMotionEnabled
 
     /// Seconds into the current beat.
     private var beat: TimeInterval = 0
@@ -90,15 +95,16 @@ final class TrainScene: MiniGameScene {
     }
 
     private func setUp() {
-        addBackdrop("bg_train.jpg")
+        let wide = CGSize(width: size.width * 1.12, height: size.width * 1.12 * 2224 / 1024)
+        addBackdrop("bg_train.jpg", in: CGRect(x: (size.width - wide.width) / 2, y: size.height - wide.height,
+                                               width: wide.width, height: wide.height))
         addChild(TrainStyle.field(columns: TrainRules.columns, rows: rows, cell: cell, origin: origin))
-        addChild(TrainStyle.pill(CGRect(x: 16, y: size.height - 98, width: 128, height: 36)))
-        scoreLabel.fontSize = 20
-        scoreLabel.fontColor = .white
-        scoreLabel.verticalAlignmentMode = .center
-        scoreLabel.position = CGPoint(x: 80, y: size.height - 80)
-        scoreLabel.zPosition = 11
-        addChild(scoreLabel)
+        score.position = CGPoint(x: 16, y: size.height - 80)
+        score.zPosition = 11
+        addChild(score)
+        track.removeAllChildren()
+        track.zPosition = 0.5
+        addChild(track)
         cars = board.train.indices.map { $0 == 0 ? TrainStyle.makeEngine(cell: cell) : TrainStyle.makeCar(cell: cell) }
         for car in cars {
             addChild(car)
@@ -107,8 +113,9 @@ final class TrainScene: MiniGameScene {
         angles = Array(repeating: 0, count: board.train.count)
         fromAngles = angles
         placeCane()
+        layTrack(board.train)
         draw(progress: 0)
-        scoreLabel.text = "\(board.score)"
+        score.text = "\(board.score)"
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -122,8 +129,10 @@ final class TrainScene: MiniGameScene {
             AudioManager.shared.play("sfx_whistle")
             if !hintShown {
                 hintShown = true
+                // In the top band, clear of the yard: the first bundle must
+                // not sit under the words.
                 addChild(TrainStyle.banner(String(localized: "hint.train"),
-                                           at: CGPoint(x: size.width / 2, y: size.height * 0.62), duration: 3))
+                                           at: CGPoint(x: size.width / 2, y: size.height - 126), duration: 3))
             }
         }
         let dt = lastUpdate == 0 ? 0 : min(currentTime - lastUpdate, 1.0 / 30.0)
@@ -170,10 +179,53 @@ final class TrainScene: MiniGameScene {
             addChild(car)
             cars.append(car)
         }
+        layTrack([train[0]] + before)
+        puff()
         for event in events {
             show(event)
         }
-        scoreLabel.text = "\(board.score)"
+        score.text = "\(board.score)"
+    }
+
+    /// One length of track per cell from the engine's new cell back to the
+    /// last car's old one, each piece joining its neighbors in the chain.
+    private func layTrack(_ cells: [TrainRules.Cell]) {
+        let chain = cells.enumerated().filter { $0.offset == 0 || $0.element != cells[$0.offset - 1] }.map(\.element)
+        let pieces = track.children
+        for (index, here) in chain.enumerated() {
+            var joins: TrainStyle.Joins = []
+            for neighbor in [index > 0 ? chain[index - 1] : nil, index + 1 < chain.count ? chain[index + 1] : nil] {
+                guard let neighbor else { continue }
+                switch (neighbor.x - here.x, neighbor.y - here.y) {
+                case (0, 1): joins.insert(.up)
+                case (0, -1): joins.insert(.down)
+                case (1, 0): joins.insert(.right)
+                case (-1, 0): joins.insert(.left)
+                default: break
+                }
+            }
+            let (texture, turn) = TrainStyle.track(joins, cell: cell)
+            let piece = index < pieces.count ? (pieces[index] as? SKSpriteNode ?? SKSpriteNode())
+                                             : SKSpriteNode()
+            if piece.parent == nil { track.addChild(piece) }
+            piece.texture = texture
+            piece.size = CGSize(width: cell, height: cell)
+            piece.zRotation = turn
+            piece.position = point(here)
+        }
+        for extra in pieces.dropFirst(chain.count) {
+            extra.removeFromParent()
+        }
+    }
+
+    /// Steam from the chimney, at most a few puffs a second however fast the beat.
+    private func puff() {
+        guard !calm, let engine = cars.first, lastUpdate - lastPuff > 0.22 else { return }
+        lastPuff = lastUpdate
+        let ahead = cell * 0.4
+        let spot = CGPoint(x: engine.position.x - sin(engine.zRotation) * ahead,
+                           y: engine.position.y + cos(engine.zRotation) * ahead)
+        addChild(TrainStyle.puff(at: spot, size: cell * 0.8))
     }
 
     private func show(_ event: TrainRules.Event) {
@@ -261,8 +313,9 @@ final class TrainScene: MiniGameScene {
 
     // MARK: - The end
 
-    /// Off the rails: the cars jackknife out to either side, the engine
-    /// lurches on into whatever stopped it.
+    /// Off the rails: the cars jackknife out to either side with a hop, the
+    /// engine lurches on into whatever stopped it in a cloud of dust and
+    /// steam. Reduce Motion keeps the jackknife and drops the hop and dust.
     private func derail() {
         draw(progress: 1)
         Haptics.notify(.error)
@@ -270,15 +323,32 @@ final class TrainScene: MiniGameScene {
         for (index, car) in cars.enumerated() {
             let angle = car.zRotation
             let side: CGFloat = index % 2 == 0 ? 1 : -1
-            let push = index == 0 ? 0 : cell * 0.6
+            let push = index == 0 ? 0 : cell * CGFloat.random(in: 0.5...0.9)
             let lurch = index == 0 ? cell * 0.35 : 0
             let jolt = SKAction.group([
                 .moveBy(x: cos(angle) * side * push - sin(angle) * lurch,
                         y: sin(angle) * side * push + cos(angle) * lurch, duration: 0.3),
-                .rotate(byAngle: side * (index == 0 ? 0.3 : 0.6), duration: 0.3)
+                .rotate(byAngle: side * (index == 0 ? 0.3 : CGFloat.random(in: 0.4...0.9)), duration: 0.3)
             ])
             jolt.timingMode = .easeOut
             car.run(jolt)
+            guard !calm else { continue }
+            let hop = SKAction.sequence([.scale(to: 1.25, duration: 0.12), .scale(to: 1, duration: 0.16),
+                                         .scale(to: 1.08, duration: 0.08), .scale(to: 1, duration: 0.08)])
+            car.run(.sequence([.wait(forDuration: Double(min(index, 20)) * 0.015), hop]))
+        }
+        if !calm, let engine = cars.first {
+            for index in 0..<6 {
+                let angle = CGFloat(index) / 6 * 2 * .pi
+                let spot = CGPoint(x: engine.position.x + cos(angle) * cell * 0.5,
+                                   y: engine.position.y + sin(angle) * cell * 0.5)
+                addChild(TrainStyle.puff(at: spot, size: cell * 1.2, dust: true))
+            }
+            for index in 0..<3 {
+                let steam = TrainStyle.puff(at: engine.position, size: cell, dust: false)
+                steam.run(.moveBy(x: 0, y: CGFloat(index) * 8, duration: 0.3))
+                addChild(steam)
+            }
         }
         finish(String(localized: "train.derailed"))
     }

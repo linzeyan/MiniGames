@@ -5,50 +5,35 @@ import SpriteKit
 /// the run.
 final class TowerScene: MiniGameScene {
     private enum T {
-        static let platformSize = CGSize(width: 92, height: 16)
-        static let playerSize = CGSize(width: 26, height: 34)
+        static let platformSize = TowerRules.platformSize
+        static let playerSize = TowerRules.playerSize
         static let maxFallSpeed: CGFloat = -1000
         static let cameraLine: CGFloat = 0.62
         static let fragileLifetime: TimeInterval = 0.4
-        static let movingSpeed: CGFloat = 70
         static let graceBeforeScroll: TimeInterval = 3.0
-    }
-
-    private final class TowerPlatform: SKSpriteNode {
-        let kind: PlatformKind
-        let index: Int
-        var vx: CGFloat = 0
-
-        init(kind: PlatformKind, index: Int, size: CGSize) {
-            self.kind = kind
-            self.index = index
-            let imageName = switch kind {
-            case .fragile: "platform_snow"
-            case .conveyor: "platform_planet" // moving platform
-            default: "platform_grass"
-            }
-            super.init(texture: SKTexture(imageNamed: imageName), color: .white, size: size)
-            if kind == .conveyor {
-                vx = Bool.random() ? T.movingSpeed : -T.movingSpeed
-            }
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+        /// The backdrop climbs past at this fraction of the platforms' speed.
+        static let parallax: CGFloat = 0.35
     }
 
     private enum Tex {
         static let stand = SKTexture(imageNamed: "player_stand")
         static let jump = SKTexture(imageNamed: "player_jump")
         static let duck = SKTexture(imageNamed: "player_duck")
+        static let hurt = SKTexture(imageNamed: "player_hurt")
     }
 
     private let player = SKSpriteNode(texture: Tex.stand, size: T.playerSize)
-    private let chargeBar = SKSpriteNode(color: .systemOrange, size: CGSize(width: 0, height: 5))
-    private let floorLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+    private let world = SKNode()
+    private var backdrop: ClimbArt.Backdrop?
+    private var backdropOffset: CGFloat = 0
+    private let chargeTrack = Chrome.plateNode(size: CGSize(width: 46, height: 8), fill: Chrome.ink, radius: 4)
+    private let chargeBar = SKSpriteNode(color: UIColor(red: 1, green: 0.74, blue: 0.22, alpha: 1),
+                                         size: CGSize(width: 0, height: 6))
+    private let floorPlate = ChromePlate(icon: .layers, fill: GameID.tower.plateColor, height: 40, minWidth: 96)
+    private var shownFloor = -1
 
-    private var platforms: [TowerPlatform] = []
-    private var currentPlatform: TowerPlatform?
+    private var platforms: [TowerPlatformNode] = []
+    private var currentPlatform: TowerPlatformNode?
     private var velocityY: CGFloat = 0
     private var floor = 0
     private var spawnedCount = 0
@@ -75,6 +60,15 @@ final class TowerScene: MiniGameScene {
 
     override func restart() {
         removeAllChildren()
+        world.removeAllChildren()
+        world.removeAllActions()
+        world.position = .zero
+        backdropOffset = 0
+        shownFloor = -1
+        player.removeAllActions()
+        player.zRotation = 0
+        player.yScale = 1
+        player.alpha = 1
         platforms = []
         currentPlatform = nil
         velocityY = 0
@@ -94,18 +88,19 @@ final class TowerScene: MiniGameScene {
     }
 
     private func setUp() {
-        addBackdrop("bg_tower.jpg")
-        floorLabel.fontSize = 20
-        floorLabel.horizontalAlignmentMode = .left
-        floorLabel.position = CGPoint(x: 16, y: size.height - 60)
-        floorLabel.zPosition = 10
-        addChild(floorLabel)
+        addChild(world)
+        let backdrop = ClimbArt.Backdrop(imageNamed: "bg_tower.jpg", size: size)
+        world.addChild(backdrop)
+        self.backdrop = backdrop
+        floorPlate.position = CGPoint(x: 16, y: size.height - 90)
+        floorPlate.zPosition = 50
+        addChild(floorPlate)
 
         // Wide safe ground, then generated floors upward.
-        let ground = TowerPlatform(kind: .normal, index: startFloor,
-                                   size: CGSize(width: size.width * 0.9, height: 16))
+        let ground = TowerPlatformNode(kind: .normal, index: startFloor,
+                                   size: CGSize(width: size.width * 0.9, height: T.platformSize.height), ground: true)
         ground.position = CGPoint(x: size.width / 2, y: 60)
-        addChild(ground)
+        world.addChild(ground)
         platforms.append(ground)
         floor = startFloor
         spawnedCount = startFloor + 1
@@ -114,13 +109,19 @@ final class TowerScene: MiniGameScene {
         fillPlatforms()
 
         player.position = CGPoint(x: ground.position.x, y: ground.position.y + standOffset)
-        addChild(player)
+        player.zPosition = 5
+        player.texture = Tex.stand
+        player.addContactShadow(width: T.playerSize.width * 0.72, below: T.playerSize.height / 2 - 2, alpha: 0.32)
+        world.addChild(player)
         currentPlatform = ground
 
+        chargeTrack.isHidden = true
+        chargeTrack.zPosition = 7
+        world.addChild(chargeTrack)
         chargeBar.anchorPoint = CGPoint(x: 0, y: 0.5)
-        chargeBar.isHidden = true
-        chargeBar.zPosition = 5
-        addChild(chargeBar)
+        chargeBar.position = CGPoint(x: -21, y: 0)
+        chargeBar.zPosition = 1
+        chargeTrack.addChild(chargeBar)
         updateHUD()
     }
 
@@ -133,23 +134,17 @@ final class TowerScene: MiniGameScene {
     }
 
     private func showHint(_ text: String) {
-        let hint = SKLabelNode(fontNamed: "Menlo")
-        hint.text = text
-        hint.fontSize = 15
-        hint.fontColor = .lightGray
-        hint.position = CGPoint(x: size.width / 2, y: size.height * 0.75)
-        hint.zPosition = 10
-        addChild(hint)
-        hint.run(.sequence([.wait(forDuration: 3.0), .fadeOut(withDuration: 0.5), .removeFromParent()]))
+        addChild(ClimbArt.hint(text, fill: GameID.tower.plateColor,
+                               at: CGPoint(x: size.width / 2, y: size.height * 0.75), duration: 3.0))
     }
 
     private func fillPlatforms() {
         while highestY < size.height + 60 {
             let next = generator.next(floor: spawnedCount, previousX: lastX,
                                       width: size.width, platformWidth: T.platformSize.width)
-            let node = TowerPlatform(kind: next.kind, index: spawnedCount, size: T.platformSize)
+            let node = TowerPlatformNode(kind: next.kind, index: spawnedCount, size: T.platformSize)
             node.position = CGPoint(x: next.x, y: highestY + next.dy)
-            addChild(node)
+            world.addChild(node)
             platforms.append(node)
             spawnedCount += 1
             highestY = node.position.y
@@ -184,7 +179,7 @@ final class TowerScene: MiniGameScene {
         updateAppearance()
         updateHUD()
 
-        if player.position.y + T.playerSize.height / 2 < 0 {
+        if player.position.y - T.playerSize.height / 2 < -CGFloat(TowerRules.fallMargin) {
             endGame()
         }
     }
@@ -217,6 +212,8 @@ final class TowerScene: MiniGameScene {
         if movePlayer {
             player.position.y += dy
         }
+        backdropOffset += dy * T.parallax
+        backdrop?.scroll(to: backdropOffset)
     }
 
     private func steerPlayer(dt: TimeInterval) {
@@ -253,7 +250,7 @@ final class TowerScene: MiniGameScene {
         }
     }
 
-    private func land(on platform: TowerPlatform) {
+    private func land(on platform: TowerPlatformNode) {
         player.position.y = platform.position.y + standOffset
         velocityY = 0
         currentPlatform = platform
@@ -263,19 +260,23 @@ final class TowerScene: MiniGameScene {
             floor = platform.index
         }
         if platform.kind == .fragile {
-            platform.run(.sequence([
-                .wait(forDuration: T.fragileLifetime),
-                .fadeOut(withDuration: 0.1),
-                .removeFromParent()
-            ]))
+            ClimbArt.crumble(platform, art: platform.art, warning: T.fragileLifetime)
+        }
+        ClimbArt.dust(at: CGPoint(x: player.position.x, y: platform.position.y + platform.size.height / 2),
+                      in: world)
+        if !ClimbArt.calm {
+            player.removeAction(forKey: "squash")
+            let squash = SKAction.sequence([.scaleY(to: 0.86, duration: 0.05), .scaleY(to: 1, duration: 0.1)])
+            player.run(squash, withKey: "squash")
         }
     }
 
     private func followCamera() {
-        let line = size.height * T.cameraLine
-        if player.position.y > line {
-            shiftWorld(by: line - player.position.y, movePlayer: false)
-            player.position.y = line
+        let line = size.height * T.cameraLine - CGFloat(TowerRules.cameraFeetDrop)
+        let feet = player.position.y - T.playerSize.height / 2
+        if feet > line {
+            shiftWorld(by: line - feet, movePlayer: false)
+            player.position.y = line + T.playerSize.height / 2
         }
     }
 
@@ -296,18 +297,20 @@ final class TowerScene: MiniGameScene {
         if moveDirection != 0 {
             player.xScale = moveDirection < 0 ? -1 : 1
         }
+        player.childNode(withName: "contactShadow")?.isHidden = currentPlatform == nil
     }
 
     private func updateChargeBar(now: TimeInterval) {
         guard touchActive, currentPlatform != nil else {
-            chargeBar.isHidden = true
+            chargeTrack.isHidden = true
             return
         }
         let charge = min(1, (now - chargeStart) / TowerRules.fullChargeDuration)
-        chargeBar.isHidden = false
-        chargeBar.size.width = 40 * CGFloat(charge)
-        chargeBar.position = CGPoint(x: player.position.x - 20,
-                                     y: player.position.y + T.playerSize.height / 2 + 10)
+        chargeTrack.isHidden = false
+        chargeBar.size.width = 42 * CGFloat(charge)
+        chargeBar.color = charge >= 1 ? UIColor(red: 1, green: 0.42, blue: 0.3, alpha: 1)
+                                      : UIColor(red: 1, green: 0.74, blue: 0.22, alpha: 1)
+        chargeTrack.position = CGPoint(x: player.position.x, y: player.position.y + T.playerSize.height / 2 + 12)
     }
 
     private func endGame() {
@@ -315,13 +318,27 @@ final class TowerScene: MiniGameScene {
         gameEnded = true
         Haptics.notify(.error)
         AudioManager.shared.play("sfx_gameover")
-        onGameOver?(floor)
+        chargeTrack.isHidden = true
+        let score = floor
+        ClimbArt.knockOut(player, hurt: Tex.hurt, world: world, scene: self) { [weak self] in
+            self?.onGameOver?(score)
+        }
     }
 
     private func updateHUD() {
-        floorLabel.text = "\(floor) F"
+        guard floor != shownFloor else { return }
+        let climbed = shownFloor >= 0 && floor / 10 > shownFloor / 10
+        shownFloor = floor
+        floorPlate.text = "\(floor) F"
+        if climbed, !ClimbArt.calm {
+            floorPlate.removeAction(forKey: "pop")
+            floorPlate.run(.sequence([.scale(to: 1.12, duration: 0.07), .scale(to: 1, duration: 0.12)]),
+                           withKey: "pop")
+        }
     }
+}
 
+extension TowerScene {
     // MARK: - Touch: hold to charge, slide from the touch-down point to
     // steer, release to jump.
 
@@ -353,7 +370,7 @@ final class TowerScene: MiniGameScene {
             touchActive = false
             moveDirection = 0
             steering = nil
-            chargeBar.isHidden = true
+            chargeTrack.isHidden = true
         }
         guard touchActive, currentPlatform != nil, !gameEnded else { return }
         let hold = lastUpdate - chargeStart

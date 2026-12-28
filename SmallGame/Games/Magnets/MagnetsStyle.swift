@@ -44,71 +44,83 @@ enum MagnetsStyle {
         return label
     }
 
-    static func pill(_ rect: CGRect) -> SKShapeNode {
-        let pill = SKShapeNode(rect: rect, cornerRadius: rect.height / 2)
-        pill.fillColor = navy.withAlphaComponent(0.86)
-        pill.strokeColor = UIColor(white: 1, alpha: 0.16)
-        pill.lineWidth = 1
-        pill.zPosition = 10
-        return pill
+    /// A navy plate in the kit's outline, centered on `rect`.
+    static func pill(_ rect: CGRect, fill: UIColor = navy) -> SKSpriteNode {
+        let plate = Chrome.plateNode(size: rect.size, fill: fill)
+        plate.position = CGPoint(x: rect.midX, y: rect.midY)
+        plate.zPosition = 10
+        return plate
     }
 
-    static func symbol(_ name: String, size: CGFloat, color: UIColor = .white) -> SKSpriteNode {
-        let config = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
-        guard let symbol = UIImage(systemName: name, withConfiguration: config)?
-            .withTintColor(color, renderingMode: .alwaysOriginal) else { return SKSpriteNode() }
-        // Redrawn at screen scale; a symbol's own image can come out soft as a texture.
-        let image = UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }
-        return SKSpriteNode(texture: SKTexture(image: image), size: symbol.size)
+    /// A round HUD button: a navy plate with a white glyph.
+    static func button(_ glyph: Chrome.Glyph, radius: CGFloat = 26) -> SKNode {
+        Chrome.roundButton(glyph, fill: navy, diameter: radius * 2)
     }
 
-    /// A round HUD button: navy disc, white SF Symbol.
-    static func button(_ name: String, radius: CGFloat = 26) -> SKShapeNode {
-        let disc = SKShapeNode(circleOfRadius: radius)
-        disc.fillColor = navy.withAlphaComponent(0.86)
-        disc.strokeColor = UIColor(white: 1, alpha: 0.22)
-        disc.lineWidth = 1
-        disc.zPosition = 10
-        disc.addChild(symbol(name, size: radius * 0.75))
-        return disc
-    }
-
-    /// The launch button: a red pill with a lighter lip, or a navy stop pill while the ball rolls.
+    /// The launch button: a red plate, or a navy stop plate while the ball rolls.
     static func launchButton(size: CGSize, rolling: Bool) -> SKNode {
-        let node = SKNode()
-        let base = rolling ? navy : push
-        let rect = CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height)
-        let shadow = SKShapeNode(rect: rect.offsetBy(dx: 0, dy: -4), cornerRadius: size.height / 2)
-        shadow.fillColor = mix(base, .black, 0.38)
-        shadow.strokeColor = .clear
-        node.addChild(shadow)
-        let body = SKShapeNode(rect: rect, cornerRadius: size.height / 2)
-        body.fillColor = base
-        body.strokeColor = UIColor(white: 1, alpha: 0.32)
-        body.lineWidth = 1.5
-        node.addChild(body)
-        let icon = symbol(rolling ? "stop.fill" : "play.fill", size: 17)
-        let text = label(String(localized: rolling ? "magnets.stop" : "magnets.launch"), size: 21, weight: .heavy)
-        let total = icon.size.width + 8 + text.frame.width
+        let node = Chrome.plateNode(size: size, fill: rolling ? navy : push)
+        let icon = Chrome.glyphNode(rolling ? .stop : .play, size: 20)
+        let text = Chrome.label(String(localized: rolling ? "magnets.stop" : "magnets.launch"),
+                                font: Chrome.textFont(size: 22))
+        let total = icon.size.width + 6 + text.frame.width
         icon.position = CGPoint(x: -total / 2 + icon.size.width / 2 + (rolling ? 0 : 1.5), y: 0)
-        text.position = CGPoint(x: -total / 2 + icon.size.width + 8 + text.frame.width / 2, y: 0)
+        text.position = CGPoint(x: -total / 2 + icon.size.width + 6 + text.frame.width / 2, y: 0)
+        icon.zPosition = 1
+        text.zPosition = 1
         node.addChild(icon)
         node.addChild(text)
         return node
     }
 
-    /// The power bar: what's left in magnet blue, a hold's draw carved off
-    /// its end in pale blue. Inner corners sit concentric with the track.
+    /// A soft shadow under something lying on the desk, off to the lower
+    /// right of the window light: round for discs, a rounded slab otherwise.
+    static func dropShadow(under node: SKNode, size: CGSize, round: Bool) {
+        let shadow: SKNode
+        if round {
+            shadow = Chrome.shadow(width: size.width * 1.04, height: size.height * 1.04, alpha: 0.32)
+        } else {
+            let slab = SKShapeNode(rectOf: size, cornerRadius: min(size.width, size.height) * 0.25)
+            slab.fillColor = Chrome.ink.withAlphaComponent(0.2)
+            slab.strokeColor = .clear
+            shadow = slab
+        }
+        shadow.position = CGPoint(x: max(1.5, size.width * 0.05), y: -max(2, size.height * 0.08))
+        shadow.zPosition = -1
+        node.addChild(shadow)
+    }
+
+    static func castShadow(_ sprite: SKSpriteNode) -> SKSpriteNode {
+        let shadow = SKSpriteNode(texture: sprite.texture, size: sprite.size)
+        shadow.color = Chrome.ink
+        shadow.colorBlendFactor = 1
+        shadow.alpha = 0.25
+        shadow.position = CGPoint(x: max(1.5, sprite.size.width * 0.05), y: -max(2, sprite.size.height * 0.08))
+        shadow.zPosition = -1
+        sprite.addChild(shadow)
+        return sprite
+    }
+
+    /// The power bar: a magnet badge, then what's left in magnet blue, a
+    /// hold's draw carved off its end in pale blue, on a navy plate with a
+    /// tick every quarter. Inner corners sit concentric with the track.
     static func powerBar(width: CGFloat, budget: Double, left: Double, drawing: Double) -> SKNode {
         let node = SKNode()
-        let height: CGFloat = 22, inset: CGFloat = 3
-        let track = SKShapeNode(rect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
-                                cornerRadius: height / 2)
-        track.fillColor = navy.withAlphaComponent(0.86)
-        track.strokeColor = UIColor(white: 1, alpha: 0.16)
-        track.lineWidth = 1
+        let height: CGFloat = 24, inset: CGFloat = 4, badge: CGFloat = 34
+        let barWidth = width - badge + 6
+        let track = Chrome.plateNode(size: CGSize(width: barWidth, height: height), fill: navy)
+        track.position = CGPoint(x: (width - barWidth) / 2, y: 0)
         node.addChild(track)
-        let inner = width - inset * 2, innerHeight = height - inset * 2
+        let magnet = SKSpriteNode(imageNamed: "magnets_player")
+        magnet.size = CGSize(width: badge, height: badge)
+        magnet.position = CGPoint(x: -width / 2 + badge / 2, y: 0)
+        magnet.zPosition = 3
+        node.addChild(magnet)
+        let content = SKNode()
+        content.position = track.position
+        content.zPosition = 1
+        node.addChild(content)
+        let inner = barWidth - inset * 2 - 10, innerHeight = height - inset * 2
         let scale = budget > 0 ? inner / CGFloat(budget) : 0
         let full = CGFloat(left) * scale
         let after = max(0, full - CGFloat(drawing) * scale)
@@ -117,15 +129,27 @@ enum MagnetsStyle {
                                                     height: innerHeight), cornerRadius: innerHeight / 2)
             reserved.fillColor = UIColor(red: 0.62, green: 0.8, blue: 1, alpha: 1)
             reserved.strokeColor = .clear
-            node.addChild(reserved)
+            reserved.position.x = 5
+            content.addChild(reserved)
         }
         if after > 0.5 {
             let fill = SKShapeNode(rect: CGRect(x: -inner / 2, y: -innerHeight / 2, width: max(after, innerHeight),
                                                 height: innerHeight), cornerRadius: innerHeight / 2)
             fill.fillColor = pull
             fill.strokeColor = .clear
-            node.addChild(fill)
+            fill.position.x = 5
+            content.addChild(fill)
         }
+        let ticks = CGMutablePath()
+        for quarter in 1...3 {
+            let x = 5 - inner / 2 + inner * CGFloat(quarter) / 4
+            ticks.addLines(between: [CGPoint(x: x, y: -innerHeight / 2), CGPoint(x: x, y: innerHeight / 2)])
+        }
+        let tickNode = SKShapeNode(path: ticks)
+        tickNode.strokeColor = navy.withAlphaComponent(0.5)
+        tickNode.lineWidth = 1.5
+        tickNode.zPosition = 1
+        content.addChild(tickNode)
         return node
     }
 
@@ -177,24 +201,6 @@ enum MagnetsStyle {
         return node
     }
 
-    /// The steel ball: a cool grey sphere lit from the upper left.
-    static let ball: SKTexture = {
-        let side: CGFloat = 64
-        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
-            let colors = [UIColor(white: 0.98, alpha: 1).cgColor,
-                          UIColor(red: 0.66, green: 0.7, blue: 0.75, alpha: 1).cgColor,
-                          UIColor(red: 0.28, green: 0.31, blue: 0.36, alpha: 1).cgColor] as CFArray
-            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors,
-                                            locations: [0, 0.45, 1]) else { return }
-            context.cgContext.addEllipse(in: CGRect(x: 1, y: 1, width: side - 2, height: side - 2))
-            context.cgContext.clip()
-            context.cgContext.drawRadialGradient(gradient, startCenter: CGPoint(x: side * 0.36, y: side * 0.32),
-                                                 startRadius: 0, endCenter: CGPoint(x: side / 2, y: side / 2),
-                                                 endRadius: side / 2, options: [.drawsAfterEndLocation])
-        }
-        return SKTexture(image: image)
-    }()
-
     /// A sheet of graph paper the size of the desk, its corners taped down.
     static func mat(size: CGSize, cell: CGFloat) -> SKNode {
         let node = SKNode()
@@ -205,8 +211,8 @@ enum MagnetsStyle {
         node.addChild(shadow)
         let sheet = SKShapeNode(rect: rect, cornerRadius: 6)
         sheet.fillColor = paper
-        sheet.strokeColor = mix(paper, .black, 0.18)
-        sheet.lineWidth = 1
+        sheet.strokeColor = Chrome.ink
+        sheet.lineWidth = Chrome.outline
         node.addChild(sheet)
         let lines = CGMutablePath()
         let bold = CGMutablePath()
@@ -252,8 +258,8 @@ enum MagnetsStyle {
         let node = SKNode()
         let cover = SKShapeNode(rectOf: CGSize(width: size.width + 8, height: size.height + 8), cornerRadius: 5)
         cover.fillColor = UIColor(red: 0.2, green: 0.5, blue: 0.47, alpha: 1)
-        cover.strokeColor = mix(cover.fillColor, .black, 0.3)
-        cover.lineWidth = 1
+        cover.strokeColor = Chrome.ink
+        cover.lineWidth = 2
         node.addChild(cover)
         for side in [-1.0, 1.0] as [CGFloat] {
             let page = SKShapeNode(rectOf: CGSize(width: size.width / 2 - 2, height: size.height - 2), cornerRadius: 3)
@@ -286,7 +292,7 @@ enum MagnetsStyle {
         let node = SKNode()
         let ring = SKShapeNode(circleOfRadius: radius)
         ring.fillColor = .white
-        ring.strokeColor = color
+        ring.strokeColor = Chrome.ink
         ring.lineWidth = 2
         node.addChild(ring)
         let inner = radius * 0.82

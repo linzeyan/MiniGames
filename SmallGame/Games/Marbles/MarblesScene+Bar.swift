@@ -29,7 +29,9 @@ extension MarblesScene {
             let turn = lattice == .square ? String(localized: "marbles.turn90") : String(localized: "marbles.turn")
             let items = [(turn, "turn"), (String(localized: "marbles.flip"), "flip")]
             for (index, (text, name)) in items.enumerated() {
-                let tag = MarblesStyle.tag(text, width: 120, active: selected != nil)
+                let tag = Chrome.pill(name == "turn" ? .rotate : .flip, title: text,
+                                            fill: GameID.marbles.plateColor, width: 120)
+                tag.alpha = selected != nil ? 1 : 0.6
                 tag.name = name
                 tag.position = CGPoint(x: size.width / 2 + (CGFloat(index) - 0.5) * 132, y: barY)
                 bar.addChild(tag)

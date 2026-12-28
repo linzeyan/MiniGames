@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import SmallGame
 
@@ -24,6 +25,16 @@ struct FishingRulesTests {
         #expect(fishCount > 20)
         let payouts = FishingRules.species.map(\.points)
         #expect(Set(payouts).count == payouts.count)
+    }
+
+    /// Every catch is its own illustrated creature: no two species share a
+    /// drawing, and each drawing ships in the app.
+    @Test func everySpeciesHasItsOwnSprite() {
+        let sprites = FishingRules.species.map(\.sprite)
+        #expect(Set(sprites).count == sprites.count)
+        for sprite in sprites {
+            #expect(Bundle.main.url(forResource: sprite, withExtension: "png") != nil, "\(sprite)")
+        }
     }
 
     /// Good play extends the clock (as in the original): bonus seconds are

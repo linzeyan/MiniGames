@@ -101,6 +101,7 @@ final class RooftopRunnerNode: SKSpriteNode {
         super.init(texture: RooftopStyle.runA, color: .clear, size: Self.size(of: RooftopStyle.runA))
         anchorPoint = CGPoint(x: 0.5, y: 0)
         zPosition = 10
+        addContactShadow(width: 0.8, below: -0.03, alpha: 0.3)
     }
 
     @available(*, unavailable)
@@ -124,6 +125,7 @@ final class RooftopRunnerNode: SKSpriteNode {
             if !calm { position.y += lift }
         }
         if let texture { size = Self.size(of: texture) }
+        childNode(withName: "contactShadow")?.isHidden = !runner.isGrounded
         zRotation = runner.isStumbling ? CGFloat(-0.25 * runner.stumbleLeft / RooftopRules.stumbleTime) : 0
         alpha = runner.isStumbling && Int(clock * 14) % 2 == 0 ? 0.55 : 1
     }
