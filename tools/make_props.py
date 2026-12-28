@@ -365,14 +365,20 @@ BEETLES = {
     "beetle_longhorn_1": (1, ("a glossy black longhorn beetle with white spots and two extremely long black and white "
                               "striped antennae, longer than its body, curving back over it")),
     "beetle_longhorn_2": (1, "slender jewel beetle with a shimmering emerald green and copper shell"),
-    "beetle_longhorn_3": (1, ("round weevil with a long snout and a glossy black shell decorated with bright "
-                              "turquoise rings and dots")),
+    "beetle_longhorn_3": (2, ("round Pachyrhynchus weevil with a glossy black shell decorated with bright turquoise "
+                              "rings and dots, its small head stretched into a very long thin snout like an acorn "
+                              "weevil, the snout pointing forward and bending down toward the ground, two tiny "
+                              "elbowed antennae sticking out from the middle of the snout, no horn, nothing "
+                              "pointing up")),
     "beetle_longhorn_4": (1, ("longhorn beetle with a pale sky blue shell with black bands and long blue and black "
                               "tufted antennae")),
     "beetle_longhorn_5": (1, ("giant king longhorn beetle with a big dark mahogany body, gold trim, strong jaws and "
                               "very long thick antennae")),
     "beetle_glow_1": (1, "round red ladybug with seven black spots"),
-    "beetle_glow_2": (1, "firefly with a black body, an orange collar and a softly glowing yellow tail lantern"),
+    "beetle_glow_2": (1, ("slender firefly beetle with a long narrow flat black body and black wing covers, an "
+                          "orange shield over its small black head on the right, two long thin antennae, the "
+                          "rear end of its abdomen on the left glowing soft yellow like a lantern, nothing "
+                          "glowing at its head")),
     "beetle_glow_3": (1, ("golden tortoise beetle with a clear amber rim around a shiny metallic gold dome "
                           "back")),
     "beetle_glow_4": (1, "net winged beetle with flat bright red veined wing shells and a black head"),
@@ -430,21 +436,38 @@ BEETLE_TOP_TEXT = {
     "beetle_longhorn_5": ("giant king longhorn beetle with a big dark mahogany body, gold trim, strong jaws and two "
                           "very long thick antennae sweeping forward and outward"),
     "beetle_glow_2": "firefly with a black body, an orange collar and a softly glowing yellow tail lantern at its rear",
+    "beetle_longhorn_3": ("round Pachyrhynchus weevil with a glossy black shell decorated with bright turquoise "
+                          "rings and dots, its small head stretched into a very long thin snout like an acorn "
+                          "weevil, the snout as thin as a twig and longer than its head, sticking straight forward "
+                          "and ending in a tiny pointed tip, two tiny elbowed antennae sticking out sideways from "
+                          "the middle of the snout, no horn, no pincers, nothing forked"),
     "beetle_glow_5": ("magical aurora firefly with see-through shimmering pink and blue wings spread out and a big "
                       "glowing pale blue tail lantern at its rear"),
 }
 # Seeds picked by eye: seed 1 drew the atlas beetle's horns as a stag's
-# pincers and left two stray specks beside the centipede; the king's seed 2
-# left one beside it.
-BEETLE_TOP_SEED = {"beetle_rhino_3": 3, "beetles_centipede": 2, "beetles_hornet": 3, "beetles_frog": 3,
-                   "beetles_king": 3}
+# pincers; the centipede's seed 2 has the longest, clearest legs; the
+# mantis's seed 3 keeps spiked claws on the chubby body; the king's seed 2
+# left a stray speck beside it.
+BEETLE_TOP_SEED = {"beetle_rhino_3": 3, "beetle_longhorn_3": 4, "beetles_centipede": 2, "beetles_hornet": 3,
+                   "beetles_frog": 3, "beetles_king": 3, "beetles_mantis": 3}
 for _name, (_seed, _text) in BEETLES.items():
     PROPS[f"{_name}_top"] = (BEETLE_TOP_SEED.get(_name, _seed), BEETLE_TOP_BODY.format(BEETLE_TOP_TEXT.get(_name, _text))
                              + BEETLES_TOP.format("up", "top"))
+FOE_TOP_TEXT = {
+    "beetles_mantis": ("very chubby round baby praying mantis, bright green, a big round head with two huge round "
+                       "eyes at the bottom, a short thick chest, right behind the head two thick chunky folded spiky "
+                       "front claws reaching down toward the bottom edge on both sides of the head, a fat round leaf "
+                       "shaped abdomen at the top as wide as its whole body, four short thick legs, big chibi "
+                       "proportions"),
+    "beetles_centipede": ("short chubby red and black centipede with five big wide round segments, each segment "
+                          "with exactly one pair of long thin orange legs spread far out to its sides, every leg "
+                          "clearly apart from the others, a big round red head with two short antennae"),
+}
 for _name in ("beetles_spider", "beetles_mantis", "beetles_centipede", "beetles_ant"):
     _tail = BEETLES_TOP.format("down", "bottom").replace(
         "six jointed legs spread out symmetrically, three on each side", "all its legs spread out symmetrically")
-    PROPS[_name] = (BEETLE_TOP_SEED.get(_name, 1), f"a cute chibi cartoon {FOES[_name][1]}, {_tail}")
+    PROPS[_name] = (BEETLE_TOP_SEED.get(_name, 1), f"a cute chibi cartoon {FOE_TOP_TEXT.get(_name, FOES[_name][1])}, "
+                                                   f"{_tail}")
 BOSSES_TOP = {
     "beetles_hornet": ("giant hornet boss with an orange head, a black and yellow striped abdomen, four big "
                        "see-through buzzing wings spread out flat to both sides, angry eyebrows"),
@@ -710,12 +733,19 @@ PET_MOODS = {
     "sleep": ("curled up lying on its tummy fast asleep, eyes peacefully closed as gentle curved lines, a tiny "
               "peaceful smile, a little bubble at its nose"),
 }
+PET_MOOD_TEXT = {
+    "pet_bear_teen_sleep": ("curled up lying on its side fast asleep, its belly and chest facing the viewer with "
+                            "the cream V shaped crescent moon mark on its chest, eyes peacefully closed as gentle "
+                            "curved lines, a tiny peaceful smile, a little bubble at its nose"),
+}
+PET_MOOD_SEED = {"pet_bear_teen_sleep": 6}
 PET_MOOD = CREATURE.replace("standing, ", "{}, ").replace(
     "big round shiny black eyes with white highlights, a small calm smile, ", "")
 for _form, (_seed, _text) in PETS.items():
     for _mood, _mood_text in PET_MOODS.items():
         _name = f"{_form}_{_mood}"
-        PROPS[_name] = (_seed, PET_MOOD.format(_text, _mood_text, STYLE))
+        PROPS[_name] = (PET_MOOD_SEED.get(_name, _seed),
+                        PET_MOOD.format(_text, PET_MOOD_TEXT.get(_name, _mood_text), STYLE))
         CANVAS[_name] = 448
         if _form in ("pet_baby", "pet_bear_legend", "pet_cat_legend"):
             SCREEN[_name] = "magenta"
@@ -733,14 +763,29 @@ PET_EDITS = {
               "closed in delight as happy upward curved arcs, a big open mouth smile, rosy cheeks. "),
 }
 PET_EDIT_SEED = {"pet_baby_happy": 2, "pet_child_calm_happy": 2, "pet_child_wild_happy": 2,
-                 "pet_bear_legend_sick": 2, "pet_cat_legend_sick": 2, "pet_owl_legend_happy": 2}
+                 "pet_bear_legend_sick": 2, "pet_cat_legend_sick": 2, "pet_owl_legend_happy": 2,
+                 "pet_owl_teen_sick": 2, "pet_owl_teen_happy": 2, "pet_cat_teen_happy": 2,
+                 "pet_pangolin_teen_happy": 2}
+PET_EDIT_KEEP = {
+    "pet_cat_teen_happy": "Keep its thin black whiskers, three on each side of its face. ",
+    "pet_owl_teen_sick": ("Keep the bright orange ring around each eye exactly as before, even with the eyes half "
+                          "closed. "),
+    "pet_owl_teen_happy": ("Keep the bright orange ring around each eye exactly as before, even with the eyes "
+                           "closed. "),
+    "pet_pangolin_teen_happy": ("Keep the same big pinecone of many overlapping brown scales covering its head, "
+                                "back and sides, with as many scales as before. "),
+    "pet_bear_legend_sick": ("Keep the golden V shaped crescent moon mark on its chest, glowing a little dimmer, "
+                             "and keep the small evergreen bonsai tree growing out of its back. "),
+}
+EDIT_MIRROR = {"pet_bear_legend_sick"}
 # name: (source sprite, seed, instruction); drawn on the source's screen color.
 EDITS = {}
 for _form in PETS:
     for _mood, _mood_text in PET_EDITS.items():
         _screen = SCREEN.get(_form, "green")
         _name = f"{_form}_{_mood}"
-        EDITS[_name] = (_form, PET_EDIT_SEED.get(_name, 1), _mood_text + PET_KEEP.format(_screen))
+        EDITS[_name] = (_form, PET_EDIT_SEED.get(_name, 1),
+                        _mood_text + PET_EDIT_KEEP.get(_name, "") + PET_KEEP.format(_screen))
         CANVAS[f"{_form}_{_mood}"] = 448
         SCREEN[f"{_form}_{_mood}"] = _screen
 
@@ -1794,6 +1839,17 @@ def def_fill_holes(sprite):
     return sprite
 
 
+DROP_HAZE = {"pet_owl_legend"}
+
+
+def drop_haze(sprite):
+    from PIL import ImageChops, ImageFilter
+    alpha = sprite.getchannel("A")
+    near = alpha.point(lambda a: 255 if a >= 128 else 0).filter(ImageFilter.MaxFilter(9))
+    sprite.putalpha(ImageChops.multiply(alpha, near))
+    return sprite
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         for name in sys.argv[1:] or [*PROPS, *EDITS]:
@@ -1802,6 +1858,8 @@ if __name__ == "__main__":
             if name in EDITS:
                 draw_edit(name, raw)
                 sprite = fit_floor(key(Image.open(raw), screen), CANVAS.get(name, SIZE))
+                if name in EDIT_MIRROR:
+                    sprite = sprite.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
                 sprite.save(os.path.join(OUT, f"{name}.png"))
                 print(f"  {name}.png")
                 continue
@@ -1825,5 +1883,7 @@ if __name__ == "__main__":
                 sprite = fitter(key(Image.open(raw), screen), CANVAS.get(name, SIZE))
             if name in DEF_FILL_HOLES:
                 sprite = def_fill_holes(sprite)
+            if name in DROP_HAZE:
+                sprite = drop_haze(sprite)
             sprite.save(out)
             print(f"  {name}.png")

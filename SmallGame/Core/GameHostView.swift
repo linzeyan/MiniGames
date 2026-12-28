@@ -130,10 +130,12 @@ struct GameHostView: View {
             ScrollView {
                 cardBody(card.body)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textCardHeight = $0 }
+                    .padding(.bottom, textCardHeight > screen.height * 0.5 ? ScrollFade.height : 0)
             }
             .scrollBounceBehavior(.basedOnSize)
             // Clipped text gives no other sign that there's more of it.
             .scrollIndicatorsFlash(onAppear: true)
+            .fadesBottomEdge(textCardHeight > screen.height * 0.5)
             .frame(width: min(300, screen.width - 96), height: min(textCardHeight, screen.height * 0.5))
             Text(card.source)
                 .font(.caption.weight(.medium))
@@ -190,9 +192,11 @@ struct GameHostView: View {
                 .lineSpacing(2)
                 .padding(.vertical, 6)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rulesHeight = $0 }
+                .padding(.bottom, rulesHeight > screen.height * 0.56 ? ScrollFade.height : 0)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicatorsFlash(onAppear: true)
+            .fadesBottomEdge(rulesHeight > screen.height * 0.56)
             .frame(width: width, height: min(rulesHeight, screen.height * 0.56))
             Button("common.start") {
                 settings.markTutorialSeen(for: game)
@@ -378,24 +382,4 @@ struct GameHostView: View {
 /// it while body is being computed is legal and triggers no extra update.
 private final class SceneHolder {
     var scene: MiniGameScene?
-}
-
-private extension GameID {
-    func scoreLine(_ score: Int) -> LocalizedStringKey {
-        switch self {
-        case .rooftop: "game.meters \(score)"
-        case .flood: "game.floors \(score)"
-        case .defense: "game.squashed \(score)"
-        default: "game.score \(score)"
-        }
-    }
-
-    func bestLine(_ best: Int) -> LocalizedStringKey {
-        switch self {
-        case .rooftop: "game.best_meters \(best)"
-        case .flood: "menu.floor \(best)"
-        case .defense: "game.best_squashed \(best)"
-        default: "game.best \(best)"
-        }
-    }
 }

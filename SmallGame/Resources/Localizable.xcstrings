@@ -4320,13 +4320,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The machine on the lab shelf is missing some parts. Drag a part up from the tray onto the pegboard, tap it to turn it, drag it back to the tray to take it off — or tap a part in the tray, then tap a spot on the board. When it's set, tap Start and get the ball all the way into the beaker. Grey bolted parts stay put. Stuck? The light bulb outlines where the next part goes."
+            "value" : "• The machine on the lab shelf is missing some parts: drag a part up from the tray onto the pegboard\n• Tap a part to turn it, drag it back to the tray to take it off — or tap a part in the tray, then tap a spot on the board\n• When it's set, tap Start and get the ball all the way into the beaker\n• Grey bolted parts stay put\n• Stuck? The light bulb outlines where the next part goes"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "實驗架上的機關少了幾個零件。從下方托盤把零件往上拖到洞洞板上，點一下零件可以轉向，拖回托盤就收起來；也可以先點托盤裡的零件，再點洞洞板上的位置。擺好後按「開始」，讓小球一路連鎖滾進燒杯就過關。鎖著螺絲的灰色零件固定不動。卡住了？按燈泡，會用虛線標出下一個零件的位置。"
+            "value" : "• 實驗架上的機關少了幾個零件：從下方托盤把零件往上拖到洞洞板上\n• 點一下零件可以轉向，拖回托盤就收起來；也可以先點托盤裡的零件，再點洞洞板上的位置\n• 擺好後按「開始」，讓小球一路連鎖滾進燒杯就過關\n• 鎖著螺絲的灰色零件固定不動\n• 卡住了？按燈泡，會用虛線標出下一個零件的位置"
           }
         }
       }
@@ -4480,13 +4480,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some track blocks are missing from the coaster. Pick a block from the tickets below, tap a glowing spot, tap Turn if it can join the track more than one way, and tap Place. When the gaps are filled, tap Go: the car must pass every station and roll back to the platform. Drag with one finger to turn the view, pinch to zoom, tap a block you placed to take it back. Stuck? The light bulb turns the view to the next gap and shows the block in place."
+            "value" : "• Some track blocks are missing from the coaster: pick a block from the tickets below and tap a glowing spot\n• Tap Turn if it can join the track more than one way, then tap Place\n• When the gaps are filled, tap Go: the car must pass every station and roll back to the platform\n• Drag with one finger to turn the view, pinch to zoom, tap a block you placed to take it back\n• Stuck? The light bulb turns the view to the next gap and shows the block in place"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "雲霄飛車的軌道少了幾塊。從下方的票卡選一塊軌道，點發亮的空位，有不只一種接法時按「轉向」換方向，再按「放下」。缺口補好後按「發車」：車子要經過每一站、繞回月台才算過關。單指拖曳轉視角、雙指縮放，點自己放的軌道可以拿回來。卡住了？按燈泡，畫面會轉到下一個缺口並擺好給你看。"
+            "value" : "• 雲霄飛車的軌道少了幾塊：從下方的票卡選一塊軌道，點發亮的空位\n• 有不只一種接法時按「轉向」換方向，再按「放下」\n• 缺口補好後按「發車」：車子要經過每一站、繞回月台才算過關\n• 單指拖曳轉視角、雙指縮放，點自己放的軌道可以拿回來\n• 卡住了？按燈泡，畫面會轉到下一個缺口並擺好給你看"
           }
         }
       }

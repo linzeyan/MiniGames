@@ -75,10 +75,11 @@ extension GameID {
                         pic("gallery_lamp")]
         case .marbles: [pic("marbles_icon"), glyph(.lock), pic("marbles_icon", .swipe), glyph(.flip), glyph(.swap),
                         pic("marbles_icon", .drag), glyph(.hint), icon(.flag), icon(.layers), glyph(.rotate)]
-        case .rails: [pic("rails_icon")]
+        case .rails: [pic("rails_icon", .tap), glyph(.rotate), icon(.flag), pic("rails_icon", .drag), glyph(.hint)]
         case .magnets: [pic("magnets_disc", .hold), icon(.bolt), pic("magnets_launcher"), pic("magnets_eraser"),
                         pic("magnets_ball"), pic("magnets_disc", .drag), glyph(.hint)]
-        case .machine: [pic("machine_icon")]
+        case .machine: [pic("machine_spring", .drag), pic("machine_plank", .tap), pic("machine_beaker"),
+                        pic("machine_bolt"), glyph(.hint)]
         case .pipes: [pic("pipes_icon"), pic("pipes_faucet", .tap), glyph(.lock), glyph(.hint),
                       pic("pipes_tank_a", .tap), pic("pipes_planter"), icon(.star)]
         case .boxes: [pic("boxes_pencil", .tap), glyph(.check), icon(.flag), pic("boxes_pencil", .hold),

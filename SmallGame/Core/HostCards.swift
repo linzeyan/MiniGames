@@ -169,3 +169,42 @@ extension View {
             .shadow(color: ink, radius: 0, x: 0, y: -1.2)
     }
 }
+
+extension GameID {
+    func scoreLine(_ score: Int) -> LocalizedStringKey {
+        switch self {
+        case .rooftop: "game.meters \(score)"
+        case .flood: "game.floors \(score)"
+        case .defense: "game.squashed \(score)"
+        default: "game.score \(score)"
+        }
+    }
+
+    func bestLine(_ best: Int) -> LocalizedStringKey {
+        switch self {
+        case .rooftop: "game.best_meters \(best)"
+        case .flood: "menu.floor \(best)"
+        case .defense: "game.best_squashed \(best)"
+        default: "game.best \(best)"
+        }
+    }
+}
+
+/// Long card text that scrolls fades out at the bottom edge, so a cut line
+/// reads as "more below"; the content gets the same room at its end, so the
+/// last line scrolls clear of the fade.
+enum ScrollFade {
+    static let height: CGFloat = 28
+}
+
+extension View {
+    func fadesBottomEdge(_ fades: Bool) -> some View {
+        mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: fades ? ScrollFade.height : 0)
+            }
+        }
+    }
+}
