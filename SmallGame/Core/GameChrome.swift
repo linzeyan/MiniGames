@@ -43,7 +43,25 @@ enum Chrome {
         return label
     }
 
+    private struct PlateKey: Hashable {
+        let width, height: CGFloat
+        let radius: CGFloat?
+        let fill: UIColor
+    }
+
+    private static var plates: [PlateKey: SKTexture] = [:]
+    private static let plateLimit = 48
+
     static func plate(size: CGSize, fill: UIColor, radius: CGFloat? = nil) -> SKTexture {
+        let key = PlateKey(width: size.width, height: size.height, radius: radius, fill: fill)
+        if let cached = plates[key] { return cached }
+        if plates.count >= plateLimit { plates.removeAll() }
+        let made = drawPlate(size: size, fill: fill, radius: radius)
+        plates[key] = made
+        return made
+    }
+
+    private static func drawPlate(size: CGSize, fill: UIColor, radius: CGFloat?) -> SKTexture {
         let pad = outline + drop
         let canvas = CGSize(width: size.width + pad * 2, height: size.height + pad * 2)
         let image = UIGraphicsImageRenderer(size: canvas).image { context in
@@ -108,6 +126,16 @@ enum Chrome {
         let texture = SKTexture(image: image)
         iconCache[key] = texture
         return texture
+    }
+
+    private static var pictures: [SKTexture: UIImage] = [:]
+
+    /// A kit texture as an image for SwiftUI, read back from SpriteKit once.
+    static func picture(_ texture: SKTexture) -> UIImage {
+        if let made = pictures[texture] { return made }
+        let made = UIImage(cgImage: texture.cgImage())
+        pictures[texture] = made
+        return made
     }
 
     static func iconNode(_ kind: Icon, size: CGFloat) -> SKSpriteNode {

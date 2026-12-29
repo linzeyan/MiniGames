@@ -50,6 +50,22 @@ final class MachineBoardNode: SKNode {
         let outer = CGRect(x: -pad, y: -pad, width: gridSize.width + pad * 2, height: gridSize.height + pad * 2)
         let drop = Chrome.drop + 2
         let canvas = CGSize(width: outer.width + Chrome.outline * 2, height: outer.height + Chrome.outline * 2 + drop)
+        let reused = Self.pegboardCell == cell ? Self.pegboard : nil
+        let texture = reused ?? paintPegboard(outer: outer, pad: pad, drop: drop, canvas: canvas)
+        Self.pegboard = texture
+        Self.pegboardCell = cell
+        let node = SKSpriteNode(texture: texture, size: canvas)
+        node.anchorPoint = .zero
+        node.position = CGPoint(x: outer.minX - Chrome.outline, y: outer.minY - Chrome.outline - drop)
+        addChild(node)
+    }
+
+    /// The board on screen lends its texture to the next level's; weak, so
+    /// leaving the game frees it.
+    private static weak var pegboard: SKTexture?
+    private static var pegboardCell: CGFloat = 0
+
+    private func paintPegboard(outer: CGRect, pad: CGFloat, drop: CGFloat, canvas: CGSize) -> SKTexture {
         let wood = UIImage(named: "bg_machine_board.jpg") ?? UIImage(named: "bg_machine_board")
         let cell = cell
         let gridSize = gridSize
@@ -91,10 +107,7 @@ final class MachineBoardNode: SKNode {
             cg.addPath(framePath.cgPath)
             cg.strokePath()
         }
-        let node = SKSpriteNode(texture: SKTexture(image: image), size: canvas)
-        node.anchorPoint = .zero
-        node.position = CGPoint(x: outer.minX - Chrome.outline, y: outer.minY - Chrome.outline - drop)
-        addChild(node)
+        return SKTexture(image: image)
     }
 
     private static func drillHoles(_ cg: CGContext, in inner: CGRect, cell: CGFloat) {

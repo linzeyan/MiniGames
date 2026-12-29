@@ -3,7 +3,7 @@ import UIKit
 /// The paths' dirt track, painted once per map into one image: an uneven dark
 /// shoulder, grained earth with pebbles, two faint ruts and grass tufts
 /// leaning over the edges. All the randomness comes from the map's id.
-enum PaddyRoad {
+nonisolated enum PaddyRoad {
     private enum T {
         static let shoulder: CGFloat = 0.84
         static let dirt: CGFloat = 0.72

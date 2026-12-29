@@ -164,7 +164,7 @@ struct RulePictureView: View {
                     .scaledToFit()
             }
         case .icon(let kind):
-            Image(uiImage: UIImage(cgImage: Chrome.icon(kind, size: 48).cgImage()))
+            Image(uiImage: Chrome.picture(Chrome.icon(kind, size: 48)))
                 .resizable()
                 .scaledToFit()
                 .padding(side * 0.1)
@@ -174,7 +174,7 @@ struct RulePictureView: View {
                 .overlay(Circle().stroke(Color(Chrome.ink), lineWidth: Chrome.outline))
                 .background(Circle().fill(Color(Chrome.ink)).offset(y: 2))
                 .overlay {
-                    Image(uiImage: UIImage(cgImage: Chrome.glyph(kind, size: 40).cgImage()))
+                    Image(uiImage: Chrome.picture(Chrome.glyph(kind, size: 40)))
                         .resizable()
                         .scaledToFit()
                         .padding(side * 0.2)

@@ -136,7 +136,7 @@ extension LabStyle {
         node.zPosition = 30
         guard !UIAccessibility.isReduceMotionEnabled else { return node }
         for index in 0..<count {
-            let star = Chrome.iconNode(.star, size: CGFloat.random(in: 20...26))
+            let star = Chrome.iconNode(.star, size: CGFloat(Int.random(in: 20...26)))
             let angle = CGFloat(index) / CGFloat(count) * .pi + CGFloat.random(in: -0.2...0.2)
             let distance = reach * CGFloat.random(in: 0.7...1.2)
             let fly = SKAction.moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: 0.45)

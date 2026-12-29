@@ -69,7 +69,8 @@ final class PaddyFieldNode: SKNode {
         return best.0
     }
 
-    /// The roads drawn once into one image (`PaddyRoad`).
+    /// The roads drawn once into one image (`PaddyRoad`), off the main
+    /// thread: drawing them takes three frames.
     private func layPaths() {
         let lines = map.paths.map { $0.map { point($0.center) } }
         let all = lines.flatMap { $0 }
@@ -77,8 +78,14 @@ final class PaddyFieldNode: SKNode {
               let minY = all.map(\.y).min(), let maxY = all.map(\.y).max() else { return }
         let box = CGRect(x: minX - cell, y: minY - cell, width: maxX - minX + cell * 2, height: maxY - minY + cell * 2)
         let local = lines.map { $0.map { CGPoint(x: $0.x - box.minX, y: box.maxY - $0.y) } }
-        let image = PaddyRoad.image(lines: local, size: box.size, cell: cell, seed: map.id)
-        let sprite = SKSpriteNode(texture: SKTexture(image: image), size: box.size)
+        let sprite = SKSpriteNode(color: .clear, size: box.size)
+        let (size, cell, seed) = (box.size, cell, map.id)
+        Task { [weak sprite] in
+            let image = await Task.detached(priority: .userInitiated) {
+                PaddyRoad.image(lines: local, size: size, cell: cell, seed: seed)
+            }.value
+            sprite?.texture = SKTexture(image: image)
+        }
         sprite.position = CGPoint(x: box.midX, y: box.midY)
         sprite.zPosition = 0
         addChild(sprite)

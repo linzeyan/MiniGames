@@ -290,7 +290,7 @@ struct GameHostView: View {
                     .monospacedDigit()
                     .multilineTextAlignment(.center)
             }
-            Text(game.bestLine(scores.highScore(for: game)))
+            BestLine(game: game)
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
                 .opacity(0.72)

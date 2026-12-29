@@ -8,10 +8,10 @@ enum PaddyStyle {
     static let straw = UIColor(red: 0.91, green: 0.76, blue: 0.35, alpha: 1)
     static let barnRed = UIColor(red: 0.78, green: 0.27, blue: 0.2, alpha: 1)
     static let alarm = UIColor(red: 1, green: 0.45, blue: 0.38, alpha: 1)
-    static let cream = UIColor(red: 0.97, green: 0.93, blue: 0.82, alpha: 1)
+    nonisolated static let cream = UIColor(red: 0.97, green: 0.93, blue: 0.82, alpha: 1)
     static let teal = UIColor(red: 0.44, green: 0.72, blue: 0.66, alpha: 1)
-    static let path = UIColor(red: 0.73, green: 0.58, blue: 0.38, alpha: 1)
-    static let pathEdge = UIColor(red: 0.45, green: 0.33, blue: 0.19, alpha: 1)
+    nonisolated static let path = UIColor(red: 0.73, green: 0.58, blue: 0.38, alpha: 1)
+    nonisolated static let pathEdge = UIColor(red: 0.45, green: 0.33, blue: 0.19, alpha: 1)
     static let coin = SKTexture(imageNamed: "item_coin")
 
     private static var textures: [String: SKTexture] = [:]

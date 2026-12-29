@@ -61,6 +61,7 @@ final class TowerScene: MiniGameScene {
     override func restart() {
         removeAllChildren()
         world.removeAllChildren()
+        chargeTrack.removeAllChildren()
         world.removeAllActions()
         world.position = .zero
         backdropOffset = 0

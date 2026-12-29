@@ -22,12 +22,22 @@ struct CardPaper: View {
     }
 }
 
+/// The best score so far, read once per card: the count-up redraws the over
+/// card some twenty times and iCloud answers every read across a process.
+struct BestLine: View {
+    let game: GameID
+
+    var body: some View {
+        Text(game.bestLine(ScoreStore().highScore(for: game)))
+    }
+}
+
 /// 「新紀錄！」 as a tilted rubber stamp with the kit's star.
 struct RecordStamp: View {
     var body: some View {
         let shape = Capsule()
         HStack(spacing: 6) {
-            Image(uiImage: UIImage(cgImage: Chrome.icon(.star, size: 22).cgImage()))
+            Image(uiImage: Chrome.picture(Chrome.icon(.star, size: 22)))
                 .resizable()
                 .frame(width: 24, height: 24)
             Text("game.new_record")
