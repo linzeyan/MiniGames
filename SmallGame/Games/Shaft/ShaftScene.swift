@@ -72,6 +72,8 @@ final class ShaftScene: MiniGameScene {
         shownHP = -1
         hurtUntil = 0
         player.removeAllActions()
+        player.zRotation = 0
+        player.alpha = 1
         player.colorBlendFactor = 0
         platforms = []
         currentPlatform = nil
