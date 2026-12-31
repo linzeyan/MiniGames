@@ -71,6 +71,10 @@ final class FruitBox: SKNode {
         let crate = Self.crate(box)
         crate.zPosition = 1
         addChild(crate)
+        if let arrows = SecretClue.arrows(on: "crate", in: box) {
+            arrows.zPosition = 1.5
+            addChild(arrows)
+        }
         let shadow = Chrome.shadow(width: box.width + Self.post * 3, height: 26, alpha: 0.45)
         shadow.position = CGPoint(x: box.midX, y: box.minY - Self.post)
         shadow.zPosition = 0

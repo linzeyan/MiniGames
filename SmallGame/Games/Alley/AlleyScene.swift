@@ -205,6 +205,7 @@ final class AlleyScene: MiniGameScene {
             if isDemo, ticks % 2 == 1, let direction = AlleyBot.direction(for: game) {
                 game.turn(direction)
             }
+            game.isCatUnseen = isSecretOn
             for event in game.step() {
                 show(event)
             }

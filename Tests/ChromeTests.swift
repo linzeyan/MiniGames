@@ -31,14 +31,14 @@ struct ChromeTests {
     @Test("a tutorial term like 彈簧＝彈跳 never wraps at its ＝, and the text reads the same")
     func tutorialTermsStayWhole() {
         let line = "草地＝安全、尖刺＝受傷、彈簧＝彈跳"
-        let glued = GameHostView.keepingTermsWhole(line)
+        let glued = InstructionsCard.keepingTermsWhole(line)
         #expect(glued.replacingOccurrences(of: "\u{2060}", with: "") == line)
         for term in glued.split(separator: "、") {
             let characters = term.split(separator: "\u{2060}", omittingEmptySubsequences: false)
             #expect(characters.allSatisfy { $0.count == 1 }, "\(term) can still break inside")
         }
         let plain = "按住畫面任一處，以觸點為中心左右滑動移動"
-        #expect(GameHostView.keepingTermsWhole(plain) == plain)
+        #expect(InstructionsCard.keepingTermsWhole(plain) == plain)
     }
 
     @Test("a plate grows with its number and keeps its icon inside")

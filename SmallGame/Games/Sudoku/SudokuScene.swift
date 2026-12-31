@@ -85,13 +85,14 @@ final class SudokuScene: MiniGameScene {
     /// otherwise deals `level` fresh.
     init(size: CGSize, level: Int) {
         self.level = level
-        let saved = SaveStore().load(SudokuSave.self, for: .sudoku).session
-        if let saved, saved.level == level, saved.isWellFormed {
-            session = saved
-        } else {
-            session = SudokuRules.Session(level: level, puzzle: SudokuRules.puzzle(level: level))
-        }
+        session = Self.session(level)
         super.init(size: size)
+    }
+
+    private static func session(_ level: Int) -> SudokuRules.Session {
+        let saved = SaveStore().load(SudokuSave.self, for: .sudoku).session
+        if let saved, saved.level == level, saved.isWellFormed { return saved }
+        return SudokuRules.Session(level: level, puzzle: SudokuRules.puzzle(level: level))
     }
 
     @available(*, unavailable)
@@ -141,6 +142,16 @@ final class SudokuScene: MiniGameScene {
         board.zPosition = 2
         addChild(board)
         self.board = board
+    }
+
+    override var levelPlace: LevelPlace? {
+        LevelPlace(line: LevelLine(game: .sudoku), level: level, losesBoard: session.canUndo && !isClearing)
+    }
+
+    override func open(level: Int) {
+        self.level = level
+        session = Self.session(level)
+        deal()
     }
 
     /// GameHostView's restart (never reached: the puzzle has no game over)
@@ -238,7 +249,7 @@ final class SudokuScene: MiniGameScene {
     private func clearLevel() {
         isClearing = true
         saves.clear(for: .sudoku)
-        onRecord?(level)
+        onRecord?(markCleared())
         refresh()
         AudioManager.shared.play("sfx_frenzy")
         Haptics.notify(.success)
@@ -258,9 +269,7 @@ final class SudokuScene: MiniGameScene {
     }
 
     private func nextLevel() {
-        level += 1
-        session = SudokuRules.Session(level: level, puzzle: SudokuRules.puzzle(level: level))
-        deal()
+        open(level: upNext)
     }
 
     /// Over the toolbar, idle once the level is solved: the checked sheet

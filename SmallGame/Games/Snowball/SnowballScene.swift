@@ -39,6 +39,9 @@ final class SnowballScene: MiniGameScene {
         var flight: TimeInterval = 1
         var age: TimeInterval = 0
         let shadow = Chrome.shadow(width: 16, alpha: 0.28)
+        /// How much further than a plain ball it hits; a wide one takes
+        /// everyone it touches.
+        var extraReach: CGFloat { (size.width - T.ballSide) / 2 }
     }
 
     let player = SKSpriteNode(texture: SnowballStyle.player, size: T.playerSize)
@@ -225,9 +228,11 @@ final class SnowballScene: MiniGameScene {
                     continue
                 }
             } else {
-                if let enemy = enemies.first(where: { $0.position.distance(to: ball.position) < T.enemyHitRadius }) {
+                let reach = T.enemyHitRadius + ball.extraReach
+                let struck = enemies.filter { $0.position.distance(to: ball.position) < reach }
+                if !struck.isEmpty {
                     drop(ball, splash: true)
-                    defeat(enemy)
+                    struck.prefix(ball.extraReach > 0 ? struck.count : 1).forEach(defeat)
                     continue
                 }
             }
@@ -271,7 +276,10 @@ final class SnowballScene: MiniGameScene {
 
     func spawnBall(at position: CGPoint, velocity: CGVector, hostile: Bool,
                    ground: (feet: CGFloat, landing: CGFloat), flight: TimeInterval) {
-        let ball = Ball(texture: SnowballStyle.ball, size: CGSize(width: T.ballSide, height: T.ballSide))
+        let scale = CGFloat(SnowballRules.ballScale(snowmanHeads: isSecretOn && !hostile))
+        let side = T.ballSide * scale
+        let ball = Ball(texture: SnowballStyle.ball, size: CGSize(width: side, height: side))
+        ball.shadow.size = CGSize(width: ball.shadow.size.width * scale, height: ball.shadow.size.height * scale)
         ball.position = position
         ball.velocity = velocity
         ball.hostile = hostile

@@ -236,7 +236,8 @@ final class TowerScene: MiniGameScene {
             }
         }
         let previousBottom = player.position.y - T.playerSize.height / 2
-        velocityY = max(velocityY - CGFloat(TowerRules.gravity) * dt, T.maxFallSpeed)
+        let pull = CGFloat(TowerRules.gravity(moonShoes: isSecretOn))
+        velocityY = max(velocityY - pull * dt, T.maxFallSpeed * pull / CGFloat(TowerRules.gravity))
         player.position.y += velocityY * dt
         let newBottom = player.position.y - T.playerSize.height / 2
 

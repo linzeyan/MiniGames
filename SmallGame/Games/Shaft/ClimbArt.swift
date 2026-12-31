@@ -58,6 +58,12 @@ enum ClimbArt {
                     tile.position.x = size.width * rect.minX
                     tile.color = .black
                     tile.colorBlendFactor = dim
+                    let whole = CGRect(x: -tile.position.x, y: 0, width: size.width, height: tall)
+                    if let arrows = SecretClue.arrows(on: name, in: whole), arrows.position.x > 0,
+                       arrows.position.x < tile.size.width {
+                        arrows.zPosition = 0.5
+                        tile.addChild(arrows)
+                    }
                     return (tile, lag)
                 }
             }

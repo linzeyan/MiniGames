@@ -23,6 +23,10 @@ extension RooftopRules {
         var meters: Int { max(0, Int(runner.x)) }
         var isOver: Bool { runner.isFallen }
         var level: Int { course.level(at: runner.x) }
+        var hasSpringLegs: Bool {
+            get { runner.hasSpringLegs }
+            set { runner.hasSpringLegs = newValue }
+        }
 
         mutating func press() { runner.press(&pending) }
         mutating func release() { runner.release() }

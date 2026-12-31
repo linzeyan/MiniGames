@@ -13,8 +13,8 @@ final class LabScene: MiniGameScene {
         static let tip: Double = 0.18
         static let flowPerLayer: Double = 0.14
         static let buttonY: CGFloat = 92
-        /// Button centers either side of the middle, thumb's reach apart.
-        static let buttonOffset: CGFloat = 54
+        /// From one button's center to the next.
+        static let buttonOffset: CGFloat = 92
         static let buttonReach: CGFloat = 34
         static let clearDelay: TimeInterval = 1.4
     }
@@ -32,17 +32,19 @@ final class LabScene: MiniGameScene {
     private var isPouring = false
 
     private let levelPlate = ChromePlate(icon: .flag, fill: LabStyle.plate, height: 44, fontSize: 22)
-    private let undoButton = LabStyle.button(restart: false, caption: String(localized: "lab.undo"))
-    private let restartButton = LabStyle.button(restart: true, caption: String(localized: "lab.restart"))
+    private let undoButton = LabStyle.button(LabStyle.arrow(restart: false), caption: String(localized: "lab.undo"))
+    private let hintButton = LabStyle.button(Chrome.glyphNode(.hint, size: 30), caption: String(localized: "lab.hint"))
+    private let restartButton = LabStyle.button(LabStyle.arrow(restart: true),
+                                                caption: String(localized: "lab.restart"))
+    /// The dashes round the tube a hint says to pour into, until the next touch.
+    private var aim: SKNode?
+    private weak var banner: SKNode?
 
     // Debug/automation hook: `simctl launch ... -lab.demo YES` plays the
     // solver's moves — without touch input, the only way to watch pours on
     // a simulator.
     private let isDemo = UserDefaults.standard.bool(forKey: "lab.demo")
     private var nextDemoStep: TimeInterval = 0
-    /// One solution followed to the end: re-solving each step can ping-pong,
-    /// as the solver's first move from B may lead straight back to A.
-    private var demoPlan: [LabRules.Move] = []
 
     init(size: CGSize, level: Int) {
         self.level = level
@@ -62,9 +64,20 @@ final class LabScene: MiniGameScene {
         levelPlate.zPosition = 11
         addChild(levelPlate)
         undoButton.position = CGPoint(x: size.width / 2 - T.buttonOffset, y: T.buttonY)
+        hintButton.position = CGPoint(x: size.width / 2, y: T.buttonY)
         restartButton.position = CGPoint(x: size.width / 2 + T.buttonOffset, y: T.buttonY)
         addChild(undoButton)
+        addChild(hintButton)
         addChild(restartButton)
+        layOut()
+    }
+
+    override var levelPlace: LevelPlace? { LevelPlace(line: LevelLine(game: .lab), level: level) }
+
+    override func open(level: Int) {
+        removeAction(forKey: "next")
+        self.level = level
+        session = LabRules.Session(level: level)
         layOut()
     }
 
@@ -79,7 +92,7 @@ final class LabScene: MiniGameScene {
     private func layOut() {
         selected = nil
         isClearing = false
-        demoPlan = []
+        takeAim(at: nil)
         tubes.forEach { $0.removeFromParent() }
         racks.forEach { $0.removeFromParent() }
         layout = LabLayout(count: rack.count, in: size)
@@ -214,8 +227,7 @@ final class LabScene: MiniGameScene {
         if LabRules.isSolved(rack) {
             clearLevel()
         } else if LabRules.isStuck(rack) {
-            addChild(Chrome.banner(String(localized: "lab.stuck"), fill: LabStyle.plate, at: bannerPoint,
-                                   duration: 2.5))
+            say(String(localized: "lab.stuck"))
         }
     }
 
@@ -252,9 +264,40 @@ final class LabScene: MiniGameScene {
         refresh()
     }
 
+    private func showHint() {
+        switch session.hint() {
+        case .pour(let move):
+            select(nil)
+            select(move.from)
+            takeAim(at: move.to)
+            say(String(localized: "lab.hint.pour"))
+            Haptics.impact(.light)
+        case .undo:
+            select(nil)
+            say(String(localized: "lab.hint.undo"))
+            undoButton.run(.sequence([.scale(to: 1.1, duration: 0.15), .scale(to: 1, duration: 0.15)]))
+        case nil:
+            break
+        }
+    }
+
+    private func takeAim(at index: Int?) {
+        aim?.removeFromParent()
+        aim = index.map { LabStyle.aim(scale: tubes[$0].scale, at: tubes[$0].home) }
+        if let aim { addChild(aim) }
+    }
+
+    private func say(_ text: String) {
+        banner?.removeFromParent()
+        let next = Chrome.banner(text, fill: LabStyle.plate, at: bannerPoint, duration: 2.5)
+        addChild(next)
+        banner = next
+    }
+
     private func clearLevel() {
+        banner?.removeFromParent()
         isClearing = true
-        onRecord?(level)
+        onRecord?(markCleared())
         AudioManager.shared.play("sfx_frenzy")
         Haptics.notify(.success)
         addChild(Chrome.banner(String(localized: "lab.cleared"), fill: GameID.lab.plateAccent, at: bannerPoint,
@@ -271,10 +314,8 @@ final class LabScene: MiniGameScene {
         }
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             guard let self else { return }
-            level += 1
-            session = LabRules.Session(level: level)
-            layOut()
-        }]))
+            open(level: upNext)
+        }]), withKey: "next")
     }
 
     /// Above the rack, clear of every tube.
@@ -287,9 +328,13 @@ final class LabScene: MiniGameScene {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard !isHeld, !isClearing, !isPouring, let point = touches.first?.location(in: self),
               !isUnderPauseButton(point) else { return }
+        takeAim(at: nil)
         if hypot(point.x - undoButton.position.x, point.y - undoButton.position.y) < T.buttonReach {
             press(undoButton)
             undo()
+        } else if hypot(point.x - hintButton.position.x, point.y - hintButton.position.y) < T.buttonReach {
+            press(hintButton)
+            showHint()
         } else if hypot(point.x - restartButton.position.x, point.y - restartButton.position.y) < T.buttonReach {
             press(restartButton)
             restartLevel()
@@ -318,70 +363,7 @@ final class LabScene: MiniGameScene {
     override func update(_ currentTime: TimeInterval) {
         guard isDemo, !isHeld, !isClearing, !isPouring, currentTime >= nextDemoStep else { return }
         nextDemoStep = currentTime + 0.4
-        if demoPlan.isEmpty {
-            demoPlan = LabRules.solve(rack) ?? []
-        }
-        guard let move = demoPlan.first else { return }
-        if selected == move.from {
-            demoPlan.removeFirst()
-            tap(move.to)
-        } else {
-            tap(move.from)
-        }
-    }
-}
-
-/// Where the tubes stand: one row of up to seven, otherwise two, the odd
-/// tube on top. The widest row's tubes share the safe width (at least four
-/// columns, so a short rack doesn't spread past a comfortable reach) and
-/// grow with their column up to `maxScale`, as far as two rows still fit
-/// between the HUD and the buttons.
-struct LabLayout {
-    static let rowGap: CGFloat = 64
-    static let perRow = 7
-    static let sideMargin: CGFloat = 16
-    /// The widest a tube grows (64 × 224 pt), with a short rack of four.
-    static let maxScale: CGFloat = 1.6
-    /// A tube's share of its column.
-    static let tubeShare: CGFloat = 0.74
-    /// The rack's plank under the tube bottoms, at scale 1.
-    static let rackBase: CGFloat = 24
-    /// The height a row takes, rack feet to cork, at scale 1.
-    static let rowSpan: CGFloat = 180
-    /// Room kept clear under the rows for the undo and restart buttons, and
-    /// over them for the HUD.
-    static let buttonClearance: CGFloat = 125
-    static let hudClearance: CGFloat = 115
-    /// A row's reach at scale 1: down from a slot to the rack's feet, and up
-    /// from a slot to the cork's top.
-    static let reachBelow: CGFloat = 30
-    static let reachAbove: CGFloat = LabTubeNode.height + 12
-
-    let scale: CGFloat
-    let column: CGFloat
-    /// Each tube's home: the bottom of its round end.
-    let slots: [CGPoint]
-
-    init(count: Int, in size: CGSize) {
-        let topCount = count <= Self.perRow ? count : (count + 1) / 2
-        let rows: CGFloat = count <= Self.perRow ? 1 : 2
-        column = (size.width - 2 * Self.sideMargin) / CGFloat(max(4, topCount))
-        let half = size.height / 2 - Self.rowGap / 2
-        let byHeight = rows == 1 ? Self.maxScale
-            : min((half - Self.buttonClearance) / (LabTubeNode.height + Self.reachBelow),
-                  (half - Self.hudClearance) / (Self.rackBase + Self.reachAbove))
-        let scale = min(Self.maxScale, byHeight, column * Self.tubeShare / LabTubeNode.width)
-        self.scale = scale
-        let middle = size.height / 2
-        let tall = LabTubeNode.height * scale
-        let base = Self.rackBase * scale
-        slots = (0..<count).map { [column] index in
-            let isTop = index < topCount
-            let inRow = isTop ? topCount : count - topCount
-            let place = CGFloat(isTop ? index : index - topCount) - CGFloat(inRow - 1) / 2
-            let y = rows == 1 ? middle - Self.rowSpan / 2 * scale
-                : isTop ? middle + Self.rowGap / 2 + base : middle - Self.rowGap / 2 - tall
-            return CGPoint(x: size.width / 2 + place * column, y: y)
-        }
+        guard case .pour(let move) = session.hint() else { return }
+        tap(selected == move.from ? move.to : move.from)
     }
 }

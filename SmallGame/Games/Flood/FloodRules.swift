@@ -51,8 +51,8 @@ enum FloodRules {
     /// Cells the water rises with every move on floor `floor`: 0.4 to start,
     /// where the old curve began at a whole cell; 2.4 at floor 400, past the
     /// old ceiling of 2.2.
-    static func rise(floor: Int) -> Double {
-        DifficultyCurve.value(at: floor, from: 0.4, to: 2.4)
+    static func rise(floor: Int, pumped: Bool = false) -> Double {
+        DifficultyCurve.value(at: floor, from: 0.4, to: 2.4) * (pumped ? 0.5 : 1)
     }
 
     /// Row 0 is the bottom: tiles fall toward it, as in the scene.
@@ -207,6 +207,8 @@ enum FloodRules {
         /// Cells over the board's bottom; below zero the water is downstairs.
         private(set) var water: Double = 0
         private(set) var moves = 0
+        /// Water Pump: the water rises half as fast.
+        var isPumped = false
 
         init(seed: UInt64) {
             self.init(board: Board(seed: seed), water: FloodRules.startWater)
@@ -228,7 +230,7 @@ enum FloodRules {
         mutating func play(_ swap: Swap) -> [Step]? {
             guard !isOver, let resolved = board.resolve(swap) else { return nil }
             moves += 1
-            water += FloodRules.rise(floor: floor)
+            water += FloodRules.rise(floor: floor, pumped: isPumped)
             var script: [Step] = []
             for step in resolved {
                 script.append(step)

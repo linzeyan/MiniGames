@@ -164,13 +164,12 @@ struct MenuView: View {
         }
     }
 
-    /// A level-based puzzle's progress is its high score: levels cleared, so
-    /// play picks up at the next one. Debug/automation hook: `simctl launch
+    /// Play picks up at the level that's up in the game's log. Debug/automation hook: `simctl launch
     /// ... -lab.level 41` (or `-words.level 45`) opens a given level for
     /// screenshot verification.
     private static func startLevel(for game: GameID) -> Int {
         let pinned = UserDefaults.standard.integer(forKey: "\(game.rawValue).level")
-        return pinned > 0 ? pinned : ScoreStore().highScore(for: game) + 1
+        return pinned > 0 ? pinned : LevelStore().log(for: LevelLine(game: game)).current
     }
 }
 

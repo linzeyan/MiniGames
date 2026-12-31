@@ -13,7 +13,7 @@ nonisolated struct PipesSave: GameSave, Equatable {
 
     var lastMode: PipesRules.Mode { PipesRules.Mode(rawValue: mode) ?? .puzzle }
 
-    /// Level `level` is done; a replayed earlier level changes nothing.
+    /// `level` puzzle levels are done; fewer than before changes nothing.
     mutating func clear(_ level: Int) {
         puzzleCleared = max(puzzleCleared, level)
     }

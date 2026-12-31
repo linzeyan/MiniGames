@@ -122,7 +122,7 @@ final class MarblesScene: MiniGameScene {
         super.init(size: size)
         if line.tab == .triangle { triangleLine = line }
         let pinned = UserDefaults.standard.integer(forKey: "marbles.level")
-        let number = pinned > 0 ? pinned : save.cleared(line, lattice: lattice) + 1
+        let number = pinned > 0 ? pinned : LevelStore().log(for: levelLine).current
         sessions[line] = Rules.Session(level: Rules.level(number, line: line, lattice: lattice))
     }
 
@@ -146,6 +146,17 @@ final class MarblesScene: MiniGameScene {
         bar.zPosition = 12
         addChild(bar)
         layOut()
+    }
+
+    override var levelPlace: LevelPlace? {
+        LevelPlace(line: levelLine, level: session.level.number, title: Self.title(of: line))
+    }
+
+    var levelLine: LevelLine { MarblesSave.levelLine(line, lattice: lattice) }
+
+    override func open(level: Int) {
+        removeAction(forKey: "next")
+        open(Rules.level(level, line: line, lattice: lattice))
     }
 
     /// GameHostView's restart (never reached: the puzzle has no game over)
@@ -288,8 +299,7 @@ final class MarblesScene: MiniGameScene {
     private func clearLevel() {
         guard !isClearing else { return }
         isClearing = true
-        let level = session.level.number
-        save.clear(level, of: line, lattice: lattice)
+        save.clear(markCleared(), of: line, lattice: lattice)
         SaveStore().save(save, for: .marbles)
         onRecord?(save.record)
         AudioManager.shared.play("sfx_marbles_clear")
@@ -302,12 +312,16 @@ final class MarblesScene: MiniGameScene {
         let room = Self.boardRect(in: size, stackTags: showsStackTags)
         say(String(localized: "marbles.cleared"), at: CGPoint(x: room.midX, y: room.midY), duration: T.clearDelay - 0.5,
             fill: MarblesStyle.cleared)
-        let next = Task.detached(priority: .userInitiated) { [line, lattice] in
-            Rules.level(level + 1, line: line, lattice: lattice)
+        let next = Task.detached(priority: .userInitiated) { [upNext, line, lattice] in
+            Rules.level(upNext, line: line, lattice: lattice)
         }
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
-            Task { self?.open(await next.value) }
-        }]))
+            Task {
+                let made = await next.value
+                // Another level may have been opened from the list meanwhile.
+                if let self, self.isClearing { self.open(made) }
+            }
+        }]), withKey: "next")
     }
 
     /// One message at a time: a new banner replaces any still showing.

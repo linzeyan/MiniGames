@@ -22,6 +22,7 @@ final class PrismBoardNode: SKNode {
     private let picked = SKShapeNode()
     private let needs = SKNode()
     private var needSpots: [CGPoint] = []
+    private var hintRing: SKNode?
     private(set) var pieces: [Int: PrismPieceNode] = [:]
     private(set) var trayPieces: [Int: PrismPieceNode] = [:]
 
@@ -137,6 +138,15 @@ final class PrismBoardNode: SKNode {
     func showHover(_ cell: PrismRules.Cell?) {
         hover.isHidden = cell == nil
         if let cell { hover.position = point(cell) }
+    }
+
+    /// Rings the square a hint is about, until the next touch.
+    func showHint(at cell: PrismRules.Cell?) {
+        hintRing?.removeFromParent()
+        hintRing = cell.map { _ in PrismStyle.needRing(side: self.cell - 2) }
+        guard let cell, let hintRing else { return }
+        hintRing.position = point(cell)
+        addChild(hintRing)
     }
 
     /// Brings every piece node in line with `board`; a changed turn swings

@@ -51,7 +51,7 @@ struct ScoreStore {
         return true
     }
 
-    /// Clears every board and every game's save (Settings → reset). The cloud
+    /// Clears every board, every game's save and level log (Settings → reset). The cloud
     /// copy has to be cleared too, or the next read would restore what was
     /// just deleted.
     func resetAll() {
@@ -60,6 +60,7 @@ struct ScoreStore {
             cloud?.set(0, forKey: Self.key(for: game))
         }
         SaveStore(defaults: defaults, cloud: cloud).removeAll()
+        LevelStore(defaults: defaults, cloud: cloud).removeAll()
         cloud?.synchronize()
     }
 

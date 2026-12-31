@@ -95,6 +95,16 @@ final class MagnetsScene: MiniGameScene {
         layOut()
     }
 
+    override var levelPlace: LevelPlace? { LevelPlace(line: LevelLine(game: .magnets), level: level) }
+
+    override func open(level: Int) {
+        removeAction(forKey: "next")
+        self.level = level
+        session = Rules.Session(level: Rules.level(level))
+        trailEnd = nil
+        layOut()
+    }
+
     /// GameHostView's restart (never reached: the puzzle has no game over)
     /// takes every magnet back up.
     override func restart() {
@@ -317,7 +327,7 @@ final class MagnetsScene: MiniGameScene {
     private func clearLevel() {
         guard let table else { return }
         phase = .clearing
-        onRecord?(level)
+        onRecord?(markCleared())
         AudioManager.shared.play("sfx_magnets_clear")
         Haptics.notify(.success)
         let drop = SKAction.group([.scale(to: 0.4, duration: 0.25), .fadeAlpha(to: 0.2, duration: 0.25)])
@@ -328,11 +338,8 @@ final class MagnetsScene: MiniGameScene {
         refresh()
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             guard let self else { return }
-            level += 1
-            session = Rules.Session(level: Rules.level(level))
-            trailEnd = nil
-            layOut()
-        }]))
+            open(level: upNext)
+        }]), withKey: "next")
     }
 
     // MARK: - Frame

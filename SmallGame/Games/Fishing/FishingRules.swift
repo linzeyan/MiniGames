@@ -16,6 +16,12 @@ enum FishingRules {
     }
 
     static let tuning = Tuning()
+
+    /// Whoppers: how much bigger every fish is, and from how much further
+    /// off the hook takes it.
+    static func fishScale(whoppers: Bool) -> Double {
+        whoppers ? 2.2 : 1
+    }
     static let comboBonus = 5
 
     /// Combo spans hauls now, not just one reel-in: land another fish within

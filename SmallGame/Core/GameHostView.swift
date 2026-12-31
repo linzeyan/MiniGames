@@ -20,12 +20,14 @@ struct GameHostView: View {
     @State private var showsRecordStamp = false
     @State private var tally: [TallyItem] = []
     @State private var note: String?
-    @State private var rulesHeight: CGFloat = 0
-    @ScaledMetric(relativeTo: .callout) private var pictureSide: CGFloat = 36
+    @State private var showsLevels = false
+    @State private var flicks: [Secret.Flick] = []
+    @State private var secrets: [Secret] = []
+    @State private var hasBentRules = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let scores = ScoreStore()
+    private let levels = LevelStore()
     private let settings = SettingsStore()
 
     init(game: GameID, makeScene: @escaping (CGSize) -> MiniGameScene) {
@@ -34,12 +36,18 @@ struct GameHostView: View {
         // First play per game: explain the controls before anything moves.
         _showInstructions = State(initialValue: !SettingsStore().hasSeenTutorial(for: game))
         #if DEBUG
-        // Debug/automation hook: `-host.card pause|over [-host.score N -host.record YES
+        // Debug/automation hook: `-host.card pause|levels|over [-host.score N -host.record YES
         // -host.tally fish_tuna:2,fish_anchovy:5 -host.note text]` opens that card at launch,
         // for screenshots of the shared cards.
+        // `-host.secrets mirror,handheld` starts with those secrets on.
         let defaults = UserDefaults.standard
+        let names = (defaults.string(forKey: "host.secrets") ?? "").split(separator: ",").map(String.init)
+        _secrets = State(initialValue: names.compactMap(Secret.init))
         switch defaults.string(forKey: "host.card") {
         case "pause": _isPaused = State(initialValue: true)
+        case "levels":
+            _isPaused = State(initialValue: true)
+            _showsLevels = State(initialValue: true)
         case "over":
             _finalScore = State(initialValue: defaults.integer(forKey: "host.score"))
             _isNewRecord = State(initialValue: defaults.bool(forKey: "host.record"))
@@ -59,32 +67,47 @@ struct GameHostView: View {
         GeometryReader { proxy in
             ZStack {
                 SpriteView(scene: hostedScene(size: proxy.size))
+                    .handheldTint(game.hasBoard3D && secrets.contains(.handheld))
+                    .turned(by: secrets)
                     .ignoresSafeArea()
                     .onChange(of: showInstructions) { syncHold() }
                     .onChange(of: isPaused) { syncHold() }
                     .onChange(of: textCard) { syncHold() }
 
                 overlayControls
+                    .turned(by: secrets)
 
                 if let card = textCard {
                     textCardOverlay(card, screen: proxy.size)
                 }
                 if showInstructions {
-                    instructionsOverlay(screen: proxy.size)
+                    InstructionsCard(game: game, screen: proxy.size) {
+                        settings.markTutorialSeen(for: game)
+                        showInstructions = false
+                    }
                 }
                 if isPaused {
-                    pauseOverlay
+                    if showsLevels, let place = host.scene?.levelPlace {
+                        levelsOverlay(place, screen: proxy.size)
+                    } else {
+                        pauseOverlay
+                    }
                 }
                 if let score = finalScore {
                     gameOverOverlay(score: score, screen: proxy.size)
                 }
             }
             .animation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.24),
-                       value: [showInstructions, isPaused, textCard != nil, finalScore != nil])
+                       value: [showInstructions, isPaused, showsLevels, textCard != nil, finalScore != nil])
         }
         .navigationBarBackButtonHidden(true)
         .statusBarHidden(true)
-        .onAppear { AudioManager.shared.playMusic(game.musicTrack) }
+        .onAppear {
+            AudioManager.shared.playMusic(game.musicTrack)
+            #if DEBUG
+            applySecrets()
+            #endif
+        }
         // Back to the calm menu loop; the menu's own onAppear may not fire
         // before this view finishes leaving.
         .onDisappear { AudioManager.shared.playMusic("bgm_menu", volume: 0.22) }
@@ -101,10 +124,12 @@ struct GameHostView: View {
         newScene.onGameOver = { [weak newScene] score in
             tally.wrappedValue = newScene?.overTally ?? []
             note.wrappedValue = newScene?.overNote
-            isNewRecord.wrappedValue = scores.submit(score, for: game)
+            isNewRecord.wrappedValue = newScene?.hasBentRules != true && scores.submit(score, for: game)
             finalScore.wrappedValue = score
         }
         newScene.onRecord = { score in scores.submit(score, for: game) }
+        let levels = levels
+        newScene.onCleared = { level, line in levels.clear(level, on: line) }
         newScene.onShowText = { card in textCard.wrappedValue = card }
         newScene.isHeld = showInstructions
         // Stored at once, not deferred: a scene that shows a text card from
@@ -123,7 +148,7 @@ struct GameHostView: View {
     /// The scroll view is sized to its measured text: a scroll view, like a
     /// max-height frame, otherwise grows to all the room it's offered.
     private func textCardOverlay(_ card: TextCard, screen: CGSize) -> some View {
-        menuCard(onScrimTap: { textCard = nil }, sitsLow: true, content: {
+        HostCard(game: game, onScrimTap: { textCard = nil }, sitsLow: true, content: {
             Text(card.title)
                 .font(.title2.weight(.heavy))
                 .multilineTextAlignment(.center)
@@ -155,89 +180,18 @@ struct GameHostView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The how-to card: a picture beside every rule. The rules scroll inside
-    /// part of the screen when they run long (big text, long games), so the
-    /// start button always stays on the card.
-    private func instructionsOverlay(screen: CGSize) -> some View {
-        let lines = String(localized: game.instructionsKey).split(separator: "\n").map {
-            $0.hasPrefix("• ") ? String($0.dropFirst(2)) : String($0)
-        }
-        let pictures = game.rulePictures
-        // A translation may open with an extra line before the rules (the
-        // English Idiom Cross says what a chengyu is): it gets no picture.
-        let intro = max(0, lines.count - pictures.count)
-        let side = min(pictureSide, 56)
-        // Accessibility text sizes: the picture goes above its rule, so the
-        // rule keeps the card's whole width instead of four characters a line.
-        let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                                               : AnyLayout(HStackLayout(spacing: 12))
-        let width = typeSize.isAccessibilitySize ? min(340, screen.width - 72) : min(300, screen.width - 80)
-        return menuCard {
-            Text(game.displayNameKey).font(.title2.weight(.heavy))
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                        row {
-                            if index >= intro {
-                                RulePictureView(picture: pictures[index - intro], accent: game.accentColors[0],
-                                                side: side)
-                            }
-                            Text(verbatim: Self.keepingTermsWhole(line))
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                }
-                .font(.callout.weight(.medium))
-                .lineSpacing(2)
-                .padding(.vertical, 6)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rulesHeight = $0 }
-                .padding(.bottom, rulesHeight > screen.height * 0.56 ? ScrollFade.height : 0)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicatorsFlash(onAppear: true)
-            .fadesBottomEdge(rulesHeight > screen.height * 0.56)
-            .frame(width: width, height: min(rulesHeight, screen.height * 0.56))
-            Button("common.start") {
-                settings.markTutorialSeen(for: game)
-                showInstructions = false
-            }
-            .buttonStyle(StickerButtonStyle(fill: game.accentColors[0]))
-        }
-    }
-
-    /// Glues each 「A＝B」 term between list commas with word joiners, so a
-    /// wrap never strands 「＝B」 at the start of a line.
-    static func keepingTermsWhole(_ line: String) -> String {
-        var result = ""
-        var term = ""
-        func flush() {
-            result += term.contains("＝") ? term.map(String.init).joined(separator: "\u{2060}") : term
-            term = ""
-        }
-        for character in line {
-            if "、，；。 ".contains(character) {
-                flush()
-                result.append(character)
-            } else {
-                term.append(character)
-            }
-        }
-        flush()
-        return result
-    }
-
     private var overlayControls: some View {
         VStack {
             HStack {
                 Spacer()
                 Button {
+                    flicks = []
                     isPaused = true
                 } label: {
                     // Fixed 56pt target with an explicit hit shape: the games
                     // react to every stray tap, so a near-miss here reads as
                     // "pause is broken".
-                    PauseSticker(fill: game.accentColors[1])
+                    PauseSticker(fill: secrets.contains(.handheld) ? HandheldScreen.dark : game.accentColors[1])
                         .frame(width: 56, height: 56)
                         .contentShape(Rectangle())
                 }
@@ -248,19 +202,78 @@ struct GameHostView: View {
     }
 
     private var pauseOverlay: some View {
-        menuCard {
+        HostCard(game: game, flicks: flicks, onFlick: flick) {
             Text("game.paused").font(.title2.weight(.heavy))
+            secretStamps
             Button("game.resume") {
                 isPaused = false
             }
             .buttonStyle(StickerButtonStyle(fill: game.accentColors[0]))
+            if host.scene?.levelPlace != nil {
+                Button("levels.title") { showsLevels = true }
+                    .buttonStyle(StickerButtonStyle(fill: game.accentColors[1]))
+            }
             Button("common.back_to_menu") { dismiss() }
                 .buttonStyle(StickerButtonStyle(fill: nil))
         }
     }
 
+    /// The secrets that are on, and what the game's own one costs the run.
+    @ViewBuilder private var secretStamps: some View {
+        if !secrets.isEmpty || hasBentRules {
+            VStack(spacing: 10) {
+                ForEach(secrets, id: \.self) { SecretStamp(secret: $0) }
+                if hasBentRules {
+                    Text("secret.no_record")
+                        .font(.footnote.weight(.semibold))
+                        .opacity(0.72)
+                }
+            }
+        }
+    }
+
+    private func levelsOverlay(_ place: LevelPlace, screen: CGSize) -> some View {
+        HostCard(game: game, onScrimTap: { showsLevels = false }, content: {
+            LevelCard(game: game, place: place, log: levels.log(for: place.line), screen: screen, choose: { level in
+                if level != place.level {
+                    levels.open(level, on: place.line)
+                    host.scene?.open(level: level)
+                }
+                showsLevels = false
+                isPaused = false
+            }, close: { showsLevels = false })
+        })
+    }
+
+    private func flick(_ flick: Secret.Flick) {
+        flicks = Array((flicks + [flick]).suffix(Secret.length))
+        guard let secret = Secret.spelled(by: flicks, in: game) else {
+            AudioManager.shared.play("sfx_marbles_turn")
+            Haptics.impact(.light)
+            return
+        }
+        flicks = []
+        AudioManager.shared.play("sfx_frenzy")
+        Haptics.notify(.success)
+        if secrets.contains(secret) {
+            secrets.removeAll { $0 == secret }
+        } else {
+            secrets.append(secret)
+        }
+        applySecrets()
+    }
+
+    private func applySecrets() {
+        guard let scene = host.scene else { return }
+        HandheldScreen.set(secrets.contains(.handheld) && !game.hasBoard3D, in: scene)
+        scene.isSecretOn = secrets.contains(where: \.changesRules)
+        scene.hasBentRules = scene.hasBentRules || scene.isSecretOn
+        hasBentRules = scene.hasBentRules
+    }
+
     private func gameOverOverlay(score: Int, screen: CGSize) -> some View {
-        menuCard(pose: game.overPose(cheering: isNewRecord)) {
+        HostCard(game: game, pose: game.overPose(cheering: isNewRecord), cheers: isNewRecord,
+                 hops: isNewRecord && showsRecordStamp && !reduceMotion) {
             // Very large text on a small phone: the whole card scrolls.
             ViewThatFits(in: .vertical) {
                 overContent
@@ -279,6 +292,7 @@ struct GameHostView: View {
                     .scaleEffect(showsRecordStamp || reduceMotion ? 1 : 1.6)
                     .opacity(showsRecordStamp ? 1 : 0)
             }
+            secretStamps
             Text(game.scoreLine(shownScore))
                 .font(.title.weight(.heavy))
                 .monospacedDigit()
@@ -302,6 +316,8 @@ struct GameHostView: View {
                 isNewRecord = false
                 tally = []
                 note = nil
+                host.scene?.hasBentRules = false
+                applySecrets()
                 host.scene?.restart()
             }
             .buttonStyle(StickerButtonStyle(fill: game.accentColors[0]))
@@ -327,54 +343,6 @@ struct GameHostView: View {
             withAnimation(.snappy(duration: 0.1)) { shownScore = score * step / steps }
         }
         withAnimation(.spring(response: 0.28, dampingFraction: 0.55)) { showsRecordStamp = true }
-    }
-
-    /// A card that only informs `sitsLow`, leaving the scene's subject
-    /// (the painting just hung, the idiom just filled) in view above it.
-    /// `pose` replaces the game's icon over the card with that sprite, as big
-    /// as a character (the over card's cheer or fall).
-    private func menuCard(onScrimTap: (() -> Void)? = nil, sitsLow: Bool = false, pose: String? = nil,
-                          @ViewBuilder content: () -> some View) -> some View {
-        ZStack(alignment: sitsLow ? .bottom : .center) {
-            // Scrim: dims the frozen scene and swallows touches so taps on
-            // the overlay never leak into the game underneath. A card that
-            // only informs closes on a tap beside it too.
-            Color.black.opacity(0.42).ignoresSafeArea()
-                .onTapGesture { onScrimTap?() }
-                .transition(.opacity)
-            VStack(spacing: 16) {
-                content()
-            }
-            .padding(.horizontal, 26)
-            .padding(.top, 66)
-            .padding(.bottom, 26)
-            .frame(minWidth: 272)
-            .foregroundStyle(Color(Chrome.ink))
-            .tint(Color(Chrome.ink))
-            .fontDesign(.rounded)
-            .background(CardPaper(band: game.accentColors[1]))
-            .overlay(alignment: .top) {
-                if let pose {
-                    OverPose(sprite: pose, cheering: isNewRecord,
-                             hops: isNewRecord && showsRecordStamp && !reduceMotion)
-                        .frame(width: 136, height: 128)
-                        .offset(y: -72)
-                } else {
-                    Image(uiImage: UIImage(named: game.menuSprite) ?? UIImage())
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 92, height: 92)
-                        .shadow(color: Color(Chrome.ink).opacity(0.35), radius: 0, x: 0, y: 4)
-                        .offset(y: -50)
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(.top, pose == nil ? 44 : 74)
-            .padding(.bottom, sitsLow ? 24 : 0)
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
-        }
-        // Past this the over card's score and buttons no longer fit a phone.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
     }
 }
 

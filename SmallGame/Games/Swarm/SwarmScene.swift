@@ -22,13 +22,14 @@ final class SwarmScene: MiniGameScene {
     private lazy var hud = SwarmHUD(width: size.width, top: pauseRowY)
     private var walkClock: TimeInterval = 0
 
-    private var bugs: [SwarmBugNode] = []
+    var bugs: [SwarmBugNode] = []
     var candies: [CandyNode] = []
-    private var marbles: [FlyingMarble] = []
-    private var tops: [SKSpriteNode] = []
+    var marbles: [FlyingMarble] = []
+    var tops: [SKSpriteNode] = []
     /// Weapons the kid has, by level; the run starts with marbles.
-    private var levels: [SwarmRules.Weapon: Int] = [.marbles: 1]
+    var levels: [SwarmRules.Weapon: Int] = [.marbles: 1]
     private var sneakers = 0
+    override var isSecretOn: Bool { didSet { fillBag() } }
     private(set) var hp = SwarmRules.playerMaxHP
     private var level = 1
     private var xp = 0
@@ -40,10 +41,10 @@ final class SwarmScene: MiniGameScene {
     var elapsed = SwarmRules.start(level: UserDefaults.standard.integer(forKey: "swarm.level"))
     private var lastUpdate: TimeInterval = 0
     private var nextSpawn: TimeInterval = 1
-    private var nextVolley: TimeInterval = 0
-    private var nextZap: TimeInterval = 0
+    var nextVolley: TimeInterval = 0
+    var nextZap: TimeInterval = 0
     private var immuneUntil: TimeInterval = 0
-    private var topAngle: CGFloat = 0
+    var topAngle: CGFloat = 0
     private(set) var gameEnded = false
     // Deferred to the first live frame so it doesn't fade away while the
     // instructions overlay is holding the scene.
@@ -86,6 +87,7 @@ final class SwarmScene: MiniGameScene {
         move = .zero
         isPaused = false
         setUp()
+        fillBag()
     }
 
     private func setUp() {
@@ -196,7 +198,7 @@ final class SwarmScene: MiniGameScene {
         }
     }
 
-    private func hurt(_ bug: SwarmBugNode, by damage: Double) {
+    func hurt(_ bug: SwarmBugNode, by damage: Double) {
         bug.hp -= damage
         guard bug.hp <= 0 else {
             bug.run(.sequence([.colorize(with: .white, colorBlendFactor: 0.8, duration: 0.04),
@@ -245,11 +247,7 @@ final class SwarmScene: MiniGameScene {
         switch upgrade {
         case let .weapon(weapon):
             levels[weapon, default: 0] += 1
-            if weapon == .tops {
-                let top = SwarmStyle.makeTop(side: field.topSide)
-                addChild(top)
-                tops.append(top)
-            }
+            hangTops()
         case .sneakers:
             sneakers += 1
         case .bun:
@@ -320,75 +318,6 @@ final class SwarmScene: MiniGameScene {
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         touchesEnded(touches, with: event)
-    }
-}
-
-extension SwarmScene {
-    // MARK: - Weapons
-
-    private func fireMarbles() {
-        guard let marbleLevel = levels[.marbles], elapsed >= nextVolley else { return }
-        let screen = CGRect(origin: .zero, size: size)
-        let targets = bugs.filter { $0.hp > 0 && screen.contains($0.position) }
-            .sorted { $0.position.distance(to: player.position) < $1.position.distance(to: player.position) }
-            .prefix(SwarmRules.marbleCount(level: marbleLevel))
-        guard !targets.isEmpty else { return }
-        nextVolley = elapsed + SwarmRules.marbleInterval(level: marbleLevel)
-        AudioManager.shared.play("sfx_throw")
-        for target in targets {
-            let dx = target.position.x - player.position.x
-            let dy = target.position.y - player.position.y
-            let distance = max(1, (dx * dx + dy * dy).squareRoot())
-            let marble = SwarmStyle.makeMarble(at: player.position, side: field.marbleSide,
-                                               velocity: CGVector(dx: dx / distance * SwarmRules.marbleSpeed,
-                                                                  dy: dy / distance * SwarmRules.marbleSpeed))
-            addChild(marble)
-            marbles.append(marble)
-        }
-    }
-
-    private func moveMarbles(dt: TimeInterval) {
-        let screen = CGRect(origin: .zero, size: size).insetBy(dx: -20, dy: -20)
-        for marble in marbles {
-            marble.position.x += marble.velocity.dx * dt
-            marble.position.y += marble.velocity.dy * dt
-            let reach = field.marbleHit
-            if let bug = bugs.first(where: { $0.hp > 0 && $0.position.distance(to: marble.position) < reach }) {
-                marble.removeFromParent()
-                hurt(bug, by: SwarmRules.marbleDamage)
-            } else if !screen.contains(marble.position) {
-                marble.removeFromParent()
-            }
-        }
-        marbles.removeAll { $0.parent == nil }
-    }
-
-    private func spinTops(dt: TimeInterval) {
-        guard !tops.isEmpty else { return }
-        topAngle += SwarmRules.topSpin * dt
-        for (index, top) in tops.enumerated() {
-            let angle = topAngle + CGFloat(index) * 2 * .pi / CGFloat(tops.count)
-            top.position = CGPoint(x: player.position.x + cos(angle) * field.topOrbit,
-                                   y: player.position.y + sin(angle) * field.topOrbit)
-            top.zRotation -= 12 * dt
-            for bug in bugs where bug.hp > 0 && elapsed >= bug.topImmuneUntil
-                && bug.position.distance(to: top.position) < field.topHit {
-                bug.topImmuneUntil = elapsed + SwarmRules.topHitGap
-                hurt(bug, by: SwarmRules.topDamage)
-            }
-        }
-    }
-
-    private func zap() {
-        guard let swatter = levels[.swatter], elapsed >= nextZap else { return }
-        nextZap = elapsed + SwarmRules.swatterInterval(level: swatter)
-        let reach = field.swatterReach(level: swatter)
-        let victims = bugs.filter { $0.hp > 0 && $0.position.distance(to: player.position) < reach }
-        addChild(SwarmStyle.zap(at: player.position, radius: reach, to: victims.prefix(8).map(\.position)))
-        AudioManager.shared.play("sfx_spring")
-        for bug in victims {
-            hurt(bug, by: SwarmRules.swatterDamage)
-        }
     }
 }
 

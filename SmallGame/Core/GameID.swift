@@ -137,6 +137,17 @@ enum GameID: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Numbered levels cleared one at a time: the pause card lists them all.
+    var hasLevels: Bool {
+        switch self {
+        case .lab, .words, .idioms, .sudoku, .prism, .marbles, .rails, .magnets, .machine, .pipes: true
+        default: false
+        }
+    }
+
+    /// Plays on a `Board3D`.
+    var hasBoard3D: Bool { self == .marbles || self == .rails }
+
     /// The game's `SaveStore` type, if it keeps more than its record. The
     /// save fixture tests walk this to find every type that has shipped.
     var saveType: (any GameSave.Type)? {

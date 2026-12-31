@@ -17,6 +17,8 @@ extension AlleyRules {
         private(set) var stageTime = AlleyRules.readyTime
         private(set) var mode = Mode.patrol
         private(set) var fright = 0.0
+        /// Unseen Cat: the dogs wander, and one she brushes past takes no notice.
+        var isCatUnseen = false
         private var modeTime = 0.0
         private var chain = 0
         private var totalFish = 0
@@ -267,6 +269,7 @@ extension AlleyRules {
 
         func chaseTarget(_ dog: Dog) -> Cell? {
             guard mode == .chase else { return dog.kind.home }
+            guard !isCatUnseen else { return nil }
             switch dog.kind {
             case .blackie:
                 return cat.cell
@@ -297,7 +300,7 @@ extension AlleyRules {
                     dogs[index].state = .returning
                     add(points, &events)
                     events.append(.chasedOff(dog: index, points: points))
-                } else {
+                } else if !isCatUnseen {
                     lives -= 1
                     stage = .caught
                     stageTime = AlleyRules.caughtTime

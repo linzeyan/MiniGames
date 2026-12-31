@@ -21,6 +21,11 @@ enum TowerRules {
     static let fallMargin: Double = 34
     static let cameraFeetDrop: Double = 17
 
+    /// Moon Shoes: at half the pull the same jump goes twice as high.
+    static func gravity(moonShoes: Bool) -> Double {
+        moonShoes ? gravity / 2 : gravity
+    }
+
     static func jumpVelocity(holdDuration: Double) -> Double {
         let t = min(1, max(0, holdDuration / fullChargeDuration))
         return minJumpVelocity + (maxJumpVelocity - minJumpVelocity) * t

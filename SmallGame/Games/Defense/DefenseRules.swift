@@ -23,6 +23,10 @@ enum DefenseRules {
     /// Blast reach in cells either way along the lane; one lane to each side.
     static let firecrackerReach: Double = 1.5
 
+    static func pay(_ coins: Int, doubled: Bool) -> Int {
+        doubled ? coins * 2 : coins
+    }
+
     enum Defender: CaseIterable {
         case piggyBank, slingshot, schoolbag, firecracker
 

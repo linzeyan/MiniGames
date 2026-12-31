@@ -36,7 +36,17 @@ nonisolated struct MarblesSave: GameSave, Equatable {
         }
     }
 
-    /// Level `level` of `line` is done; a replayed earlier level changes nothing.
+    /// The seven lines with levels of their own.
+    static let lines: [(line: MarblesRules.Line, lattice: MarblesRules.Lattice)] = [
+        (.flat, .square), (.pyramid, .square), (.triangle, .square), (.triangleStack, .square),
+        (.flat, .triangular), (.pyramid, .triangular), (.triangle, .triangular)
+    ]
+
+    @MainActor static func levelLine(_ line: MarblesRules.Line, lattice: MarblesRules.Lattice) -> LevelLine {
+        LevelLine(game: .marbles, part: "\(lattice.rawValue).\(line.on(lattice).rawValue)")
+    }
+
+    /// `level` levels of `line` are done; fewer than before changes nothing.
     mutating func clear(_ level: Int, of line: MarblesRules.Line, lattice: MarblesRules.Lattice) {
         switch (lattice, line.on(lattice)) {
         case (.triangular, .flat): flat = max(flat, level)

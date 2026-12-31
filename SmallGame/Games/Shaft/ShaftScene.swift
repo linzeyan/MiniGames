@@ -5,7 +5,6 @@ import SpriteKit
 final class ShaftScene: MiniGameScene {
     private enum T {
         static let gravity: CGFloat = -1400
-        static let maxFallSpeed: CGFloat = -900
         static let moveSpeed: CGFloat = 240
         static let baseScrollSpeed: CGFloat = 85
         static let platformSize = ShaftRules.platformSize
@@ -269,7 +268,7 @@ final class ShaftScene: MiniGameScene {
             }
         }
         let previousBottom = player.position.y - T.playerSize.height / 2
-        velocityY = max(velocityY + T.gravity * dt, T.maxFallSpeed)
+        velocityY = max(velocityY + T.gravity * dt, -CGFloat(ShaftRules.fallSpeed(parasol: isSecretOn)))
         player.position.y += velocityY * dt
         let newBottom = player.position.y - T.playerSize.height / 2
 

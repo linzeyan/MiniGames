@@ -33,6 +33,11 @@ enum ShaftRules {
     /// The run ends when the feet drop this far below the screen's bottom.
     static let fallMargin: Double = 34
 
+    /// The fastest the hero falls; under the Feather Parasol he drifts down.
+    static func fallSpeed(parasol: Bool) -> Double {
+        parasol ? 260 : 900
+    }
+
     static func hpAfterLanding(_ hp: Int, on kind: PlatformKind) -> Int {
         switch kind {
         case .normal, .conveyor, .fragile:

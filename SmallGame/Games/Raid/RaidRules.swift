@@ -15,6 +15,8 @@ enum RaidRules {
     static let respawnDelay: Double = 1
     /// Immunity after a respawn: long enough to fly clear of whatever hit.
     static let respawnGrace: Double = 2.5
+    /// Immunity after a hit the Unbreakable Plane shrugs off.
+    static let shrugGrace: Double = 0.6
     /// How long a bomb keeps erasing bullets and the plane stays immune.
     static let bombDuration: Double = 2
     static let bombDamage: Double = 30

@@ -77,6 +77,8 @@ final class FloodScene: MiniGameScene {
     // the faster water.
     private let isDemo = UserDefaults.standard.bool(forKey: "flood.demo")
 
+    override var isSecretOn: Bool { didSet { if view != nil { updateHUD() } } }
+
     private var isReady: Bool { !isHeld && !isPlaying && !gameEnded }
 
     override func didMove(to view: SKView) {
@@ -144,7 +146,7 @@ final class FloodScene: MiniGameScene {
     private func updateHUD() {
         hud.show(floor: shownFloor, stairs: shownStairs, needed: Rules.stairsNeeded(floor: shownFloor),
                  water: shownWater)
-        water.preview(from: shownWater, rise: Rules.rise(floor: shownFloor))
+        water.preview(from: shownWater, rise: Rules.rise(floor: shownFloor, pumped: isSecretOn))
         ladder.worry(shownWater >= Rules.floodLine - T.worryMargin)
     }
 
@@ -156,6 +158,7 @@ final class FloodScene: MiniGameScene {
               let other = game.board[swap.to] else { return }
         isPlaying = true
         AudioManager.shared.play("sfx_swap")
+        game.isPumped = isSecretOn
         guard let steps = game.play(swap) else {
             Haptics.impact(.light)
             tray.refuse(swap) { [weak self] in self?.isPlaying = false }

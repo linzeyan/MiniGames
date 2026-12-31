@@ -144,7 +144,7 @@ extension PipesScene {
     private func clearPuzzle() {
         guard !isClearing, let board else { return }
         isClearing = true
-        save.clear(level)
+        save.clear(markCleared())
         SaveStore().save(save, for: .pipes)
         onRecord?(save.puzzleCleared)
         AudioManager.shared.play("sfx_pipes_clear")
@@ -164,8 +164,7 @@ extension PipesScene {
                                            duration: T.clearDelay - 0.5, done: true))
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             guard let self, mode == .puzzle else { return }
-            level += 1
-            layOutPuzzle()
+            open(level: upNext)
         }]), withKey: "next")
     }
 

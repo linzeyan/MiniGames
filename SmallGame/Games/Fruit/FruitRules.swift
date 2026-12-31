@@ -28,6 +28,11 @@ enum FruitRules {
     /// the line until this long after the drop.
     static let dropGrace: Double = 1
 
+    /// How much of a knock a fruit bounces back; Jelly Fruit nearly all.
+    static func bounce(jelly: Bool) -> CGFloat {
+        jelly ? 0.8 : 0.15
+    }
+
     static func radius(tier: Int, boxWidth: CGFloat) -> CGFloat {
         radii[tier - 1] * boxWidth / referenceBoxWidth
     }

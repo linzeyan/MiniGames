@@ -77,6 +77,12 @@ final class SudokuBoardNode: SKNode {
         hardboard.position = CGPoint(x: 0, y: Self.clipBand / 2)
         hardboard.zPosition = -3
         addChild(hardboard)
+        let band = CGRect(x: -board.width / 2, y: (board.height - Self.clipBand) / 2, width: board.width,
+                          height: Self.clipBand)
+        if let arrows = SecretClue.arrows(on: "clipboard", in: band) {
+            arrows.zPosition = -2.5
+            addChild(arrows)
+        }
         let lip = SKShapeNode(rect: CGRect(x: -board.width / 2 + 5, y: -board.height / 2 + Self.clipBand / 2 + 4,
                                            width: board.width - 10, height: board.height - 10), cornerRadius: 10)
         lip.strokeColor = UIColor(white: 1, alpha: 0.18)

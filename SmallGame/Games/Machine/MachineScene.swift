@@ -78,6 +78,18 @@ final class MachineScene: MiniGameScene {
         layOut()
     }
 
+    override var levelPlace: LevelPlace? { LevelPlace(line: LevelLine(game: .machine), level: level) }
+
+    override func open(level: Int) {
+        removeAction(forKey: "next")
+        making?.cancel()
+        nextLevel = nil
+        waitingForNext = false
+        self.level = level
+        session = Rules.Session(level: Rules.level(level))
+        layOut()
+    }
+
     override func restart() {
         guard !isClearing else { return }
         session = Rules.Session(level: session.level)
@@ -250,7 +262,7 @@ final class MachineScene: MiniGameScene {
     private func clearLevel() {
         guard !isClearing else { return }
         isClearing = true
-        onRecord?(level)
+        onRecord?(markCleared())
         AudioManager.shared.play("sfx_machine_clear")
         Haptics.notify(.success)
         say(String(localized: "machine.caught"), duration: T.clearDelay - 0.4, fill: MachineStyle.pink,
@@ -259,8 +271,8 @@ final class MachineScene: MiniGameScene {
         goButton.addChild(MachineHUD.goButton(size: T.goSize, running: false))
         goButton.alpha = 0.5
         hintButton.alpha = 0.4
-        prepare(level + 1)
-        run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in self?.nextReady() }]))
+        prepare(upNext)
+        run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in self?.nextReady() }]), withKey: "next")
     }
 
     private func prepare(_ number: Int) {
@@ -273,7 +285,7 @@ final class MachineScene: MiniGameScene {
     }
 
     private func receive(_ made: Rules.Level) {
-        guard made.number == level + 1 else { return }
+        guard isClearing, made.number == upNext else { return }
         nextLevel = made
         if waitingForNext { nextReady() }
     }

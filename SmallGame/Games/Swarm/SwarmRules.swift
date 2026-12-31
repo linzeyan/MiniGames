@@ -170,6 +170,8 @@ enum SwarmRules {
 
     // MARK: - Weapons by level (1...maxLevel)
 
+    static let fullBag = Dictionary(uniqueKeysWithValues: Weapon.allCases.map { ($0, 3) })
+
     static let marbleDamage: Double = 1
     static let marbleSpeed: CGFloat = 420
     static func marbleInterval(level: Int) -> Double {

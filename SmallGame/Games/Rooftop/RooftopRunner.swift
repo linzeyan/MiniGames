@@ -33,6 +33,9 @@ extension RooftopRules {
         var slideOnLanding = false
         var againstWall = false
         var isFallen = false
+        /// Spring Legs: one more jump in mid-air before the next landing.
+        var hasSpringLegs = false
+        var jumpedInAir = false
 
         init(x: Double, y: Double, speed: Double) {
             self.x = x
@@ -110,6 +113,9 @@ extension RooftopRules.Runner {
             kick(&events)
         } else if isGrounded || (!jumped && airTime <= Rules.coyoteTime + Rules.tapDelay) {
             jump(&events)
+        } else if hasSpringLegs, !jumpedInAir {
+            jumpedInAir = true
+            jump(&events)
         } else {
             bufferLeft = Rules.bufferTime - Rules.tapDelay
         }
@@ -167,6 +173,7 @@ extension RooftopRules.Runner {
         isGrounded = true
         airTime = 0
         jumped = false
+        jumpedInAir = false
         clungWall = nil
         holdLeft = 0
         events.append(.landed)

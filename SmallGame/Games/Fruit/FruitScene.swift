@@ -25,7 +25,6 @@ final class FruitScene: MiniGameScene {
         static let cooldown: TimeInterval = 0.4
         // Physics starting values: the stacking feel needs a device to tune.
         static let gravity = CGVector(dx: 0, dy: -9.8)
-        static let restitution: CGFloat = 0.15
         static let friction: CGFloat = 0.4
         static let linearDamping: CGFloat = 0.1
         static let angularDamping: CGFloat = 0.3
@@ -74,6 +73,8 @@ final class FruitScene: MiniGameScene {
     /// Same-tier pairs reported by didBegin since the last simulation step.
     private var touching: [(FruitNode, FruitNode)] = []
     private var gameEnded = false
+    override var isSecretOn: Bool { didSet { fruits.forEach { $0.physicsBody?.restitution = bounce } } }
+    private var bounce: CGFloat { FruitRules.bounce(jelly: isSecretOn) }
 
     // Debug/automation hook: `simctl launch ... -fruit.demo YES` drops a fruit
     // at a random spot every 0.8 s — the simulator has no finger, and an
@@ -146,7 +147,7 @@ final class FruitScene: MiniGameScene {
         let body = SKPhysicsBody(bodies: bodies)
         body.isDynamic = false
         body.friction = T.friction
-        body.restitution = T.restitution
+        body.restitution = FruitRules.bounce(jelly: false)
         body.categoryBitMask = Category.wall
         walls.physicsBody = body
         return walls
@@ -224,7 +225,7 @@ final class FruitScene: MiniGameScene {
     /// shoulders small fruit aside, not the other way round.
     private func makeBody(radius: CGFloat) -> SKPhysicsBody {
         let body = SKPhysicsBody(circleOfRadius: radius)
-        body.restitution = T.restitution
+        body.restitution = bounce
         body.friction = T.friction
         body.linearDamping = T.linearDamping
         body.angularDamping = T.angularDamping

@@ -127,6 +127,7 @@ final class RooftopScene: MiniGameScene {
         if isDemo {
             bot.drive(&session, dt: dt)
         }
+        session.hasSpringLegs = isSecretOn
         let events = session.advance(by: dt)
         react(to: events)
         render(dt: dt)
@@ -198,7 +199,7 @@ final class RooftopScene: MiniGameScene {
     }
 
     private func checkBest() {
-        guard !passedBest, session.meters > best else { return }
+        guard !passedBest, !hasBentRules, session.meters > best else { return }
         passedBest = true
         AudioManager.shared.play("sfx_right")
         Haptics.notify(.success)

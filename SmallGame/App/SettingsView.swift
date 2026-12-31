@@ -74,7 +74,10 @@ struct SettingsView: View {
         } header: {
             Text("settings.section.gameplay")
         } footer: {
-            Text("settings.digital_control.note")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("settings.digital_control.note")
+                Text("settings.secrets")
+            }
         }
     }
 

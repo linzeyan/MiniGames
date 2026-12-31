@@ -101,6 +101,11 @@ enum LabRules {
         return onto + into
     }
 
+    enum Hint: Equatable {
+        case pour(Move)
+        case undo
+    }
+
     /// A level in play: the deal it started from, the rack now, and every
     /// rack before it for undo. Restarts go on the history too, so a
     /// mistaken restart is one undo away.
@@ -108,6 +113,8 @@ enum LabRules {
         let start: [Tube]
         private(set) var rack: [Tube]
         private var history: [[Tube]] = []
+        /// The way to the end the last hint found, for as long as it's followed.
+        private var plan: [Move] = []
 
         init(start: [Tube]) {
             self.start = start
@@ -126,10 +133,19 @@ enum LabRules {
             guard let next = LabRules.pour(rack, move) else { return false }
             history.append(rack)
             rack = next
+            plan = plan.first == move ? Array(plan.dropFirst()) : []
             return true
         }
 
+        /// The next pour of a way through; undo when none is found from here.
+        mutating func hint() -> Hint? {
+            guard !LabRules.isSolved(rack) else { return nil }
+            if plan.isEmpty { plan = LabRules.solve(rack) ?? [] }
+            return plan.first.map(Hint.pour) ?? .undo
+        }
+
         mutating func undo() {
+            plan = []
             if let last = history.popLast() {
                 rack = last
             }
@@ -137,6 +153,7 @@ enum LabRules {
 
         mutating func restart() {
             guard canRestart else { return }
+            plan = []
             history.append(rack)
             rack = start
         }

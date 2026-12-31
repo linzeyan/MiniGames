@@ -226,6 +226,9 @@ enum DashRules {
 
         private(set) var value = Gap.start
         private(set) var stumbleLeft = 0.0
+        /// Wait for Me: the truck never pulls further ahead than this.
+        static let waitsAt = 0.6
+        var truckWaits = false
 
         var isStumbling: Bool {
             stumbleLeft > 0
@@ -240,7 +243,7 @@ enum DashRules {
         /// last one, which it doesn't count.
         mutating func trip(at level: Int) -> Bool {
             guard !isStumbling, !isLost else { return false }
-            value += Gap.penalty(level: level)
+            value = min(value + Gap.penalty(level: level), truckWaits ? max(value, Gap.waitsAt) : .infinity)
             stumbleLeft = Gap.stumbleTime
             return true
         }

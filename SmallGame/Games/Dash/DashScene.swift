@@ -123,6 +123,7 @@ final class DashScene: MiniGameScene {
         let before = runner
         runner.advance(by: dt)
         cue(after: before)
+        gap.truckWaits = isSecretOn
         track.update(distance: distance, dt: dt, gap: gap.value)
         checkTrips()
         pickUp()

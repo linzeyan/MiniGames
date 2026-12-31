@@ -68,7 +68,7 @@ final class PipesScene: MiniGameScene {
         // Debug/automation hooks: `-pipes.mode puzzle|rush` skips the picker,
         // `-pipes.level N` opens puzzle level N or starts the rush at round N.
         let pinned = UserDefaults.standard.integer(forKey: "pipes.level")
-        level = pinned > 0 ? pinned : save.puzzleCleared + 1
+        level = pinned > 0 ? pinned : LevelStore().log(for: LevelLine(game: .pipes)).current
         mode = UserDefaults.standard.string(forKey: "pipes.mode").flatMap(Rules.Mode.init)
         super.init(size: size)
     }
@@ -87,6 +87,16 @@ final class PipesScene: MiniGameScene {
         addChild(shade)
         addChild(content)
         enter(mode)
+    }
+
+    override var levelPlace: LevelPlace? {
+        mode == .puzzle ? LevelPlace(line: LevelLine(game: .pipes), level: level) : nil
+    }
+
+    override func open(level: Int) {
+        removeAction(forKey: "next")
+        self.level = level
+        layOutPuzzle()
     }
 
     /// GameHostView's restart (never reached: neither job has a game over

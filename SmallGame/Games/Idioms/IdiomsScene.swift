@@ -75,6 +75,14 @@ final class IdiomsScene: MiniGameScene {
         deal()
     }
 
+    override var levelPlace: LevelPlace? { LevelPlace(line: LevelLine(game: .idioms), level: level) }
+
+    override func open(level: Int) {
+        removeAction(forKey: "clear")
+        self.level = level
+        deal()
+    }
+
     /// GameHostView's restart (never reached: the puzzle has no game over)
     /// deals the level again.
     override func restart() {
@@ -133,7 +141,7 @@ final class IdiomsScene: MiniGameScene {
 
     private func clearLevel() {
         isClearing = true
-        onRecord?(level)
+        onRecord?(markCleared())
         AudioManager.shared.play("sfx_frenzy")
         Haptics.notify(.success)
         var steps: [SKAction] = [.wait(forDuration: T.celebration), .run { [weak self] in
@@ -148,8 +156,7 @@ final class IdiomsScene: MiniGameScene {
     }
 
     private func nextLevel() {
-        level += 1
-        deal()
+        open(level: upNext)
     }
 
     /// Over the bank, emptied by the clear: the solved board stays in view.

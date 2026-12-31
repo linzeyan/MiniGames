@@ -87,6 +87,8 @@ enum TrainRules {
         private(set) var canes = 0
         private(set) var score = 0
         private(set) var isOver = false
+        /// Ghost Train: the engine runs straight through its own cars.
+        var isGhost = false
         /// Cars owed for cane collected: the last car holds still a beat for
         /// each, and the new car fills in behind the rest as they pull away.
         private var growth = 0
@@ -129,7 +131,7 @@ enum TrainRules {
         /// the last car, which pulls out of its cell on the same beat — unless
         /// it's holding still for a new car.
         var obstacles: Set<Cell> {
-            Set(growth > 0 ? train : train.dropLast())
+            isGhost ? [] : Set(growth > 0 ? train : train.dropLast())
         }
 
         func contains(_ cell: Cell) -> Bool {

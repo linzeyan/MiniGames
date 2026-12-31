@@ -104,6 +104,10 @@ final class RaidBackdrop: SKNode {
             // A touch darker than painted, so the toys stand off the ground.
             tile.color = Chrome.ink
             tile.colorBlendFactor = 0.12
+            if let arrows = SecretClue.arrows(on: "bg_raid.jpg", in: CGRect(origin: .zero, size: tile.size)) {
+                arrows.zPosition = 0.5
+                tile.addChild(arrows)
+            }
             addChild(tile)
             tiles.append(tile)
         }

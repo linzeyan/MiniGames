@@ -185,6 +185,8 @@ enum SweetsRules {
         private(set) var moves: Int
         /// Moves played so far.
         private(set) var played = 0
+        /// Endless Sweets: a move costs nothing.
+        var isEndless = false
 
         /// A fresh run; `level` above 1 opens as if that many moves in
         /// (the `-sweets.level` debug hook).
@@ -213,7 +215,8 @@ enum SweetsRules {
             guard let steps = board.resolve(swap) else { return nil }
             let before = SweetsRules.goalsReached(score: score)
             score += steps.points
-            moves += SweetsRules.bonusMoves(level: level) * (SweetsRules.goalsReached(score: score) - before) - 1
+            moves += SweetsRules.bonusMoves(level: level) * (SweetsRules.goalsReached(score: score) - before)
+            moves -= isEndless ? 0 : 1
             played += 1
             return steps
         }

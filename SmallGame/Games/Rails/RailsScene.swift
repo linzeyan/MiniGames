@@ -94,6 +94,13 @@ final class RailsScene: MiniGameScene {
         layOut()
     }
 
+    override var levelPlace: LevelPlace? { LevelPlace(line: LevelLine(game: .rails), level: level) }
+
+    override func open(level: Int) {
+        removeAction(forKey: "next")
+        open(Rules.level(level))
+    }
+
     /// GameHostView's restart (never reached: the puzzle has no game over)
     /// starts the level over.
     override func restart() {
@@ -286,7 +293,7 @@ final class RailsScene: MiniGameScene {
     private func clearLevel() {
         guard !isClearing else { return }
         isClearing = true
-        onRecord?(level)
+        onRecord?(markCleared())
         AudioManager.shared.play("sfx_rails_clear")
         Haptics.notify(.success)
         if let board = boardNode?.board, !board.isCalm {
@@ -295,10 +302,14 @@ final class RailsScene: MiniGameScene {
         }
         say(String(localized: "rails.cleared"), at: CGPoint(x: size.width / 2, y: size.height - T.boardTop - 40),
             duration: T.clearDelay - 0.5, fill: RailsStyle.mint)
-        let next = Task.detached(priority: .userInitiated) { [level] in Rules.level(level + 1) }
+        let next = Task.detached(priority: .userInitiated) { [upNext] in Rules.level(upNext) }
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
-            Task { self?.open(await next.value) }
-        }]))
+            Task {
+                let made = await next.value
+                // Another level may have been opened from the list meanwhile.
+                if let self, self.isClearing { self.open(made) }
+            }
+        }]), withKey: "next")
     }
 
     // MARK: - Frame
@@ -355,43 +366,5 @@ final class RailsScene: MiniGameScene {
             return
         }
         place(hole)
-    }
-}
-
-/// The move being chosen, and the bar above the tray.
-extension RailsScene {
-    func clearPreview() {
-        candidates = []
-        choice = 0
-        boardNode?.preview(nil)
-        drawBar()
-    }
-
-    func showChoice() {
-        guard candidates.indices.contains(choice) else { return clearPreview() }
-        let piece = candidates[choice]
-        boardNode?.preview(piece, at: session.spot(for: piece))
-        drawBar()
-    }
-
-    /// Cancel, turn and place while a move is shown.
-    func drawBar() {
-        bar.removeAllChildren()
-        guard !candidates.isEmpty else { return }
-        let turn = String(localized: "rails.turn \(choice + 1) \(candidates.count)")
-        let items: [(text: String, width: CGFloat, name: String)] = [
-            (String(localized: "rails.cancel"), 84, "cancel"),
-            (turn, 132, "turn"),
-            (String(localized: "rails.place"), 100, "place")
-        ]
-        var x = size.width / 2 - (84 + 132 + 100 + 20) / 2
-        for (text, width, name) in items {
-            let tag = RailsHUD.tag(text, width: width, active: name != "turn" || candidates.count > 1,
-                                   primary: name == "place")
-            tag.name = name
-            tag.position = CGPoint(x: x + width / 2, y: barY)
-            bar.addChild(tag)
-            x += width + 10
-        }
     }
 }

@@ -8,7 +8,7 @@ import SpriteKit
 final class PrismScene: MiniGameScene {
     private enum T {
         static let buttonY: CGFloat = 76
-        static let buttonOffset: CGFloat = 54
+        static let buttonOffset: CGFloat = 92
         static let buttonReach: CGFloat = 34
         static let hudTop: CGFloat = 116
         static let trayBottom: CGFloat = 120
@@ -43,6 +43,7 @@ final class PrismScene: MiniGameScene {
     private let levelPlate = ChromePlate(fill: GameID.prism.plateColor)
     private let status = SKNode()
     private let undoButton = PrismStyle.button(.undo)
+    private let hintButton = PrismStyle.button(.hint)
     private let restartButton = PrismStyle.button(.restart)
 
     // Debug/automation hook: `simctl launch ... -prism.demo YES` plays each
@@ -78,9 +79,21 @@ final class PrismScene: MiniGameScene {
         status.zPosition = 10
         addChild(status)
         undoButton.position = CGPoint(x: size.width / 2 - T.buttonOffset, y: T.buttonY)
+        hintButton.position = CGPoint(x: size.width / 2, y: T.buttonY)
         restartButton.position = CGPoint(x: size.width / 2 + T.buttonOffset, y: T.buttonY)
         addChild(undoButton)
+        addChild(hintButton)
         addChild(restartButton)
+        layOut()
+    }
+
+    override var levelPlace: LevelPlace? { LevelPlace(line: LevelLine(game: .prism), level: level) }
+
+    override func open(level: Int) {
+        removeAction(forKey: "next")
+        self.level = level
+        dealt = Self.deal(level)
+        session = PrismRules.Session(start: dealt.board)
         layOut()
     }
 
@@ -141,10 +154,7 @@ final class PrismScene: MiniGameScene {
         default: break
         }
         let text = now == .trayLeft ? String(localized: "prism.needs.tray") : String(localized: "prism.needs.light")
-        needBanner?.removeFromParent()
-        let banner = PrismStyle.banner(text, at: table.middle, duration: T.needHold)
-        addChild(banner)
-        needBanner = banner
+        say(text, at: table.middle)
         Haptics.notify(.warning)
     }
 
@@ -175,18 +185,15 @@ final class PrismScene: MiniGameScene {
     private func clearLevel() {
         guard !isClearing, let table else { return }
         isClearing = true
-        onRecord?(level)
+        onRecord?(markCleared())
         AudioManager.shared.play("sfx_prism_clear")
         table.celebrate(board)
         Haptics.notify(.success)
         addChild(PrismStyle.banner(String(localized: "prism.cleared"), at: table.middle, duration: T.clearDelay - 0.4))
         run(.sequence([.wait(forDuration: T.clearDelay), .run { [weak self] in
             guard let self else { return }
-            level += 1
-            dealt = Self.deal(level)
-            session = PrismRules.Session(start: dealt.board)
-            layOut()
-        }]))
+            open(level: upNext)
+        }]), withKey: "next")
     }
 
     // Debug/automation hook: `-prism.spare YES` adds a mirror the solution
@@ -221,10 +228,6 @@ final class PrismScene: MiniGameScene {
         refresh(animated: true)
     }
 
-    private func press(_ button: SKNode) {
-        button.run(.sequence([.scale(to: 0.96, duration: 0.06), .scale(to: 1, duration: 0.1)]))
-    }
-
     // MARK: - Input
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -232,9 +235,13 @@ final class PrismScene: MiniGameScene {
               !isUnderPauseButton(point) else { return }
         grab = nil
         grabStart = point
+        table.showHint(at: nil)
         if hypot(point.x - undoButton.position.x, point.y - undoButton.position.y) < T.buttonReach {
             press(undoButton)
             undo()
+        } else if hypot(point.x - hintButton.position.x, point.y - hintButton.position.y) < T.buttonReach {
+            press(hintButton)
+            showHint()
         } else if hypot(point.x - restartButton.position.x, point.y - restartButton.position.y) < T.buttonReach {
             press(restartButton)
             restartLevel()
@@ -352,5 +359,34 @@ final class PrismScene: MiniGameScene {
         commit(dealt.solution[demoIndex])
         nextDemoStep = currentTime + (shortfall == nil ? T.demoStep : T.needHold)
         demoIndex += 1
+    }
+}
+
+private extension PrismScene {
+    func showHint() {
+        guard let table, let hint = PrismRules.hint(for: dealt, on: board) else { return }
+        let (cell, text) = switch hint {
+        case let .place(_, cell): (cell, String(localized: "prism.hint.place"))
+        case let .turn(cell): (cell, String(localized: "prism.hint.turn"))
+        case let .takeBack(cell): (cell, String(localized: "prism.hint.back"))
+        }
+        selectedSlot = if case let .place(slot, _) = hint { slot } else { nil }
+        refresh(animated: false)
+        table.showHint(at: cell)
+        // On the half of the board the ring isn't on.
+        let away: CGFloat = table.point(cell).y > table.middle.y ? -1.5 : 1.5
+        say(text, at: CGPoint(x: table.middle.x, y: table.middle.y + away * table.cell))
+        Haptics.impact(.light)
+    }
+
+    func say(_ text: String, at point: CGPoint) {
+        needBanner?.removeFromParent()
+        let banner = PrismStyle.banner(text, at: point, duration: T.needHold)
+        addChild(banner)
+        needBanner = banner
+    }
+
+    func press(_ button: SKNode) {
+        button.run(.sequence([.scale(to: 0.96, duration: 0.06), .scale(to: 1, duration: 0.1)]))
     }
 }

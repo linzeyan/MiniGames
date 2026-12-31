@@ -12,6 +12,32 @@ class MiniGameScene: SKScene {
     /// has no game over — it reports each cleared level here instead.
     var onRecord: ((_ score: Int) -> Void)?
 
+    /// Set by GameHostView: marks a level cleared and returns the line's log
+    /// with it in.
+    var onCleared: ((_ level: Int, _ line: LevelLine) -> LevelLog)?
+
+    /// The level on screen, in a game played level by level; nil while there
+    /// is none (Pipe Fixer's rush). The pause card then lists the levels.
+    var levelPlace: LevelPlace? { nil }
+
+    /// The level to deal after the one just cleared.
+    private(set) var upNext = 1
+
+    /// Deals `level` of the line on screen at once, whatever was going on.
+    func open(level: Int) {
+        // Default: no-op; games with a `levelPlace` override.
+    }
+
+    /// Marks the level on screen cleared, sets `upNext` and returns how many
+    /// of its line are cleared now.
+    @discardableResult
+    func markCleared() -> Int {
+        guard let place = levelPlace else { return 0 }
+        let log = onCleared?(place.level, place.line)
+        upNext = log?.current ?? place.level + 1
+        return log?.cleared.count ?? place.level
+    }
+
     /// Set by GameHostView: shows a card of text over the scene (Idiom
     /// Cross's dictionary definitions), holding the scene until it's closed.
     var onShowText: ((TextCard) -> Void)?
@@ -20,6 +46,12 @@ class MiniGameScene: SKScene {
     /// Unlike SKScene.isPaused this keeps the scene RENDERING — an SKView
     /// paused before its first frame shows nothing but gray.
     var isHeld = false
+
+    /// The game's own secret is on: read where its rule bends.
+    var isSecretOn = false
+
+    /// The run had that secret on at some point, so it sets no record.
+    var hasBentRules = false
 
     /// What the run gathered, listed on the over card (Gone Fishing's catch).
     /// GameHostView reads it when the scene reports game over.
@@ -62,8 +94,24 @@ class MiniGameScene: SKScene {
         node.position = CGPoint(x: rect.midX, y: rect.midY)
         node.zPosition = -10
         addChild(node)
+        let whole = CGSize(width: rect.width / crop.width, height: rect.height / crop.height)
+        let corner = CGPoint(x: -whole.width / 2, y: -whole.height / 2)
+        if let arrows = SecretClue.arrows(on: imageName, in: CGRect(origin: corner, size: whole)) {
+            arrows.zPosition = 0.5
+            node.addChild(arrows)
+        }
         return node
     }
+}
+
+/// Where a level game stands.
+struct LevelPlace {
+    let line: LevelLine
+    let level: Int
+    /// What the line is called, in a game with several.
+    var title: String?
+    /// The board has moves that opening another level throws away.
+    var losesBoard = false
 }
 
 /// What a scene asks GameHostView to show over it: a title, a body that

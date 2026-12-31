@@ -156,6 +156,7 @@ final class TrainScene: MiniGameScene {
 
     private func advanceTrain() {
         let before = board.train
+        board.isGhost = isSecretOn
         let events = board.step()
         guard !events.contains(.derailed) else {
             derail()
@@ -295,6 +296,7 @@ final class TrainScene: MiniGameScene {
                                    y: start.y + (end.y - start.y) * progress)
             let turn = (angles[index] - fromAngles[index]).remainder(dividingBy: 2 * .pi)
             car.zRotation = fromAngles[index] + turn * swing
+            car.alpha = isSecretOn ? 0.55 : 1
         }
     }
 

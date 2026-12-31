@@ -7,6 +7,11 @@ enum SnowballRules {
     static let maxThrowSpeed: Double = 1150
     static let playerMaxHP = 5
 
+    /// Snowman Heads: how much bigger the player's snowballs are.
+    static func ballScale(snowmanHeads: Bool) -> Double {
+        snowmanHeads ? 3 : 1
+    }
+
     /// Flight time the player's throw aims for. Longer shots hang longer, so
     /// the arc stays readable instead of flattening into a rifle shot.
     static func playerFlightTime(distance: Double) -> Double {

@@ -286,7 +286,10 @@ final class RaidScene: MiniGameScene {
         guard respawnAt == nil, elapsed >= immuneUntil else { return }
         let shot = army.bullets.contains { $0.position.distance(to: plane.position) < T.hitbox + T.bulletHit }
         let rammed = targets.contains { $0.hp > 0 && $0.touches(plane.position, pad: T.hitbox, depth: T.ramDepth) }
-        if shot || rammed {
+        guard shot || rammed else { return }
+        if isSecretOn {
+            shrugOff()
+        } else {
             shotDown()
         }
     }
@@ -375,6 +378,13 @@ final class RaidScene: MiniGameScene {
 }
 
 private extension RaidScene {
+    func shrugOff() {
+        immuneUntil = elapsed + RaidRules.shrugGrace
+        world.addChild(BitBurst.make(at: plane.position, colors: [.white, .yellow], count: 8, size: 7, reach: 40))
+        Haptics.impact(.rigid)
+        AudioManager.shared.play("sfx_clang")
+    }
+
     func shake() {
         let jolts = (0..<6).map { index in
             SKAction.move(to: CGPoint(x: index % 2 == 0 ? 6 : -6, y: CGFloat.random(in: -4...4)), duration: 0.03)

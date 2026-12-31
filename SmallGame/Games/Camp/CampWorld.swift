@@ -59,6 +59,11 @@ final class CampWorldNode: SKNode {
         clearing.position = Self.point(CampRules.center)
         clearing.zPosition = 1
         addChild(clearing)
+        if let arrows = SecretClue.arrows(on: "clearing", in: CGRect(x: -across / 2, y: -across / 2,
+                                                                     width: across, height: across)) {
+            arrows.zPosition = 0.5
+            clearing.addChild(arrows)
+        }
         for structure in [tent, workbench] {
             structure.anchorPoint = CGPoint(x: 0.5, y: 0.2)
             structure.isHidden = true

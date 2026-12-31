@@ -3,14 +3,17 @@ import SpriteKit
 /// The price tags for the lines, the flat/stacked pair under the triangle
 /// one, and switching between lines.
 extension MarblesScene {
-    func drawLineTags() {
-        let texts = Rules.Line.tabs.map { shown in
-            switch shown {
-            case .flat: String(localized: "marbles.mode.flat")
-            case .pyramid: String(localized: "marbles.mode.pyramid")
-            case .triangle, .triangleStack: String(localized: "marbles.mode.triangle")
-            }
+    static func title(of line: Rules.Line) -> String {
+        switch line {
+        case .flat: String(localized: "marbles.mode.flat")
+        case .pyramid: String(localized: "marbles.mode.pyramid")
+        case .triangle: String(localized: "marbles.mode.triangle")
+        case .triangleStack: String(localized: "marbles.mode.triangle_stack")
         }
+    }
+
+    func drawLineTags() {
+        let texts = Rules.Line.tabs.map(Self.title)
         let widths = texts.map { MarblesStyle.textWidth($0, fontSize: T.tagFont) }
         let room = size.width - T.pauseClear - T.tagX - CGFloat(texts.count) * 2 * T.tagPad
             - CGFloat(texts.count - 1) * T.tagGap
@@ -53,8 +56,8 @@ extension MarblesScene {
         save.mode = next.rawValue
         SaveStore().save(save, for: .marbles)
         if sessions[next] == nil {
-            sessions[next] = Rules.Session(level: Rules.level(save.cleared(next, lattice: lattice) + 1, line: next,
-                                                              lattice: lattice))
+            sessions[next] = Rules.Session(level: Rules.level(LevelStore().log(for: levelLine).current,
+                                                              line: next, lattice: lattice))
         }
         AudioManager.shared.play("sfx_marbles_turn")
         layOut()

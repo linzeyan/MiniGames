@@ -74,20 +74,40 @@ extension LabStyle {
         cg.drawPath(using: .fillStroke)
     }
 
-    /// Undo or restart: a round sticker plate with a white arrow, its name
-    /// underneath.
-    static func button(restart: Bool, caption: String) -> SKNode {
+    /// A round sticker plate with a white mark, its name underneath.
+    static func button(_ mark: SKNode, caption: String) -> SKNode {
         let node = SKNode()
         let plateNode = Chrome.plateNode(size: CGSize(width: 58, height: 58), fill: plate, radius: 29)
         node.addChild(plateNode)
-        let arrow = SKSpriteNode(texture: arrowTexture(restart: restart), size: CGSize(width: 34, height: 34))
-        arrow.zPosition = 1
-        node.addChild(arrow)
+        mark.zPosition = 1
+        node.addChild(mark)
         let label = Chrome.label(caption, font: Chrome.textFont(size: 13))
         label.position = CGPoint(x: 0, y: -44)
         node.addChild(label)
         node.zPosition = 10
         return node
+    }
+
+    static func arrow(restart: Bool) -> SKSpriteNode {
+        SKSpriteNode(texture: arrowTexture(restart: restart), size: CGSize(width: 34, height: 34))
+    }
+
+    /// Dashes round a tube standing at `home`.
+    static func aim(scale: CGFloat, at home: CGPoint) -> SKNode {
+        let path = LabTubeNode.outline(inset: -7, closed: true).copy(dashingWithPhase: 0, lengths: [9, 7])
+        let ring = SKShapeNode(path: path)
+        ring.strokeColor = UIColor(red: 1, green: 0.86, blue: 0.35, alpha: 1)
+        ring.lineWidth = 3
+        ring.lineCap = .round
+        ring.setScale(scale)
+        ring.position = home
+        ring.zPosition = 4
+        if !UIAccessibility.isReduceMotionEnabled {
+            let pulse = SKAction.sequence([.fadeAlpha(to: 0.4, duration: 0.6), .fadeAlpha(to: 1, duration: 0.6)])
+            pulse.timingMode = .easeInEaseOut
+            ring.run(.repeatForever(pulse))
+        }
+        return ring
     }
 
     /// A thick arrow, white with the shared outline: a hook back to the

@@ -5,6 +5,12 @@ final class FishNode: SKSpriteNode {
     var species = FishingRules.species[0]
     var direction: CGFloat = 1
     var hooked = false
+    private lazy var usualSize = size
+
+    /// Through the size, not the scale: that one faces and breathes the fish.
+    func grow(to scale: CGFloat) {
+        size = CGSize(width: usualSize.width * scale, height: usualSize.height * scale)
+    }
 }
 
 /// What the hook is currently doing.

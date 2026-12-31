@@ -57,7 +57,7 @@ extension GameID {
                       pic("alley_dog_blackie"), pic("alley_flakes")]
         case .rooftop: [pic("toy_kite"), pic("rooftop_jump", .tap), pic("rooftop_slide", .swipe), pic("rooftop_cling"),
                         pic("rooftop_tank"), pic("rooftop_run_b")]
-        case .lab: [pic("lab_rack", .tap), pic("lab_rack"), pic("lab_cork"), glyph(.check), glyph(.undo)]
+        case .lab: [pic("lab_rack", .tap), pic("lab_rack"), pic("lab_cork"), glyph(.check), glyph(.hint)]
         case .sweets: [pic("sweet_red", .drag), pic("sweet_yellow"), pic("sweet_wrap"), pic("sweet_bomb"),
                        glyph(.swap), pic("sweet_jar")]
         case .fruit: [pic("fruit_3", .hold), pic("fruit_4"), pic("fruit_6"), pic("fruit_11"), icon(.clock)]
@@ -70,7 +70,7 @@ extension GameID {
         case .flood: [pic("flood_slipper", .drag), pic("flood_kid_float"), pic("flood_stairs"), pic("flood_bucket"),
                       pic("flood_flashlight")]
         case .prism: [pic("prism_lantern_on"), pic("prism_slab"), pic("prism_mirror", .tap), pic("prism_prism", .drag),
-                      pic("prism_cellophane"), pic("prism_flashlight"), glyph(.undo)]
+                      pic("prism_cellophane"), pic("prism_flashlight"), glyph(.hint)]
         case .gallery: [pic("gallery_frame_gilt", .tap), pic("gallery_icon", .drag), glyph(.border), glyph(.picture),
                         pic("gallery_lamp")]
         case .marbles: [pic("marbles_icon"), glyph(.lock), pic("marbles_icon", .swipe), glyph(.flip), glyph(.swap),

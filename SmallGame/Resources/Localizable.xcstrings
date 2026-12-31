@@ -4304,13 +4304,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• Tap a tube to pick it up, then tap another to pour\n• Potion only pours onto its own color or into an empty tube\n• A tube full of one color gets a cork\n• Cork every color to clear the level\n• Poured wrong? Undo, or restart the level"
+            "value" : "• Tap a tube to pick it up, then tap another to pour\n• Potion only pours onto its own color or into an empty tube\n• A tube full of one color gets a cork\n• Cork every color to clear the level\n• Poured wrong? Undo or restart. Stuck? Tap the light bulb"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 點一支試管拿起來，再點另一支把藥水倒過去\n• 只能倒在同顏色上，或倒進空試管\n• 一支試管裝滿同一色，就會塞上軟木塞\n• 每種顏色都塞好就過關\n• 倒錯了可以復原，也可以重來這一關"
+            "value" : "• 點一支試管拿起來，再點另一支把藥水倒過去\n• 只能倒在同顏色上，或倒進空試管\n• 一支試管裝滿同一色，就會塞上軟木塞\n• 每種顏色都塞好就過關\n• 倒錯了可以復原、重來；卡住了按燈泡"
           }
         }
       }
@@ -4416,13 +4416,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• Light every lantern in its own color to clear the level\n• From level 41, also put every tray piece on the board and get light onto every mirror, prism and cellophane\n• Tap a mirror or prism on the board to turn it; gray-based pieces turn but stay put\n• Drag pieces from the tray onto the stones, or tap one and then a stone; drag one off the board to put it back\n• Cellophane lets only its color through; a prism splits white into red, green and blue\n• Colors add up in a lantern: red + green = yellow, all three = white\n• Went wrong? Undo, or restart the level"
+            "value" : "• Light every lantern in its own color to clear the level\n• From level 41, also put every tray piece on the board and get light onto every mirror, prism and cellophane\n• Tap a mirror or prism on the board to turn it; gray-based pieces turn but stay put\n• Drag pieces from the tray onto the stones, or tap one and then a stone; drag one off the board to put it back\n• Cellophane lets only its color through; a prism splits white into red, green and blue\n• Colors add up in a lantern: red + green = yellow, all three = white\n• Went wrong? Undo or restart. Stuck? Tap the light bulb"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "• 每個燈籠都亮成它要的顏色就過關\n• 第 41 關起還要：托盤的零件全部擺上棋盤，每片鏡子、三稜鏡、玻璃紙都照到光\n• 點棋盤上的鏡子、三稜鏡可以轉；灰色底座的零件能轉不能搬\n• 從托盤把零件拖到石板上，或先點零件再點石板；拖出棋盤就收回托盤\n• 玻璃紙只讓自己的顏色通過；三稜鏡把白光分成紅、綠、藍\n• 顏色會在燈籠裡相加：紅＋綠＝黃，三色＝白\n• 擺錯了可以復原，也可以重來這一關"
+            "value" : "• 每個燈籠都亮成它要的顏色就過關\n• 第 41 關起還要：托盤的零件全部擺上棋盤，每片鏡子、三稜鏡、玻璃紙都照到光\n• 點棋盤上的鏡子、三稜鏡可以轉；灰色底座的零件能轉不能搬\n• 從托盤把零件拖到石板上，或先點零件再點石板；拖出棋盤就收回托盤\n• 玻璃紙只讓自己的顏色通過；三稜鏡把白光分成紅、綠、藍\n• 顏色會在燈籠裡相加：紅＋綠＝黃，三色＝白\n• 擺錯了可以復原、重來；卡住了按燈泡"
           }
         }
       }
@@ -7581,6 +7581,54 @@
         }
       }
     },
+    "lab.hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hint"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提示"
+          }
+        }
+      }
+    },
+    "lab.hint.pour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour into the dashed tube"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倒進虛線那一支"
+          }
+        }
+      }
+    },
+    "lab.hint.undo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No way through found from here. Undo first"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從這裡找不到倒完的路，先復原"
+          }
+        }
+      }
+    },
     "lab.level %lld" : {
       "localizations" : {
         "en" : {
@@ -7641,6 +7689,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "復原"
+          }
+        }
+      }
+    },
+    "levels.cell %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關"
+          }
+        }
+      }
+    },
+    "levels.cell.cleared %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld, cleared"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關，已過"
+          }
+        }
+      }
+    },
+    "levels.close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to pause"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到暫停"
+          }
+        }
+      }
+    },
+    "levels.leave.go" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "換關"
+          }
+        }
+      }
+    },
+    "levels.leave.message %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your progress on level %lld will be cleared."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 關填到一半，換關會清掉。"
+          }
+        }
+      }
+    },
+    "levels.leave.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch levels?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "換到別關？"
+          }
+        }
+      }
+    },
+    "levels.next" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next card"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "後一張"
+          }
+        }
+      }
+    },
+    "levels.previous" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous card"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前一張"
+          }
+        }
+      }
+    },
+    "levels.range %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Levels %1$lld–%2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld–%2$lld 關"
+          }
+        }
+      }
+    },
+    "levels.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Levels"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關卡"
           }
         }
       }
@@ -8681,6 +8889,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "三角"
+          }
+        }
+      }
+    },
+    "marbles.mode.triangle_stack" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D Triangle"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立體三角"
           }
         }
       }
@@ -11947,6 +12171,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "燈籠全亮了！"
+          }
+        }
+      }
+    },
+    "prism.hint.back" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This piece goes elsewhere. Drag it back to the tray"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個零件不放這裡，拖回托盤"
+          }
+        }
+      }
+    },
+    "prism.hint.place" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the picked piece on the dashed stone"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把選好的零件放到虛線格"
+          }
+        }
+      }
+    },
+    "prism.hint.turn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap this piece to turn it"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下這個零件，轉個方向"
           }
         }
       }
@@ -18025,6 +18297,407 @@
         }
       }
     },
+    "secret.bigSnowballs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snowman Heads"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雪人頭"
+          }
+        }
+      }
+    },
+    "secret.bouncyFruit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelly Fruit"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "果凍水果"
+          }
+        }
+      }
+    },
+    "secret.doublePay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double Allowance"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "零用錢加倍"
+          }
+        }
+      }
+    },
+    "secret.endlessSweets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endless Sweets"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "糖吃不完"
+          }
+        }
+      }
+    },
+    "secret.flick.down" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick down"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往下撥"
+          }
+        }
+      }
+    },
+    "secret.flick.left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick left"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往左撥"
+          }
+        }
+      }
+    },
+    "secret.flick.right" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick right"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往右撥"
+          }
+        }
+      }
+    },
+    "secret.flick.up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick up"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往上撥"
+          }
+        }
+      }
+    },
+    "secret.fullBag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Schoolbag"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書包全開"
+          }
+        }
+      }
+    },
+    "secret.ghostTrain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghost Train"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "幽靈火車"
+          }
+        }
+      }
+    },
+    "secret.giantFish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whoppers"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "巨無霸"
+          }
+        }
+      }
+    },
+    "secret.handheld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handheld Screen"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掌機螢幕"
+          }
+        }
+      }
+    },
+    "secret.mirror" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mirror Land"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鏡子國"
+          }
+        }
+      }
+    },
+    "secret.moonShoes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moon Shoes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月球鞋"
+          }
+        }
+      }
+    },
+    "secret.no_record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No record this run"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這局不計紀錄"
+          }
+        }
+      }
+    },
+    "secret.parasol" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feather Parasol"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "羽毛傘"
+          }
+        }
+      }
+    },
+    "secret.pump" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water Pump"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽水機"
+          }
+        }
+      }
+    },
+    "secret.springLegs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring Legs"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彈簧腿"
+          }
+        }
+      }
+    },
+    "secret.stamp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "祕技"
+          }
+        }
+      }
+    },
+    "secret.sticker" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sticker you can flick"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以撥的貼紙"
+          }
+        }
+      }
+    },
+    "secret.toughPlane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbreakable Plane"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紙飛機不會壞"
+          }
+        }
+      }
+    },
+    "secret.unseenCat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unseen Cat"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱形貓"
+          }
+        }
+      }
+    },
+    "secret.upsideDown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Headstand"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倒立"
+          }
+        }
+      }
+    },
+    "secret.waitingTruck" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for Me"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "司機等等我"
+          }
+        }
+      }
+    },
     "settings.credits" : {
       "localizations" : {
         "en" : {
@@ -18335,6 +19008,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重看各遊戲教學"
+          }
+        }
+      }
+    },
+    "settings.secrets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every game hides a secret: look for arrows in the picture, then flick the icon on the pause card."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每款遊戲都藏了祕技：找找畫面裡的箭頭，再撥撥暫停卡上的圖示。"
           }
         }
       }

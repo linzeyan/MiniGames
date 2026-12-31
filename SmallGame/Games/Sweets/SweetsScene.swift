@@ -130,6 +130,7 @@ final class SweetsScene: MiniGameScene {
               let other = game.board[swap.to] else { return }
         isPlaying = true
         AudioManager.shared.play("sfx_swap")
+        game.isEndless = isSecretOn
         guard let steps = game.play(swap) else {
             Haptics.impact(.light)
             tray.refuse(swap) { [weak self] in self?.isPlaying = false }

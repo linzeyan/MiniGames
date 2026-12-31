@@ -38,6 +38,9 @@ final class FishingScene: MiniGameScene {
     private var gameEnded = false
     var rng = SeededRandom(seed: UInt64.random(in: 1...UInt64.max))
 
+    private var fishScale: CGFloat { FishingRules.fishScale(whoppers: isSecretOn) }
+    override var isSecretOn: Bool { didSet { fishes.forEach { $0.grow(to: fishScale) } } }
+
     var waterTop: CGFloat { size.height * T.waterLine }
     /// The idle hook hangs where it always has, so casts and reels are as
     /// long as before; the bigger fisher stands left of it and his rod
@@ -127,6 +130,7 @@ final class FishingScene: MiniGameScene {
         let species = FishingRules.randomSpecies(rng: &rng)
         let fish = FishingStyle.makeNode(for: species,
                                          direction: rng.unit() < 0.5 ? 1 : -1)
+        fish.grow(to: fishScale)
         let depth = species.depthRange.lowerBound
             + rng.unit() * (species.depthRange.upperBound - species.depthRange.lowerBound)
         let y = waterTop - 30 - CGFloat(depth) * (waterTop - 60)
@@ -239,7 +243,7 @@ final class FishingScene: MiniGameScene {
         // The whole string of hooked fish trails below the hook.
         for (index, fish) in hookedFish.enumerated() {
             fish.position = CGPoint(x: hook.position.x,
-                                    y: hook.position.y - 12 - CGFloat(index) * 16)
+                                    y: hook.position.y - (12 + CGFloat(index) * 16) * fishScale)
         }
     }
 
@@ -247,8 +251,8 @@ final class FishingScene: MiniGameScene {
     /// reel-up. Everything touched accumulates on the line.
     private func checkContact() {
         for fish in fishes where !fish.hooked && fish.position.y < waterTop {
-            guard abs(fish.position.x - hook.position.x) < tuning.reachX,
-                  abs(fish.position.y - hook.position.y) < tuning.reachY else { continue }
+            guard abs(fish.position.x - hook.position.x) < tuning.reachX * fishScale,
+                  abs(fish.position.y - hook.position.y) < tuning.reachY * fishScale else { continue }
             fish.hooked = true
             fish.removeAction(forKey: "swim")
             fish.zRotation = fish.xScale > 0 ? 1.2 : -1.2

@@ -201,8 +201,9 @@ final class DefenseScene: MiniGameScene {
     }
 
     func earn(_ amount: Int, at position: CGPoint) {
-        board.earn(amount)
-        addChild(DefenseStyle.floatingText("+\(amount)", at: position))
+        let pay = DefenseRules.pay(amount, doubled: isSecretOn)
+        board.earn(pay)
+        addChild(DefenseStyle.floatingText("+\(pay)", at: position))
     }
 
     // MARK: - Bugs

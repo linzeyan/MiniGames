@@ -138,6 +138,10 @@ final class BeetlesScene: MiniGameScene {
             tile.anchorPoint = .zero
             tile.position = CGPoint(x: 0, y: CGFloat(index) * trunkHeight)
             tile.zPosition = -10
+            if let arrows = SecretClue.arrows(on: "bg_beetles.jpg", in: CGRect(origin: .zero, size: tile.size)) {
+                arrows.zPosition = 0.5
+                tile.addChild(arrows)
+            }
             trunk.addChild(tile)
         }
     }
